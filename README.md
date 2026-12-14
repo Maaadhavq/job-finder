@@ -1,0 +1,164 @@
+# Job Finder: verified openings in Bengaluru, Hyderabad, Chennai, Mumbai and Pune
+
+A small app that finds live openings for **AI Engineer, Data Scientist and
+Data / Product Analyst** roles, checks that every apply link works, reads each
+posting's required qualifications to tell you whether **you** can apply
+(based on the degree, graduation year and experience you enter), and gives you a list
+you can apply from (plus an Excel file).
+
+## Get the code
+
+Clone it (needs [Git for Windows](https://git-scm.com/download/win)):
+
+```
+git clone https://github.com/Maaadhavq/job-finder.git
+cd job-finder
+```
+
+Or on the GitHub page press **Code → Download ZIP**, right-click the zip →
+*Extract All*, and open the `job-finder` folder inside.
+
+To get later updates: `cd job-finder` then `git pull`.
+
+## Start the app (Windows)
+
+1. Install Python 3.10 or newer from https://www.python.org/downloads/ if you
+   don't have it. Tick **Add python.exe to PATH** during setup.
+2. Open a Command Prompt **in the app folder**: either click the folder's
+   address bar in File Explorer, type `cmd` and press Enter, or run
+   `cd path\to\job-finder` first. The app must be started from this folder.
+3. Run:
+
+   ```
+   py start_app.py
+   ```
+
+   (`python start_app.py` works too if `python` is on your PATH.) The first
+   start installs what the app needs (about 90 MB, with a progress bar), then
+   your browser opens at http://localhost:8501. If it doesn't, open that link
+   yourself. Later starts skip the install.
+4. **Set your profile first.** In the left sidebar, open **Your profile**,
+   enter your degree, degree level, graduation year and month, and years of
+   work experience, then press **Save profile**. The app uses it to decide
+   which openings you can apply to. It is saved to `profile.json` on your
+   computer only (not to GitHub). Until you save one, an example profile
+   (Bachelor's, graduating June 2026, no experience) is used.
+5. Pick cities and roles on the left and press **Find jobs now**. A full run
+   takes about 5 to 10 minutes. Results are saved, so next time the app opens
+   straight to your last results.
+
+Keep the black window open while you use the app; close it to stop the app.
+
+`start_app.bat` does the same with a double-click, but Windows Smart App
+Control blocks .bat files downloaded from the internet, so use
+`py start_app.py` if you see that warning.
+
+On Mac or Linux: `python3 start_app.py`.
+
+## What is not in this repo
+
+Your own data stays on your computer and is ignored by git
+(`.gitignore`): `profile.json` (your degree, graduation year and experience),
+`data/latest_results.json`, `data/jobfinder_cache.json`,
+`data/probe_cache.json`, `data/applied.json` (your Applied ticks and notes) and
+the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
+`config.json` (cities, roles, tech parks, companies and an example profile) is in the repo.
+
+## What you see in the app
+
+| Tab | What it has |
+|---|---|
+| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default). Tick **Applied** and add notes; they're saved. **Download Excel** gives the same list as a spreadsheet. |
+| Tech parks | Pick a city: its IT parks, the companies in each, how each company is checked, and live openings found per park. |
+| Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
+| Job boards | **For your graduating batch and freshers**: Internshala internships and fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
+| Run log | Which company feeds worked, how many jobs each had, errors, and time per stage. |
+
+## How it finds and checks jobs
+
+1. **Company job systems, not job boards.** It reads the official feeds that
+   companies publish their own openings through: Greenhouse, Lever, Ashby,
+   SmartRecruiters, Workable, Workday and Amazon Jobs (80 company feeds in
+   `config.json`, including 47 large employers on Workday). A job only appears
+   while the company is actively publishing it.
+2. **Auto-detects more companies.** Every name in `probe` is tried on each
+   supported job system, and any board it finds is searched too. Names with
+   no board are skipped for 14 days (`data/probe_cache.json`), so repeat runs
+   are faster. Workday sites are also searched for "intern" and "graduate".
+3. **Filters** to your roles (title keywords in `roles`) and cities
+   (`cities`, with locality names like Whitefield, HITEC City, Hinjewadi,
+   Powai, Siruseri). Remote-India and "India" postings are kept and labelled.
+   Postings older than `max_posting_age_days` are dropped.
+4. **Checks every apply link.** LIVE = the page (or Workday's own job API)
+   confirms the job is open. CLOSED / BROKEN = the page is gone or says the job
+   is filled. LIVE (in feed) = the site blocked the automated check but the job
+   is in the company's live feed. LIKELY LIVE = seen on a run in the last 7 days
+   and today's re-check was blocked.
+5. **Legit check.** Verified = official company job system, recent posting,
+   and no scam phrases (fees, deposits, WhatsApp-only, personal Gmail/Yahoo
+   contacts). Otherwise *Check manually* or *Suspicious*, with the reason.
+6. **Can you apply?** Reads the posting's *required* qualifications (lines
+   under "preferred", "nice to have" or "bonus" are ignored) and checks them
+   against your profile (`profile.json`, set in the app's sidebar):
+   - **Not eligible**: senior title (Senior, Lead, Manager, Principal, Staff,
+     III…), asks 2+ years, needs a Master's or PhD with no Bachelor's route,
+     or is only for other graduation batches.
+   - **Stretch**: asks about 1 year, a level II title, a Master's/PhD or
+     published research preferred for a scientist role, or a Master's
+     "or equivalent experience".
+   - **Apply**: asks 0 years, fresher / new grad / intern / trainee, open to
+     your graduation batch, or a current-student role.
+   - **Maybe**: the posting states no years or degree; read it yourself.
+   The *From the posting* column quotes the line that decided it. Change your
+   graduation year or experience under **Your profile** in the app's sidebar.
+7. **Tech parks.** 88 parks across the 5 cities (TIDEL, ITPC, SIPCOT Siruseri,
+   Manyata, Embassy TechVillage, Bagmane, Electronic City, HITEC City,
+   Mindspace, Hinjewadi Phases 1-3, EON Kharadi, Magarpatta, Mindspace Malad,
+   Airoli…) with their companies.
+8. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
+   fails one day doesn't drop its openings while their links stay live.
+
+Run it from your own internet connection: Workday sites (Walmart, Comcast,
+Salesforce, NVIDIA…) rate-limit cloud servers but not home connections.
+
+## Command line (optional)
+
+```
+py jobfinder.py                          # all cities, writes ../Job_Openings_<date>.xlsx
+py jobfinder.py --cities Bengaluru Pune  # some cities
+py jobfinder.py --no-probe               # faster: skip auto-detect
+```
+
+## Customise `config.json`
+
+- `profile`: an example profile used until you save your own in the app's
+  sidebar. Your own goes to `profile.json` (git-ignored), which overrides it.
+  You can also create `profile.json` by hand, for example:
+  `{"degree": "B.Tech CSE", "degree_level": "bachelor", "graduation_year": 2027, "graduation_month": 5, "experience_years": 0}`
+- `cities`: city → locality keywords. Add a city by adding a line.
+- `roles`: title keywords for each role family. `exclude_title_words`: titles to skip.
+- `tech_parks`: per city, each park, its area and companies.
+  `other_offices`: companies with an office in the city outside a listed park.
+- `companies`: one entry per company:
+  - `"ats": ["greenhouse:<slug>"]` (or `lever:`, `ashby:`, `smartrecruiters:`,
+    `workable:`), the slug from the company's job board URL, such as
+    `job-boards.greenhouse.io/<slug>`.
+  - `"ats": ["workday:<host>|<tenant>|<site>"]`, from a Workday job URL such as
+    `https://kla.wd1.myworkdayjobs.com/en-US/Search/job/...` →
+    `kla.wd1.myworkdayjobs.com|kla|Search`.
+  - `"careers": "<url>"` for companies without a feed. `{city}` in the URL is
+    replaced with the city name.
+- `probe`: company slugs to auto-detect on all supported job systems.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `start_app.py` | Starts the browser app (`python start_app.py`) |
+| `start_app.bat` | Same, by double-click (blocked when Smart App Control is on) |
+| `app.py` | The app (Streamlit) |
+| `jobfinder.py` | The search engine and Excel writer; also runs on its own |
+| `config.json` | Cities, roles, tech parks, companies, example profile |
+| `profile.json` | Your own profile (created when you press Save profile; not committed) |
+| `run_jobfinder.bat` | Command-line run that just writes the Excel file |
+| `data/` | Saved results, your Applied/Notes, and the run memory (created on first run) |

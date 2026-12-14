@@ -1,0 +1,13 @@
+# Personal data: your profile, results, run memory, Applied ticks and notes
+data/*
+!data/.gitkeep
+*.xlsx
+*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+profile.json
