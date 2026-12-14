@@ -69,7 +69,7 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 | Tab | What it has |
 |---|---|
 | Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default). Tick **Applied** and add notes; they're saved. **Download Excel** gives the same list as a spreadsheet. |
-| Tech parks | Pick a city: its IT parks, the companies in each, how each company is checked, and live openings found per park. |
+| Tech parks | Pick a city: its IT parks (the 20 main ones first), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
 | Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
 | Job boards | **For your graduating batch and freshers**: Internshala internships and fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
 | Run log | Which company feeds worked, how many jobs each had, errors, and time per stage. |
@@ -111,10 +111,20 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
    - **Maybe**: the posting states no years or degree; read it yourself.
    The *From the posting* column quotes the line that decided it. Change your
    graduation year or experience under **Your profile** in the app's sidebar.
-7. **Tech parks.** 88 parks across the 5 cities (TIDEL, ITPC, SIPCOT Siruseri,
-   Manyata, Embassy TechVillage, Bagmane, Electronic City, HITEC City,
-   Mindspace, Hinjewadi Phases 1-3, EON Kharadi, Magarpatta, Mindspace Malad,
-   Airoli…) with their companies.
+7. **Tech parks.** The 20 main IT parks in each city first (TIDEL, ITPC,
+   Olympia, DLF Cybercity, SIPCOT Siruseri, Manyata, Embassy TechVillage,
+   Bagmane, ITPB, Mindspace and Cyber Towers in HITEC City, Hinjawadi, EON
+   Kharadi, Magarpatta, Mindspace Airoli, SEEPZ…), with every company found in
+   each. Each company is checked by its live job feed, its careers page, or a
+   LinkedIn search for that company in that city (internship and entry level).
+   Each park says where its list comes from: official SEZ unit lists (Pune and
+   Mumbai: they name every company registered in the park's SEZ part), the SEZ
+   offices' approval-committee papers from 2024 to 2026 (Chennai, a few
+   Hyderabad parks: they name the companies whose approvals came up), park
+   guides, REIT filings and lease news. Bengaluru's and Hyderabad's SEZ offices
+   publish no unit list that can be downloaded, and public pages name only some
+   tenants, so big parks without an official list can have more companies than
+   shown.
 8. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
    fails one day doesn't drop its openings while their links stay live.
 
@@ -137,7 +147,9 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
   `{"degree": "B.Tech CSE", "degree_level": "bachelor", "graduation_year": 2027, "graduation_month": 5, "experience_years": 0}`
 - `cities`: city → locality keywords. Add a city by adding a line.
 - `roles`: title keywords for each role family. `exclude_title_words`: titles to skip.
-- `tech_parks`: per city, each park, its area and companies.
+- `tech_parks`: per city, each park, its area and companies, `top20` (one of
+  the city's 20 main parks), `list` (how complete the list is) and `sources`
+  (where the list comes from).
   `other_offices`: companies with an office in the city outside a listed park.
 - `companies`: one entry per company:
   - `"ats": ["greenhouse:<slug>"]` (or `lever:`, `ashby:`, `smartrecruiters:`,

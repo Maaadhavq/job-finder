@@ -813,6 +813,13 @@ def company_parks(cfg):
     return out
 
 
+def linkedin_search(company, city):
+    """LinkedIn job search for one company in one city, internship and entry level (a link only: LinkedIn forbids bots)."""
+    name = re.sub(r"\s*\(.*?\)", "", company).strip() or company
+    return (f"https://www.linkedin.com/jobs/search/?keywords={quote(name)}"
+            f"&location={quote(city + ', India')}&f_E=1%2C2")
+
+
 def board_links(cities, batch=None):
     """Ready-made job-board searches (links only: these sites forbid bots). Returns (role searches, fresher searches)."""
     boards, fresher = [], []
@@ -1146,16 +1153,28 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         if j["link_status"].startswith("LIVE") or j["link_status"] == "LIKELY LIVE":
             for c in j.get("cities") or []:
                 live_count[(j["company"], c)] = live_count.get((j["company"], c), 0) + 1
-    park_rows = []
+    park_rows, park_lists = [], []
     for city in cities:
         for p in cfg.get("tech_parks", {}).get(city, []):
+            for s in p.get("sources") or [{"name": "", "url": ""}]:
+                park_lists.append(dict(city=city, park=p["park"], area=p["area"], top20=bool(p.get("top20")),
+                                       companies=len(p["companies"]), list=p.get("list", ""),
+                                       source=s.get("name", ""), url=s.get("url", "")))
             for comp in p["companies"] or ["(no tenant list found)"]:
                 cc = cfg["companies"].get(comp, {})
-                how = ("Live job feed (auto)" if cc.get("ats") else
-                       "Careers page (open the link)" if cc.get("careers") else "Not configured yet")
+                link = (cc.get("careers") or "").replace("{city}", quote(city))
+                if comp.startswith("("):
+                    how = ""
+                elif cc.get("ats"):
+                    how = "Live job feed (auto)"
+                elif link:
+                    how = "Careers page (open the link)"
+                else:
+                    how = "LinkedIn search (open the link)"
                 park_rows.append(dict(city=city, park=p["park"], area=p["area"], company=comp, how=how,
-                                      careers=(cc.get("careers") or "").replace("{city}", quote(city)),
-                                      openings=live_count.get((comp, city), 0)))
+                                      careers=link or ("" if comp.startswith("(") else linkedin_search(comp, city)),
+                                      openings=live_count.get((comp, city), 0), list=p.get("list", ""),
+                                      top20=bool(p.get("top20"))))
 
     # ---- job board searches (links only: these sites forbid bots)
     boards, fresher = board_links(cities, dict(DEFAULT_PROFILE, **profile).get("graduation_year"))
@@ -1171,7 +1190,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     out_jobs.sort(key=lambda d: (0 if d["link_status"].startswith("LIVE") else 1 if d["link_status"] == "LIKELY LIVE" else 2,
                                  rank.get(d["fit"], 2), d["city"], d["role_family"], d["posted"] or ""))
     result = dict(ran_at=started.isoformat(timespec="minutes"), date=today().isoformat(), cities=cities,
-                  roles=list(role_cfg), jobs=out_jobs, runlog=runlog, careers=careers_rows, parks=park_rows,
+                  roles=list(role_cfg), jobs=out_jobs, runlog=runlog, careers=careers_rows, parks=park_rows, park_lists=park_lists,
                   boards=boards, fresher_boards=fresher, seconds=int((dt.datetime.now() - started).total_seconds()), timings=timings,
                   probes_skipped=probes_skipped, profile={k: v for k, v in profile.items() if not k.startswith("_")})
     with open(os.path.join(data_dir, "latest_results.json"), "w", encoding="utf-8") as f:
@@ -1268,7 +1287,11 @@ def write_xlsx(path, result, applied=None):
         "Openings: pulled from each company's own job system, so every row is a posting the company is publishing.",
         "Link status: LIVE = the apply page (or the company's Workday job API) confirms the posting is open. LIVE (in feed) = the site rate-limited the check, but the job is in the company's live feed now. LIKELY LIVE = found on a run in the last 7 days and today's re-check was blocked. CLOSED / BROKEN = skip.",
         "Legit check: Verified = official company job system, no scam phrases (fees, deposits, WhatsApp-only, personal emails).",
-        "Tech Parks: the IT parks in each city, the companies in each, and how each company is checked.",
+        "Tech Parks: the IT parks in each city (the 20 main parks first), every company found in each, and how each is checked: "
+        "live job feed (its openings are in Openings), careers page, or a LinkedIn search for that company in that city "
+        "(internship and entry level). Tech Park Sources says where each park's list comes from: an official SEZ unit list "
+        "names every company registered in the park's SEZ part (Pune, Mumbai); government approval papers name the companies "
+        "whose SEZ approvals came up in 2024-2026 (Chennai, a few in Hyderabad); public pages name only some tenants.",
         "Careers Pages: big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft...). Open the filtered link.",
         "Fresher Boards: Internshala, Unstop, LinkedIn and Naukri searches for internships and fresher roles (links only; those sites forbid bots).",
         "Job Board Searches: ready-made Naukri / LinkedIn / Foundit / Indeed / Wellfound searches for each role.",
@@ -1305,9 +1328,17 @@ def write_xlsx(path, result, applied=None):
         if fit in FIT_FILLS:
             ws.cell(r, 7).fill = PatternFill("solid", fgColor=FIT_FILLS[fit])
 
-    _sheet(wb, "Tech Parks", ["City", "Tech park", "Area", "Company", "How it's checked", "Careers page", "Live matching openings"],
-           [[p["city"], p["park"], p["area"], p["company"], p["how"], p["careers"], p["openings"]] for p in result["parks"]],
-           [12, 42, 26, 26, 28, 60, 12], link_cols=(6,))
+    _sheet(wb, "Tech Parks", ["City", "Tech park", "Area", "Top 20 park?", "Company", "How it's checked", "Link",
+                              "Live matching openings", "How complete the park's list is"],
+           [[p["city"], p["park"], p["area"], "Yes" if p.get("top20") else "", p["company"], p["how"], p["careers"],
+             p["openings"], p.get("list", "")] for p in result["parks"]],
+           [12, 42, 26, 10, 28, 30, 60, 12, 28], link_cols=(7,))
+    if result.get("park_lists"):
+        _sheet(wb, "Tech Park Sources", ["City", "Tech park", "Area", "Top 20 park?", "Companies listed",
+                                         "How complete the list is", "Where the list comes from", "Source link"],
+               [[s["city"], s["park"], s["area"], "Yes" if s["top20"] else "", s["companies"], s["list"], s["source"], s["url"]]
+                for s in result["park_lists"]],
+               [12, 42, 26, 10, 12, 26, 70, 60], link_cols=(8,))
     _sheet(wb, "Careers Pages", ["Company", "City", "Tech park(s)", "Careers search page", "Page status", "Note"],
            [[c["company"], c["city"], c["parks"], c["url"], c.get("status", ""), c.get("note", "")] for c in result["careers"]],
            [22, 14, 40, 70, 14, 30], link_cols=(4,))

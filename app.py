@@ -197,20 +197,45 @@ with tab_parks:
     else:
         pc = st.selectbox("City", result["cities"], key="park_city")
         p = parks[parks["city"] == pc]
+        for col, default in (("list", ""), ("top20", False)):
+            if col not in p:  # results from before the park survey
+                p = p.assign(**{col: default})
         summary = (p.groupby(["park", "area"], sort=False)
-                     .agg(Companies=("company", lambda s: ", ".join(x for x in s if not x.startswith("("))),
+                     .agg(Top20=("top20", "first"), List=("list", "first"),
+                          Count=("company", lambda s: sum(1 for x in s if not x.startswith("("))),
+                          Companies=("company", lambda s: ", ".join(x for x in s if not x.startswith("("))),
                           Openings=("openings", "sum")).reset_index())
-        st.caption(f"{len(summary)} IT parks in {pc}. Openings = live matching openings found at companies in that park.")
-        st.dataframe(summary.rename(columns={"park": "Tech park", "area": "Area"})[["Tech park", "Area", "Openings", "Companies"]],
+        n_top = int(summary["Top20"].sum())
+        st.caption(f"{len(summary)} IT parks in {pc}, the {n_top or len(summary)} main ones first. "
+                   "Openings = live matching openings at companies in that park. "
+                   "List: an official SEZ unit list names every company registered in the park's SEZ part; "
+                   "government approval papers name the companies whose SEZ approvals came up in 2024-2026; "
+                   "public pages name only some tenants, so big parks can have more companies than shown.")
+        st.dataframe(summary.rename(columns={"park": "Tech park", "area": "Area", "Top20": "Top 20", "List": "List",
+                                             "Count": "Companies found"})[
+                         ["Tech park", "Area", "Top 20", "Companies found", "Openings", "List", "Companies"]],
                      hide_index=True, width="stretch",
-                     column_config={"Companies": st.column_config.TextColumn("Companies", width="large")})
+                     column_config={"Companies": st.column_config.TextColumn("Companies", width="large"),
+                                    "Top 20": st.column_config.CheckboxColumn("Top 20")})
         st.subheader("Companies in each park")
+        park_pick = st.selectbox("Tech park", ["All parks"] + list(summary["park"]), key="park_pick")
+        pp = p if park_pick == "All parks" else p[p["park"] == park_pick]
         st.dataframe(
-            p[["park", "company", "how", "openings", "careers"]].rename(columns={
+            pp[["park", "company", "how", "openings", "careers"]].rename(columns={
                 "park": "Tech park", "company": "Company", "how": "How it's checked", "openings": "Live openings",
-                "careers": "Careers page"}),
+                "careers": "Link"}),
             hide_index=True, width="stretch",
-            column_config={"Careers page": st.column_config.LinkColumn("Careers page", display_text="Open ↗")})
+            column_config={"Link": st.column_config.LinkColumn("Link", display_text="Open ↗")})
+        st.caption("Live job feed: its openings are in the Openings tab. Careers page: open it and search for your role. "
+                   "LinkedIn search: that company's internship and entry-level jobs in this city.")
+        srcs = pd.DataFrame(result.get("park_lists") or [])
+        if not srcs.empty:
+            with st.expander("Where each park's company list comes from"):
+                s = srcs[srcs["city"] == pc]
+                st.dataframe(s[["park", "list", "source", "url"]].rename(columns={
+                    "park": "Tech park", "list": "List", "source": "Source", "url": "Link"}),
+                    hide_index=True, width="stretch",
+                    column_config={"Link": st.column_config.LinkColumn("Link", display_text="Open ↗")})
 
 # ----------------------------------------------------------------- careers pages
 with tab_careers:

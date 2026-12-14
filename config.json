@@ -163,841 +163,3059 @@
   "marketing manager",
   "security guard"
  ],
+ "_help_tech_parks": "Tech parks per city, biggest first (top20 = among the city's 20 main parks). 'list' says how complete the tenant list is: an official SEZ unit list names every company registered in the SEZ part of the park; public pages name only some tenants. 'sources' are where each list comes from.",
  "tech_parks": {
   "Chennai": [
    {
     "park": "TIDEL Park",
     "area": "Taramani",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "Cisco",
      "Sify",
      "Tenneco",
      "Trimble",
+     "EY",
+     "Animaker",
+     "JMAN Group",
+     "NilaApps",
+     "Codoid Innovations",
+     "InfoCepts",
+     "Intelizign",
+     "Arcadia",
+     "Miramed Ajuba",
+     "Effivity",
+     "SightSpectrum",
+     "RAVSoft Solutions",
      "TCS",
      "Wipro"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "builtin.com: Top Companies in TIDEL Park",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "International Tech Park Chennai (CapitaLand ITPC)",
     "area": "Taramani",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "Amazon",
      "Siemens",
      "Caterpillar",
+     "BNY",
+     "Visual Graphics",
+     "Dow",
+     "BI Worldwide",
+     "Climate ETC Technology Services",
+     "Lennox India Technology Centre",
+     "Hubbell",
+     "MindSprint Digital",
+     "Navis",
+     "NexInfo",
+     "SPAN Technology",
+     "Synamedia",
+     "Thoughtworks",
+     "Transsafe Global Forwarding",
+     "Upfinzo",
+     "Wood India Engineering",
      "Cognizant",
      "HCLTech",
      "Broadridge"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "CapitaLand ITPC Zenith building directory (screens.capitaland.com)",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Ramanujan IT City",
     "area": "Taramani",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
+     "Acabes International",
      "Accenture",
+     "Aetram Infotech",
+     "Agilysys",
      "Amazon",
+     "ASG Worldwide",
+     "AstraZeneca",
+     "CDW",
+     "ChampionX",
+     "Cisco",
+     "Citi",
      "Comcast",
-     "Mr. Cooper"
-    ]
-   },
-   {
-    "park": "RMZ Millenia Business Park",
-    "area": "Perungudi / MGR Salai",
-    "companies": [
-     "Walmart Global Tech",
-     "Ford",
-     "Shell",
-     "Flex",
-     "AstraZeneca"
+     "Datatracks",
+     "Dexian",
+     "Equiniti",
+     "Fidelity Investments",
+     "Foundever",
+     "Guidehouse",
+     "Infosys",
+     "Infotel",
+     "KaarTech",
+     "LatentView",
+     "Likewize",
+     "Mr. Cooper",
+     "Olam Agri",
+     "Optimum Infosystems",
+     "Qualcomm",
+     "Radial",
+     "RCH Service",
+     "Straive (SPI Technologies)",
+     "SunTec",
+     "SuperOps",
+     "TCS",
+     "Thryve Digital Health",
+     "Toast",
+     "Wolters Kluwer"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Olympia Tech Park",
     "area": "Guindy",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "HP",
      "Verizon",
-     "DXC Technology",
+     "ABN Amro",
      "Visteon",
-     "Infosys",
-     "Dell"
+     "Alight Solutions",
+     "Merrill",
+     "AIGSS",
+     "Dell",
+     "iSharp",
+     "NatWest",
+     "DXC Technology",
+     "Celestica",
+     "CohnReznick",
+     "Dedalus India",
+     "FE fundinfo",
+     "HPE",
+     "HVCC",
+     "IBM",
+     "Indium Software",
+     "Innoppl Technologies",
+     "Kumaran Systems",
+     "Logitech",
+     "Mastech Digital",
+     "Motorq",
+     "Softura",
+     "Wipro",
+     "Infosys"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Wikipedia: Olympia Tech Park",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "DLF Cybercity Chennai",
     "area": "Manapakkam / Porur",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
-     "Cognizant",
+     "Accenture",
+     "Aptiv",
+     "Atos Syntel",
      "Barclays",
-     "Citi",
+     "Beyond Universe Software",
+     "Blend Labs",
      "Boeing",
+     "Broadcom",
+     "Business Integrity Services",
+     "CADD Emirates",
+     "Capgemini",
+     "CBTS",
+     "CGI",
+     "Citi",
+     "Cognizant",
+     "Concentrix",
+     "CorroHealth",
+     "DBM Vircon",
+     "DXC Technology",
+     "Entrust",
+     "Equiniti",
+     "Evoqua Water Technologies",
+     "EY",
+     "Foodhub",
+     "FourKites",
+     "Gartner",
+     "Gen Digital (NortonLifeLock)",
+     "Groupon",
+     "Hitachi",
+     "IBM",
+     "IDP Education",
+     "Illumine Industries",
+     "Intelsat",
+     "Kyyba",
      "L&T Technology Services",
      "LTIMindtree",
-     "IBM",
-     "NTT Data",
-     "Virtusa",
+     "Maveric Systems",
      "Mphasis",
+     "MulticoreWare",
+     "NSM Services",
+     "NTT DATA",
+     "Pearson",
+     "Petrofac",
+     "Photon",
+     "Plintron",
+     "Prochant",
+     "Purchasing Power",
+     "Secova",
+     "Sectigo",
+     "SES",
+     "SitusAMC",
+     "Societe Generale",
+     "Solartis",
+     "Straive (SPI Technologies)",
+     "Sutherland",
+     "TCS",
+     "Technosoft",
+     "Thirdware",
+     "Tonik Financial",
+     "TransUnion",
+     "Virtusa",
+     "Wall Street English",
+     "WNS",
+     "WPP",
+     "Xome",
+     "ZF",
      "Zifo"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "teamtweaks / addressadvisors blogs",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "SIPCOT IT Park",
     "area": "Siruseri (OMR)",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
-     "TCS",
-     "Cognizant",
-     "Hexaware",
+     "Agastha Software",
+     "Amtex System",
+     "Anthelio",
+     "Apollo",
+     "Arvees Systems",
      "Aspire Systems",
+     "Atos Syntel",
+     "Capgemini",
+     "CareVoyant",
+     "CES",
+     "Changepond",
+     "Changepond Technologies",
+     "Cognizant",
+     "Computech",
+     "Cornet Technologies",
+     "Data Patterns",
+     "Decatrend Technologies",
+     "Excelacom",
      "Financial Software & Systems",
+     "FSS",
+     "Hexaware",
+     "Hi-Tech Software Solutions",
+     "Intellect Design Arena",
+     "Interlace",
+     "Jean Martin",
+     "Kumaran Systems",
+     "Newgen Software",
+     "Oncospark",
+     "Reliance Jio",
+     "RemoteState",
      "Sensiple",
-     "Changepond"
+     "Signals and Systems",
+     "SolverMinds",
+     "Sopra Steria",
+     "TCS",
+     "WhiteFont Technologies",
+     "Yantro Softwares"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Wikipedia: SIPCOT IT Park (2023 copy)",
+      "url": "https://iiab.live/kiwix/content/wikipedia_en_all_maxi_2023-05/A/SIPCOT_IT_Park"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
-    "park": "Mahindra World City",
-    "area": "Chengalpattu (GST Road)",
+    "park": "ELCOT IT SEZ",
+    "area": "Sholinganallur (OMR)",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
-     "Infosys",
-     "Capgemini",
+     "Cognizant",
+     "Ford",
+     "HCLTech",
+     "Sutherland",
      "Tech Mahindra",
-     "BMW",
-     "Renault-Nissan",
-     "TVS Group"
+     "Wipro"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "ELCOT: Chennai SEZ (Sholinganallur)",
+      "url": "https://elcot.in/taxonomy/term/1"
+     }
+    ]
+   },
+   {
+    "park": "RMZ Millenia Business Park",
+    "area": "Perungudi / MGR Salai",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Flex",
+     "Ford",
+     "Shell",
+     "Saipem",
+     "Walmart Global Tech",
+     "AstraZeneca"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Global Infocity Park",
     "area": "Perungudi",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "Amazon",
+     "Chronus",
      "athenahealth",
      "SolarWinds",
+     "Lister Technologies",
      "Chargebee",
-     "Chronus",
-     "Lister Technologies"
+     "TechAffinity"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
     ]
    },
    {
     "park": "World Trade Center Chennai (Brigade)",
     "area": "Perungudi",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
+     "Agilisium",
+     "Alation",
      "Amazon",
-     "Kissflow",
+     "Appian",
+     "Babcock Power",
+     "Caterpillar",
+     "Citi",
      "Ericsson",
+     "Ford",
+     "Hapag-Lloyd",
+     "HCLTech",
      "HSBC",
-     "Saksoft",
+     "Kinaxis",
+     "Kissflow",
+     "Lister Technologies",
+     "Mizuho",
+     "Money Forward",
+     "OrangeScape",
      "QBurst",
-     "Hapag-Lloyd"
+     "Saksoft",
+     "Siemens",
+     "Softeon",
+     "ViaSat"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Chennai One SEZ",
     "area": "Thoraipakkam",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
-     "Comcast",
-     "TCS",
      "Atos",
-     "Sutherland",
-     "HCLTech",
+     "CloudIQ Solutions",
+     "Comcast",
+     "DHL",
      "Ford",
+     "GDES",
+     "HCLTech",
+     "ICON",
+     "Instat Clinical Research",
+     "Intellius Recode",
+     "KMC Corp",
+     "Omega Healthcare",
+     "Palc Networks",
      "Prodapt",
-     "Wells Fargo",
-     "Vembu"
+     "Relevantz",
+     "Stellantis",
+     "SurveySparrow",
+     "Sutherland",
+     "TCS",
+     "Vee Healthtek",
+     "Vembu",
+     "Vembu Technologies",
+     "Virtusa",
+     "Wells Fargo"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
-    "park": "ASV Suntech Park",
-    "area": "Okkiyam Thoraipakkam",
+    "park": "Mahindra World City",
+    "area": "Chengalpattu (GST Road)",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
-     "Cognizant",
+     "BMW",
+     "Braun",
      "Capgemini",
-     "UST",
-     "Cisco"
-    ]
-   },
-   {
-    "park": "Bahwan CyberTek IT Park",
-    "area": "Thoraipakkam",
-    "companies": [
-     "Zafin",
-     "Beroe",
-     "Identiv"
+     "Hikoki Power Tools",
+     "Husky",
+     "Infosys",
+     "Lincoln Electric",
+     "NTN",
+     "Renault Nissan Technology & Business Centre",
+     "Renault-Nissan",
+     "Srinivasa Fashions",
+     "Tech Mahindra",
+     "Timken",
+     "TTK Group",
+     "TVS Group",
+     "UCAL",
+     "Wabco",
+     "ZF"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
     ]
    },
    {
     "park": "IITM Research Park",
     "area": "Taramani",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
+     "ZedBee Technologies",
+     "Chakra Network Solutions",
+     "Saint-Gobain",
+     "CEWiT",
      "TCS",
      "Cognizant",
-     "Saint-Gobain",
-     "Tata Elxsi",
+     "ARCI",
+     "AMADA Soft India",
      "Maveric Systems",
+     "ThinkEquity",
+     "Tata Elxsi",
+     "Villgro",
+     "XMOS Semiconductor",
+     "GE Vernova",
+     "Vortex Engineering",
+     "One Fourth Labs",
+     "Net Access India",
      "Ather Energy"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
-    "park": "The Futura Tech Park",
-    "area": "Sholinganallur",
+    "park": "ASV Suntech Park",
+    "area": "Okkiyam Thoraipakkam",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
-     "PayPal",
-     "Verizon",
-     "Mphasis"
-    ]
-   },
-   {
-    "park": "SP Infocity",
-    "area": "Perungudi",
-    "companies": [
-     "Hexaware",
-     "Verizon",
-     "Hitachi"
-    ]
-   },
-   {
-    "park": "KG 360 Degrees IT Park",
-    "area": "Perungudi",
-    "companies": [
-     "Temenos",
-     "Aspire Systems",
-     "LTIMindtree"
+     "Cognizant",
+     "Capgemini",
+     "Ajuba",
+     "UST",
+     "Cisco"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Prince Infocity",
     "area": "Kandanchavadi",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "KLA",
+     "Dun & Bradstreet",
      "Maersk",
+     "Proretention Technologies",
      "Prodapt",
-     "Birlasoft",
-     "Episource"
-    ]
-   },
-   {
-    "park": "Tamarai Tech Park",
-    "area": "Guindy",
-    "companies": [
-     "Ericsson",
-     "Virtusa",
-     "HCLTech",
-     "Softura"
+     "Tata Teleservices",
+     "Thinksoft Global Services",
+     "Atmel",
+     "Episource",
+     "Birlasoft"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Embassy Splendid TechZone",
     "area": "Pallavaram",
-    "companies": [
-     "BNY",
-     "Freshworks"
-    ]
-   },
-   {
-    "park": "Shriram The Gateway SEZ",
-    "area": "Perungalathur (GST Road)",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
      "Accenture",
-     "Redington",
-     "Sutherland",
-     "Trianz",
-     "Tech Mahindra"
-    ]
-   },
-   {
-    "park": "Ambit IT Park",
-    "area": "Ambattur",
-    "companies": [
-     "HCLTech",
-     "Renault-Nissan",
-     "iOpex"
+     "BNY",
+     "Freshworks",
+     "Pershing Operational Services",
+     "Tekion",
+     "Terafina Software Solutions",
+     "Wells Fargo"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "One Indiabulls Park",
     "area": "Ambattur",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
+     "NatWest",
+     "Vodafone Idea",
+     "KONE",
      "Dell",
      "HCLTech",
      "TCS",
-     "ICICI Bank",
-     "KONE"
+     "ICICI Bank"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Shriram The Gateway SEZ",
+    "area": "Perungalathur (GST Road)",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
+    "companies": [
+     "Accenture",
+     "APM Medical Billers",
+     "D-Aces",
+     "EMIS Health",
+     "Haystack Robotics Intelligence",
+     "HFG Entertainment",
+     "Hinduja Tech",
+     "Logitrans Technology",
+     "Mobius",
+     "Mobius Knowledge Services",
+     "Movate",
+     "NAF Technology Services",
+     "Rapyuta Robotics",
+     "Redington",
+     "Redserv Global Solutions",
+     "Sutherland",
+     "Sybrant",
+     "Tech Mahindra",
+     "Technosoft",
+     "Teleperformance",
+     "Trianz",
+     "Trio Tech Design",
+     "Vintorix",
+     "Visteon"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "SP Infocity",
+    "area": "Perungudi",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Hexaware",
+     "Verizon",
+     "Hitachi"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "The Futura Tech Park",
+    "area": "Sholinganallur",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "PayPal",
+     "MBit Wireless",
+     "Verizon",
+     "Mphasis"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Bahwan CyberTek IT Park",
+    "area": "Thoraipakkam",
+    "top20": false,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Zafin",
+     "Beroe",
+     "Identiv"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Tamarai Tech Park",
+    "area": "Guindy",
+    "top20": false,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Dow",
+     "Ericsson",
+     "ABCO Advisory Services",
+     "Softura",
+     "Virtusa",
+     "HCLTech"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "KG 360 Degrees IT Park",
+    "area": "Perungudi",
+    "top20": false,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Temenos",
+     "Aspire Systems",
+     "LTIMindtree"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Ambit IT Park",
+    "area": "Ambattur",
+    "top20": false,
+    "list": "Public pages (partial)",
+    "companies": [
+     "CSS Corp",
+     "iOpEx",
+     "HCLTech",
+     "Renault-Nissan"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Commerzone Porur",
     "area": "Porur",
+    "top20": false,
+    "list": "Public pages (partial)",
     "companies": [
      "Hitachi",
      "R1 RCM"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "TECCI Park",
     "area": "OMR, Karapakkam",
+    "top20": false,
+    "list": "Public pages (partial)",
     "companies": [
      "Vestas",
      "Valeo",
-     "Firstsource"
+     "Firstsource",
+     "Qmax",
+     "Pathfinder"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: List of tech parks in Chennai",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Zoho Estancia / L&T Estancia",
     "area": "Potheri / Guduvanchery",
+    "top20": false,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
      "Zoho"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee papers, Apr 2024 to Dec 2026",
+      "url": "https://mepz.gov.in/minutes/"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "TIDEL Park Pattabiram",
     "area": "Pattabiram (Avadi)",
-    "companies": []
+    "top20": false,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
    }
   ],
   "Bengaluru": [
    {
     "park": "Manyata Embassy Business Park",
     "area": "Nagavara / Hebbal",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
-     "IBM",
      "Cognizant",
-     "Target",
+     "L Brands",
+     "Victoria's Secret",
+     "Lowe's",
+     "Oracle Health (Cerner)",
+     "Hudson's Bay Company",
+     "Harman",
+     "Rolls-Royce",
+     "IBM",
+     "Justdial",
+     "GlobalFoundries",
+     "L&T",
+     "NXP Semiconductors",
+     "Nokia",
      "Philips",
+     "Fidelity Investments",
+     "Target",
+     "Qualitest",
+     "Northern Trust",
+     "NVIDIA",
+     "WSP",
+     "Illumina",
+     "AXA",
      "Capgemini",
      "Akamai"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia + myhq.in",
+      "url": ""
+     },
+     {
+      "name": "myHQ guide: Manyata Tech Park",
+      "url": "https://myhq.in/blog/business-hubs/manyata-tech-park"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Embassy TechVillage",
     "area": "Outer Ring Road (Devarabeesanahalli)",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
-     "Flipkart",
      "Cisco",
+     "Fractal",
+     "EXL",
+     "Moody's Analytics",
+     "Wells Fargo",
+     "Sony",
+     "LG",
+     "Great-West Lifeco",
+     "QuEST Global",
+     "Xiaomi",
+     "Flipkart",
+     "PowerSchool",
+     "Xperi (TiVo)",
+     "Traveloka",
+     "CitiusTech",
+     "Collins Aerospace",
+     "Altimetrik",
+     "Arctern Consulting",
+     "Broadcom",
+     "Nokia",
+     "Telstra",
+     "Sears",
+     "TAAL Tech",
+     "Talisma",
+     "ValueLabs",
+     "AXA XL",
+     "KPMG",
+     "Seagate",
+     "Nexteer Automotive",
+     "LTIMindtree",
+     "CSG",
+     "Software AG",
+     "SonicWall",
+     "Swiggy",
+     "Eli Lilly",
      "JPMorgan Chase",
      "Goldman Sachs",
-     "Microsoft",
-     "Eli Lilly",
-     "CSG"
+     "Microsoft"
+    ],
+    "sources": [
+     {
+      "name": "everybodywiki: Embassy TechVillage",
+      "url": ""
+     },
+     {
+      "name": "Embassy REIT press release (JPMorgan Chase corporate centre)",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Bagmane Tech Park",
     "area": "CV Raman Nagar",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
+     "Boeing",
+     "HSBC",
+     "Motorola Solutions",
+     "HPE",
      "Oracle",
-     "Texas Instruments",
-     "Nike",
+     "Ericsson",
+     "Lenovo",
+     "LinkedIn",
+     "HP",
      "Dell",
+     "SAP Concur",
+     "PwC",
+     "Volvo",
+     "Cognizant",
+     "Publicis Sapient",
+     "Grant Thornton Bharat",
+     "Juniper Networks",
+     "Texas Instruments",
+     "Mphasis",
+     "Sasken",
+     "Informatica",
+     "Tecnotree",
+     "Alstom",
+     "Commvault",
+     "Netserv",
+     "Infineon",
+     "Dover",
+     "Micro Focus",
+     "Ogilvy",
+     "CME Group",
+     "Palo Alto Networks",
+     "Nike",
      "Accenture",
      "Cisco",
      "NetApp"
+    ],
+    "sources": [
+     {
+      "name": "myhq.in: Bagmane Tech Park",
+      "url": ""
+     },
+     {
+      "name": "Wikipedia: Bagmane Tech Park",
+      "url": ""
+     },
+     {
+      "name": "nobroker.in blog",
+      "url": ""
+     },
+     {
+      "name": "myHQ guide: Bagmane Tech Park",
+      "url": "https://myhq.in/blog/tech-it-parks/bagmane-tech-park"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "International Tech Park Bangalore (ITPB)",
     "area": "Whitefield",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
-     "Societe Generale",
+     "Amelia (IPsoft)",
      "General Motors",
+     "Societe Generale",
      "Mu Sigma",
      "Xerox",
-     "IBM",
+     "Conduent",
+     "AT&T",
+     "Soais",
+     "Sharp",
+     "Light & Wonder",
+     "Medtronic",
+     "Capgemini",
+     "GE",
+     "Airtel",
+     "Technicolor",
+     "TCS",
+     "Startek",
+     "GyanSys",
+     "Atos",
+     "Unisys",
+     "Aptiv",
+     "Huawei",
      "Oracle",
+     "NTT DATA",
+     "Applied Materials",
+     "GalaxE Solutions",
+     "First American",
+     "Vodafone",
+     "Infosys",
+     "IBM",
      "Dell",
      "Nokia",
      "Wipro"
-    ]
-   },
-   {
-    "park": "RMZ Ecospace",
-    "area": "Bellandur (ORR)",
-    "companies": [
-     "Broadcom",
-     "Microland",
-     "Capgemini"
-    ]
-   },
-   {
-    "park": "RMZ Ecoworld",
-    "area": "Bellandur (ORR)",
-    "companies": [
-     "SAP",
-     "Ericsson",
-     "Honeywell",
-     "Juniper Networks"
-    ]
-   },
-   {
-    "park": "Prestige Tech Park",
-    "area": "Kadubeesanahalli (ORR)",
-    "companies": [
-     "Oracle",
-     "NetApp",
-     "SAP",
-     "Honeywell"
-    ]
-   },
-   {
-    "park": "Cessna Business Park",
-    "area": "Kadubeesanahalli (ORR)",
-    "companies": [
-     "Walmart Global Tech",
-     "Target",
-     "LinkedIn"
-    ]
-   },
-   {
-    "park": "Embassy GolfLinks Business Park",
-    "area": "Domlur (IRR)",
-    "companies": [
-     "IBM",
-     "Standard Chartered",
-     "UBS"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: International Tech Park, Bangalore",
+      "url": ""
+     },
+     {
+      "name": "myHQ guide: IT companies in Whitefield",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-whitefield-bangalore/"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Electronic City (Phase 1 & 2)",
     "area": "Hosur Road",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "Infosys",
      "Wipro",
+     "TCS",
      "HCLTech",
+     "Tech Mahindra",
+     "Biocon",
      "Siemens",
      "Happiest Minds",
      "Deutsche Bank",
      "Genpact",
      "Cyient",
-     "TCS",
-     "Tech Mahindra",
+     "Expleo",
      "HPE",
      "Bosch",
+     "GE",
      "GE Aerospace"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: Electronic City",
+      "url": ""
+     },
+     {
+      "name": "myHQ guide: IT companies in Electronic City",
+      "url": "https://myhq.in/blog/office-space/it-companies-electronic-city-bangalore"
+     },
+     {
+      "name": "Wikipedia: Electronic City",
+      "url": "https://en.wikipedia.org/wiki/Electronic_City"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Embassy GolfLinks Business Park",
+    "area": "Domlur (IRR)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Yahoo",
+     "IBM",
+     "Fidelity Investments",
+     "PwC",
+     "NetApp",
+     "Goldman Sachs",
+     "Standard Chartered",
+     "UBS"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia (mirror): Embassy GolfLinks Business Park",
+      "url": "https://ipfs.aleph.im/ipfs/QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco/wiki/Embassy_GolfLinks_Business_Park.html"
+     },
+     {
+      "name": "bangaluruit.blogspot (blog, unverified)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Prestige Tech Park",
+    "area": "Kadubeesanahalli (ORR)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Oracle",
+     "NetApp",
+     "SAP",
+     "Honeywell",
+     "Cognizant",
+     "LTIMindtree",
+     "JPMorgan Chase",
+     "Mphasis",
+     "Siemens",
+     "Akamai",
+     "Capgemini",
+     "Google",
+     "Ericsson",
+     "Wipro",
+     "LinkedIn",
+     "TCS",
+     "AIG",
+     "VMware (Broadcom)",
+     "Adobe",
+     "Microsoft",
+     "Altair"
+    ],
+    "sources": [
+     {
+      "name": "bangaluruit.blogspot (blog, unverified)",
+      "url": ""
+     },
+     {
+      "name": "nobroker.in guide: Prestige Tech Park",
+      "url": "https://www.nobroker.in/blog/prestige-tech-park-bangalore"
+     }
+    ]
+   },
+   {
+    "park": "RMZ Ecoworld",
+    "area": "Bellandur (ORR)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "SAP",
+     "Ericsson",
+     "Honeywell",
+     "Juniper Networks",
+     "IBM",
+     "Accenture"
+    ],
+    "sources": [
+     {
+      "name": "bangaluruit.blogspot (blog, unverified)",
+      "url": ""
+     },
+     {
+      "name": "myHQ guide: IT companies in Whitefield",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-whitefield-bangalore/"
+     }
+    ]
+   },
+   {
+    "park": "RMZ Ecospace",
+    "area": "Bellandur (ORR)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Broadcom",
+     "Microland",
+     "Capgemini"
+    ],
+    "sources": [
+     {
+      "name": "nobroker.in blog",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Cessna Business Park",
+    "area": "Kadubeesanahalli (ORR)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Walmart Global Tech",
+     "Target",
+     "LinkedIn",
+     "Cisco"
+    ],
+    "sources": [
+     {
+      "name": "bangaluruit.blogspot (blog, unverified)",
+      "url": ""
+     },
+     {
+      "name": "Knowledge Realty Trust half-yearly report Sep 2026 (NSE filing)",
+      "url": "https://nsearchives.nseindia.com/corporate/KRT_13112026171101_KRT_Half_yearly_report_30092026.pdf"
+     }
     ]
    },
    {
     "park": "Global Village Tech Park",
     "area": "Mysore Road",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "LTIMindtree",
+     "Mphasis",
+     "NTT DATA",
+     "Tietoevry",
+     "Northern Trust",
+     "Textron",
+     "Sonata Software",
+     "Texas Instruments",
+     "Capgemini",
      "Intuit"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: Global Village Tech Park",
+      "url": ""
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Divyasree Technopolis",
     "area": "Yemalur / Marathahalli",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "HCLTech",
      "LTIMindtree",
      "KPMG",
      "Deloitte"
+    ],
+    "sources": [
+     {
+      "name": "bangaluruit.blogspot (blog, unverified)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "EPIP Zone",
+    "area": "Whitefield",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "SAP",
+     "Oracle",
+     "Wipro"
+    ],
+    "sources": [
+     {
+      "name": "myHQ guide: IT companies in Whitefield",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-whitefield-bangalore/"
+     }
+    ]
+   },
+   {
+    "park": "Brigade Tech Park",
+    "area": "Whitefield",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Incadea",
+     "INSZoom",
+     "Standard Chartered",
+     "Creative Synergies Consulting",
+     "IDrive Software"
+    ],
+    "sources": [
+     {
+      "name": "Google Sheet: List of Companies in Brigade Tech Park",
+      "url": "https://docs.google.com/spreadsheets/d/17lzSICt7n6SiNtNRAjHpfieba9Ja65tM_uKc0HEAcGI/htmlview"
+     }
     ]
    },
    {
     "park": "Brigade Gateway / WTC Bengaluru",
     "area": "Rajajinagar",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "Amazon",
      "Swiggy",
      "Target"
+    ],
+    "sources": [
+     {
+      "name": "bangaluruit.blogspot (blog, unverified)",
+      "url": ""
+     }
     ]
-   },
-   {
-    "park": "Sattva Global City",
-    "area": "Mysore Road",
-    "companies": []
-   },
-   {
-    "park": "RGA Tech Park",
-    "area": "Sarjapur Road",
-    "companies": []
    },
    {
     "park": "RMZ Infinity",
     "area": "Old Madras Road",
-    "companies": []
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
    },
    {
-    "park": "Brigade Tech Park",
+    "park": "Sattva Global City",
+    "area": "Mysore Road",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "Kalyani Tech Park",
+    "area": "Mahadevapura (ORR)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Cisco",
+     "VMware (Broadcom)",
+     "Cognizant"
+    ],
+    "sources": [
+     {
+      "name": "bangaluruit.blogspot (blog, unverified)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "RGA Tech Park",
+    "area": "Sarjapur Road",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "Exora Business Park",
+    "area": "Marathahalli-Sarjapur ORR",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Amadeus"
+    ],
+    "sources": [
+     {
+      "name": "Knowledge Realty Trust half-yearly report Sep 2026 (NSE filing)",
+      "url": "https://nsearchives.nseindia.com/corporate/KRT_13112026171101_KRT_Half_yearly_report_30092026.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Sattva Knowledge Court",
+    "area": "Bengaluru",
+    "top20": false,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Harman",
+     "Thomson Reuters",
+     "Fortrea",
+     "Aecom",
+     "Postman"
+    ],
+    "sources": [
+     {
+      "name": "Knowledge Realty Trust half-yearly report Sep 2026 (NSE filing)",
+      "url": "https://nsearchives.nseindia.com/corporate/KRT_13112026171101_KRT_Half_yearly_report_30092026.pdf"
+     }
+    ]
+   },
+   {
+    "park": "RMZ NXT",
     "area": "Whitefield",
-    "companies": []
+    "top20": false,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Caterpillar"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: Whitefield",
+      "url": ""
+     }
+    ]
    },
    {
     "park": "AMR Tech Park",
     "area": "Hosur Road",
-    "companies": []
+    "top20": false,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
    }
   ],
   "Hyderabad": [
    {
-    "park": "HITEC City",
-    "area": "Madhapur",
+    "park": "Mindspace IT Park (Raheja), Madhapur",
+    "area": "Madhapur / HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
-     "Microsoft",
-     "Infosys",
-     "Wipro",
-     "Genpact",
-     "Hitachi",
-     "Cognizant",
-     "Deloitte",
      "Accenture",
-     "Google",
-     "Amazon"
-    ]
-   },
-   {
-    "park": "Mindspace IT Park (Raheja)",
-    "area": "Madhapur",
-    "companies": [
-     "HSBC",
-     "IBM",
-     "Amazon",
-     "Accenture",
-     "Qualcomm",
-     "Bank of America",
-     "Broadcom",
-     "Deloitte",
-     "GE Aerospace",
-     "JPMorgan Chase",
-     "Novartis",
-     "Oracle",
-     "OpenText",
-     "Thomson Reuters",
-     "Verizon",
-     "Wells Fargo",
-     "Tech Mahindra"
-    ]
-   },
-   {
-    "park": "Cyber Towers / Cyber Pearl",
-    "area": "HITEC City",
-    "companies": [
-     "TCS",
-     "Oracle",
      "Tech Mahindra",
-     "NTT Data",
-     "Salesforce"
-    ]
-   },
-   {
-    "park": "DLF Cyber City Hyderabad",
-    "area": "Gachibowli",
-    "companies": [
-     "Zensar",
-     "DuPont",
-     "NXP"
-    ]
-   },
-   {
-    "park": "RMZ Futura",
-    "area": "HITEC City",
-    "companies": [
-     "CGI",
-     "Deloitte"
-    ]
-   },
-   {
-    "park": "The V IT Park",
-    "area": "Madhapur",
-    "companies": [
+     "GE",
+     "ZenQ",
      "Capgemini",
-     "Deloitte"
+     "Bank of America",
+     "SumTotal Systems",
+     "Redpine Signals",
+     "Beryl Consulting",
+     "IBM",
+     "DXC Technology",
+     "Qualcomm",
+     "PL Engineering",
+     "Deloitte",
+     "Carrier",
+     "Verizon",
+     "Amazon",
+     "Broadcom",
+     "HSBC",
+     "PerkinElmer",
+     "JPMorgan Chase",
+     "Thomson Reuters",
+     "AMD",
+     "Cognizant",
+     "Pegasystems",
+     "Portware",
+     "UnitedHealth Group",
+     "Persistent Systems",
+     "OpenText",
+     "LGS Global",
+     "Trianz",
+     "YASH Technologies",
+     "Verity Knowledge Solutions",
+     "Prolifics",
+     "Parexel",
+     "vSplash Techlabs",
+     "RealPage",
+     "OMICS",
+     "Colruyt IT Consultancy",
+     "Hyundai Mobis",
+     "Novartis",
+     "Syneos Health",
+     "Zensar Technologies",
+     "Oracle",
+     "Wells Fargo",
+     "Tietoevry",
+     "Randstad",
+     "Vodafone Idea",
+     "Verisk",
+     "Newmark",
+     "ACS Solutions",
+     "L&T",
+     "HighRadius",
+     "Teradata",
+     "CDK Global",
+     "OPPO",
+     "Thryve Digital",
+     "NCR Voyix",
+     "Teleperformance",
+     "Vitech Systems",
+     "Quadrant Technologies",
+     "Salesforce",
+     "Coupa Software",
+     "Hexagon",
+     "Xtivia",
+     "Tektree Software",
+     "KPMG",
+     "UBS",
+     "Intel",
+     "Aon",
+     "GE Aerospace"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: HITEC City (building-wise list)",
+      "url": "https://en.wikipedia.org/wiki/HITEC_City"
+     },
+     {
+      "name": "frontlinesmedia Mindspace companies list (Google Doc)",
+      "url": "https://docs.google.com/document/d/1189zkMTIRaBq8WWUyBE3czBKcb0Ad_wmeNXMN5S5R0A/edit"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "HITEC City (other campuses)",
+    "area": "HITEC City / Madhapur",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
+    "companies": [
+     "Accenture",
+     "Amazon",
+     "Ananth Technologies",
+     "Aurobindo Pharma",
+     "Capgemini",
+     "Cognizant",
+     "Concentrix",
+     "Cyient",
+     "Dell",
+     "Deloitte",
+     "Franklin Templeton",
+     "Genpact",
+     "Google",
+     "Hitachi",
+     "Honeywell",
+     "HSBC",
+     "Infosys",
+     "LTIMindtree",
+     "Microsoft",
+     "Motorola Solutions",
+     "NetCracker",
+     "Oracle",
+     "SoftSol",
+     "TCS",
+     "Tech Mahindra",
+     "TTEC Digital",
+     "ValueLabs",
+     "Virtusa",
+     "Wipro",
+     "Zensar Technologies"
+    ],
+    "sources": [
+     {
+      "name": "VSEZ office (Telangana): approval committee papers, Nov-Dec 2026",
+      "url": "https://vsez.gov.in/uploads/documents/approved-sez-agenda-10.12.2026-%281%29-1797225723408-537815350.pdf"
+     },
+     {
+      "name": "Wikipedia: HITEC City (building-wise list)",
+      "url": "https://en.wikipedia.org/wiki/HITEC_City"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Cyber Towers",
+    "area": "HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Inventcorp",
+     "Starcare Technologies",
+     "BHEL-GE Gas Turbine Services",
+     "Orbees Business Solutions",
+     "Ariatech IT Solutions",
+     "Nokia",
+     "Unique IT Solutions",
+     "Metaminds Software Solutions",
+     "Artech Infosystems",
+     "Intrinsic Infotech",
+     "Znalytics Business Solutions",
+     "Maania Consultancy Services",
+     "7Hills Global Consulting",
+     "Mahroop Technologies",
+     "Atenas Code",
+     "HSB Information Technologies",
+     "SmartForce IT Solutions",
+     "Overt Technologies",
+     "Rutakshi Technologies",
+     "Lead Semantics",
+     "Dhruvsoft Services",
+     "Unykloud Technologies",
+     "Omniwyse Technologies",
+     "Cytel",
+     "Voziq",
+     "Makrocare Clinical Research",
+     "Lyros Technologies",
+     "Blaze Automation Solutions",
+     "NeoSilica Technologies",
+     "Context Technologies",
+     "SmartDocs Business Solutions",
+     "DHI Hyperlocal",
+     "ADT Global Services",
+     "Minisoft Tech",
+     "IT America",
+     "PeopleLink Unified Communications",
+     "Lex Nimble Solutions",
+     "Tvarana Software Solutions",
+     "Infinite Computer Solutions",
+     "Edvenswa Tech",
+     "DataValley",
+     "NexTurn",
+     "Wissen Infotech",
+     "Netrovert Software",
+     "Metmox Software Solutions",
+     "Codebees Technologies",
+     "Soniks Consulting",
+     "Zenoti",
+     "Scora Technologies",
+     "AdvanSoft",
+     "DigiTele Networks",
+     "EverestDX",
+     "Stanton Global Solutions",
+     "ZeroCodeHR",
+     "Techmojo Solutions",
+     "Fraank Systems",
+     "ReachAll Techlabs",
+     "AM Intelligence Labs"
+    ],
+    "sources": [
+     {
+      "name": "frontlinesmedia Cyber Towers companies list (Google Doc)",
+      "url": "https://docs.google.com/document/d/1NZQuUdmXvIZFup14azAUSldHDl3PiXejVb39YdGJFK4/edit"
+     }
+    ]
+   },
+   {
+    "park": "Cyber Pearl",
+    "area": "HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Winshuttle",
+     "TNS",
+     "Foundever",
+     "GE",
+     "UMC",
+     "NTT DATA",
+     "Tech Mahindra",
+     "Salesforce",
+     "MarketTools Research",
+     "RSA",
+     "SD Softech",
+     "Smartplay Technologies",
+     "ZenQ",
+     "Lumen Technologies",
+     "TCS",
+     "Oracle"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: HITEC City (building-wise list)",
+      "url": "https://en.wikipedia.org/wiki/HITEC_City"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "L&T Infocity / Cyber Gateway",
     "area": "HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "Accenture",
      "Microsoft",
      "Oracle"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
-    "park": "Kohinoor IT Park",
-    "area": "Kondapur",
-    "companies": [
-     "TCS",
-     "Infosys"
-    ]
-   },
-   {
-    "park": "Avance Business Hub",
+    "park": "DLF Cyber City Hyderabad",
     "area": "Gachibowli",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
     "companies": [
-     "HCLTech",
-     "Capgemini"
+     "DuPont",
+     "Medintelx Healthcare Services",
+     "NXP",
+     "Zensar Technologies"
+    ],
+    "sources": [
+     {
+      "name": "VSEZ office (Telangana): approval committee papers, Nov-Dec 2026",
+      "url": "https://vsez.gov.in/uploads/documents/approved-sez-agenda-10.12.2026-%281%29-1797225723408-537815350.pdf"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
-    "park": "Gachibowli / Financial District campuses",
-    "area": "Gachibowli / Nanakramguda",
+    "park": "RMZ Futura",
+    "area": "HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
-     "Microsoft",
+     "CGI",
+     "Deloitte"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: HITEC City (building-wise list)",
+      "url": "https://en.wikipedia.org/wiki/HITEC_City"
+     }
+    ]
+   },
+   {
+    "park": "The V IT Park",
+    "area": "Madhapur",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Capgemini",
+     "Deloitte"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Sattva Knowledge City",
+    "area": "Raidurg (HITEC City)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "ServiceNow",
+     "JPMorgan Chase",
+     "Novartis",
+     "Goldman Sachs",
+     "Apple",
+     "AMD"
+    ],
+    "sources": [
+     {
+      "name": "Knowledge Realty Trust half-yearly report Sep 2026 (NSE filing)",
+      "url": "https://nsearchives.nseindia.com/corporate/KRT_13112026171101_KRT_Half_yearly_report_30092026.pdf"
+     }
+    ]
+   },
+   {
+    "park": "WaveRock SEZ",
+    "area": "Nanakramguda (Financial District)",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Apple",
+     "GAP",
+     "Accenture",
+     "DBS Bank",
+     "DuPont"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: Financial District, Hyderabad",
+      "url": "https://en.wikipedia.org/wiki/Financial_District,_Hyderabad"
+     }
+    ]
+   },
+   {
+    "park": "Financial District campuses",
+    "area": "Nanakramguda / Gachibowli",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
+    "companies": [
      "Amazon",
-     "Wipro",
+     "Apple",
+     "Cyient",
      "Dell",
      "Franklin Templeton",
+     "Google",
      "HSBC",
-     "Cyient",
-     "Infosys"
+     "ICICI Bank",
+     "Infosys",
+     "Microsoft",
+     "Wipro"
+    ],
+    "sources": [
+     {
+      "name": "VSEZ office (Telangana): approval committee papers, Nov-Dec 2026",
+      "url": "https://vsez.gov.in/uploads/documents/approved-sez-agenda-10.12.2026-%281%29-1797225723408-537815350.pdf"
+     },
+     {
+      "name": "Wikipedia: Financial District, Hyderabad",
+      "url": "https://en.wikipedia.org/wiki/Financial_District,_Hyderabad"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Phoenix Aquila / Phoenix campuses",
     "area": "Financial District",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "Micron"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Avance Business Hub",
+    "area": "HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "HCLTech",
+     "Capgemini"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "RMZ Nexity",
+    "area": "HITEC City",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "Sattva Knowledge Park",
+    "area": "Madhapur / HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Cigna",
+     "Lloyds Banking Group",
+     "Visco Information Technology",
+     "HCA Healthcare",
+     "Bosch"
+    ],
+    "sources": [
+     {
+      "name": "Knowledge Realty Trust half-yearly report Sep 2026 (NSE filing)",
+      "url": "https://nsearchives.nseindia.com/corporate/KRT_13112026171101_KRT_Half_yearly_report_30092026.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Commerzone Raidurg (Mindspace)",
+    "area": "Raidurg",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Qualcomm"
+    ],
+    "sources": [
+     {
+      "name": "frontlinesmedia Mindspace companies list (Google Doc)",
+      "url": "https://docs.google.com/document/d/1189zkMTIRaBq8WWUyBE3czBKcb0Ad_wmeNXMN5S5R0A/edit"
+     }
+    ]
+   },
+   {
+    "park": "Kohinoor IT Park",
+    "area": "Kondapur",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "TCS",
+     "Infosys"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Deccan Park",
     "area": "HITEC City",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
      "TCS"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: HITEC City (building-wise list)",
+      "url": "https://en.wikipedia.org/wiki/HITEC_City"
+     }
     ]
-   },
-   {
-    "park": "Salarpuria Sattva Knowledge City",
-    "area": "Raidurg",
-    "companies": []
-   },
-   {
-    "park": "RMZ Nexity",
-    "area": "HITEC City",
-    "companies": []
    },
    {
     "park": "GAR Infobahn",
     "area": "Kokapet",
-    "companies": []
+    "top20": true,
+    "list": "Partial (govt approval papers)",
+    "companies": [
+     "Amazon"
+    ],
+    "sources": [
+     {
+      "name": "VSEZ office (Telangana): approval committee papers, Nov-Dec 2026",
+      "url": "https://vsez.gov.in/uploads/documents/approved-sez-agenda-10.12.2026-%281%29-1797225723408-537815350.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Sattva Knowledge Capital",
+    "area": "Gachibowli",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Google"
+    ],
+    "sources": [
+     {
+      "name": "Knowledge Realty Trust half-yearly report Sep 2026 (NSE filing)",
+      "url": "https://nsearchives.nseindia.com/corporate/KRT_13112026171101_KRT_Half_yearly_report_30092026.pdf"
+     }
+    ]
    }
   ],
   "Pune": [
    {
-    "park": "Rajiv Gandhi Infotech Park, Phase 1",
-    "area": "Hinjewadi",
+    "park": "Rajiv Gandhi Infotech Park, Hinjawadi (Phases 1-3)",
+    "area": "Hinjawadi",
+    "top20": true,
+    "list": "Official SEZ unit list",
     "companies": [
+     "Accenture",
+     "Arctera",
+     "Atos Syntel",
+     "Aurus Tech",
+     "Bion Clinicals",
+     "Birlasoft",
+     "Capgemini",
      "Cognizant",
-     "Persistent Systems",
-     "HCLTech"
-    ]
-   },
-   {
-    "park": "Rajiv Gandhi Infotech Park, Phase 2",
-    "area": "Hinjewadi",
-    "companies": [
+     "CRISIL",
+     "Crum & Forster",
+     "Dassault Systemes",
+     "DesignTech Systems",
+     "eClerx",
+     "EIT Services",
+     "Emcure Pharmaceuticals",
+     "Eternity Innovations",
+     "Expleo",
+     "Fulcrum Digital",
+     "Globant",
+     "Harbinger",
+     "HCLTech",
+     "Hexaware",
+     "Humane BI",
+     "IASYS",
+     "IBM",
      "Infosys",
-     "Wipro",
+     "Infosys BPM",
+     "KPIT",
      "LTIMindtree",
-     "IBM"
-    ]
-   },
-   {
-    "park": "Rajiv Gandhi Infotech Park, Phase 3",
-    "area": "Hinjewadi",
-    "companies": [
+     "Luxoft",
+     "Mannara Technologies",
+     "Marquardt",
+     "Mphasis",
+     "Neeyamo",
+     "Neilsoft",
+     "NTT DATA",
+     "Nxtra (Airtel)",
+     "Paradiso",
+     "Persistent Systems",
+     "PharmaACE",
+     "ProMobi",
+     "Rockwell Automation",
+     "Searce",
+     "State Street",
+     "Synechron",
+     "Tata Technologies",
      "TCS",
      "Tech Mahindra",
-     "Capgemini"
+     "TriARQ Health",
+     "Tudip Technologies",
+     "Veritas Technologies",
+     "Wipro",
+     "YASH Technologies"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     },
+     {
+      "name": "myHQ guide: IT companies in Hinjewadi",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-hinjewadi"
+     }
     ]
    },
    {
     "park": "EON Free Zone",
     "area": "Kharadi",
+    "top20": true,
+    "list": "Official SEZ unit list",
     "companies": [
-     "Mphasis",
-     "Cybage",
-     "Cognizant",
-     "Honeywell",
-     "Eaton",
-     "Allianz Technology",
-     "CitiusTech",
-     "UBS",
+     "Affinity Express",
+     "Allianz",
+     "Axtria",
+     "Broadcom",
+     "Cerence",
+     "Citco",
      "Citi",
-     "Veritas",
+     "CitiusTech",
+     "Cognizant",
+     "Company 3 Method",
+     "CompuCom",
+     "Cybage",
+     "Dentsu",
+     "Eaton",
+     "Epitome Global",
+     "Euronet",
+     "Genpact",
+     "Global Advertisement Services",
+     "Idhasoft",
+     "InfoBeans",
+     "KION Group",
+     "LTIMindtree",
+     "Mphasis",
+     "Mrald Services",
+     "mSource",
+     "Northern Trust",
+     "Octaserv",
+     "Quadrant Knowledge Solutions",
+     "Seagate",
+     "Sears",
+     "SG Analytics",
      "Synechron",
-     "Barclays"
-    ]
-   },
-   {
-    "park": "International Tech Park Pune (ITPP)",
-    "area": "Kharadi",
-    "companies": [
-     "Deloitte",
-     "HPE",
-     "NielsenIQ",
-     "SAP",
-     "ZS Associates",
-     "Whirlpool",
-     "Acuity Knowledge Partners",
-     "Airtel"
-    ]
-   },
-   {
-    "park": "World Trade Center Pune",
-    "area": "Kharadi",
-    "companies": [
-     "HCLTech",
-     "Synechron",
-     "TIAA",
-     "ZS Associates",
-     "Vanderlande",
-     "Avaloq",
-     "InfoCepts"
+     "Tietoevry",
+     "UBS",
+     "UPS",
+     "Veradigm",
+     "Veritas Technologies",
+     "Virtusa",
+     "Vodafone",
+     "XPO",
+     "Zensar Technologies"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     },
+     {
+      "name": "myhq.in blog: IT companies in Kharadi",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-kharadi/"
+     },
+     {
+      "name": "myHQ guide: EON IT Park Kharadi",
+      "url": "https://myhq.in/blog/office-space/eon-it-park-kharadi-guide"
+     }
     ]
    },
    {
     "park": "Magarpatta Cybercity",
     "area": "Hadapsar",
+    "top20": true,
+    "list": "Official SEZ unit list",
     "companies": [
-     "Amdocs",
      "Accenture",
+     "Amdocs",
+     "Appdirect",
+     "BNY",
+     "Danfoss",
+     "Eaton",
+     "eInfochips (Arrow)",
+     "Entrata",
+     "EXL",
      "Fujitsu",
      "HCLTech",
-     "Red Hat"
+     "Hitachi",
+     "Livio Building Systems",
+     "MarketsandMarkets",
+     "ProMobi",
+     "Red Hat",
+     "Siemens Energy",
+     "Springer Nature",
+     "Sutherland",
+     "Tata Elxsi",
+     "UPS",
+     "vConstruct",
+     "Ventura",
+     "WNS"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
-    "park": "Cerebrum IT Park",
-    "area": "Kalyani Nagar",
+    "park": "Embassy TechZone",
+    "area": "Hinjawadi Phase 2",
+    "top20": true,
+    "list": "Official SEZ unit list",
     "companies": [
-     "HSBC",
-     "Capita",
-     "Tech Mahindra",
-     "Cybage"
-    ]
-   },
-   {
-    "park": "Weikfield IT Citi Info Park",
-    "area": "Viman Nagar",
-    "companies": [
-     "Maersk",
-     "Vodafone",
-     "Mphasis"
-    ]
-   },
-   {
-    "park": "SP Infocity Pune",
-    "area": "Phursungi",
-    "companies": [
+     "Access Healthcare",
+     "Calsoft",
+     "ConnectWise",
+     "Flex",
+     "HCLTech",
      "IBM",
+     "Infosys",
+     "Infosys BPM",
+     "Kyndryl",
+     "LTIMindtree",
+     "Mercedes-Benz R&D India",
+     "MUFG Pension & Market Services",
+     "NICE",
+     "Nitor Infotech",
+     "Rockwell Automation",
+     "State Street",
+     "ValueMomentum",
+     "Virtusa",
+     "Volkswagen Group Technology Solutions"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Qubix Business Park",
+    "area": "Hinjawadi Phase 1",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "AB Knowledge Systems",
+     "Accenture",
+     "Aker Powergas",
+     "AkzoNobel",
+     "Allygram",
+     "Allygrow Technologies",
+     "Apexon",
+     "CitiusTech",
+     "CRISIL",
+     "Cross Country Infotech",
+     "Darwish Cybertech",
+     "Dassault Systemes",
+     "Dell",
+     "e-Zest",
+     "Ensono",
+     "Fortrea Scientific",
+     "Globant",
+     "Harbinger",
+     "HCLTech",
+     "Humane BI",
+     "Infostretch",
+     "InfoVision",
+     "IT Gurus Software",
+     "KPIT",
+     "LTIMindtree",
+     "Microland",
+     "nCircle Tech",
+     "NCSI Technologies",
+     "Neeyamo",
+     "Neosoft Technologies International",
+     "Persistent Systems",
+     "PharmaACE",
+     "Prolifics",
+     "Saama",
+     "Searce",
+     "SmarTek21",
+     "SubEno",
+     "Tata Technologies",
+     "TresVista",
+     "TriARQ Health",
+     "V Synergize",
+     "VJ CoreSoft",
+     "Wurth IT",
+     "Xoriant"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     },
+     {
+      "name": "myHQ guide: IT companies in Hinjewadi",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-hinjewadi"
+     }
+    ]
+   },
+   {
+    "park": "Blue Ridge SEZ (incl. Nalanda Shelter SEZ)",
+    "area": "Hinjawadi Phase 1",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Aptiv",
+     "ArcelorMittal",
+     "Auburn Digital",
+     "Axtria",
+     "Benzy Infotech",
+     "Centralogic",
+     "Cerence",
+     "Ebix",
+     "Ensono",
+     "Fortrea Scientific",
+     "Forvia (Faurecia)",
+     "HELLA (Forvia)",
+     "InfoVision",
+     "Latent Bridge",
+     "nCircle Tech",
+     "OPmobility (Plastic Omnium)",
+     "Panasonic Avionics",
+     "Saama",
+     "Tecstaq",
+     "Wurth IT"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Quadron Business Park",
+    "area": "Hinjawadi Phase 2",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Cognizant",
+     "eClerx",
+     "EIT Services",
+     "Humane BI",
+     "Luxoft",
+     "Teledyne LeCroy",
+     "Telstra"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "International Tech Park Pune (Hinjawadi)",
+    "area": "Hinjawadi Phase 3",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Infosys",
+     "Infosys BPM",
+     "KPIT",
+     "Synechron",
+     "TCS"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "International Tech Park Pune (Kharadi)",
+    "area": "Kharadi",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Whirlpool",
+     "Deloitte",
+     "HPE",
+     "NielsenIQ",
+     "SAP",
+     "ZS Associates",
+     "Acuity Knowledge Partners",
+     "Sulzer",
+     "Airtel",
+     "PTEC Technology Solutions"
+    ],
+    "sources": [
+     {
+      "name": "myhq.in blog: IT companies in Kharadi",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-kharadi/"
+     },
+     {
+      "name": "myHQ guide: International Tech Park Pune Kharadi",
+      "url": "https://myhq.in/blog/office-space/international-tech-park-pune-kharadi"
+     }
+    ]
+   },
+   {
+    "park": "World Trade Center Pune",
+    "area": "Kharadi",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "HCLTech",
+     "Synechron",
+     "TIAA",
+     "ZS Associates",
+     "UPL",
+     "Vanderlande",
+     "Avaloq",
+     "Collabera Digital",
+     "InfoCepts",
+     "Ferrero",
+     "POSCO",
+     "Hyundai"
+    ],
+    "sources": [
+     {
+      "name": "myhq.in blog: IT companies in Kharadi",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-kharadi/"
+     },
+     {
+      "name": "Wikipedia: World Trade Centre Pune",
+      "url": "https://en.wikipedia.org/wiki/World_Trade_Centre_Pune"
+     }
+    ]
+   },
+   {
+    "park": "Gera Commerzone",
+    "area": "Kharadi",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Allstate",
+     "Barclays",
+     "BP",
+     "Dexian",
+     "Maveric Systems",
+     "Mindcrest",
+     "Springer Nature",
+     "UPS"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "SP Infocity",
+    "area": "Phursungi",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Accenture",
+     "Amazon",
+     "Amdocs",
+     "Aptara",
      "Capgemini",
-     "Infosys"
-    ]
-   },
-   {
-    "park": "Zensar Park",
-    "area": "Kharadi",
-    "companies": [
-     "Zensar"
-    ]
-   },
-   {
-    "park": "Northern Trust campus",
-    "area": "Kharadi",
-    "companies": [
-     "Northern Trust"
+     "Honeywell",
+     "IBM",
+     "Infosys",
+     "J M Baxi Technologies",
+     "Konecranes",
+     "Nectar Infotel Solutions",
+     "Neeyamo",
+     "Reality Premedia",
+     "Rheal Software Technology Solutions",
+     "TAS India",
+     "TwoPiR Consulting",
+     "Vodafone",
+     "WNS"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
     "park": "Commerzone Yerwada",
     "area": "Yerwada",
-    "companies": []
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "GlobalLogic"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
    },
    {
-    "park": "Quadron Business Park",
-    "area": "Hinjewadi",
-    "companies": []
+    "park": "Cerebrum IT Park",
+    "area": "Kalyani Nagar",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "HSBC",
+     "Capita",
+     "Tech Mahindra",
+     "Cybage"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
    },
    {
-    "park": "Blue Ridge",
-    "area": "Hinjewadi",
-    "companies": []
-   },
-   {
-    "park": "ICC Tech Park",
-    "area": "Senapati Bapat Road",
-    "companies": []
+    "park": "Weikfield IT Citi Info Park",
+    "area": "Viman Nagar",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Maersk",
+     "Vodafone",
+     "Mphasis"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
    },
    {
     "park": "Business Bay",
     "area": "Yerwada",
-    "companies": []
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "ICC Tech Park",
+    "area": "Senapati Bapat Road",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "Kharadi (other campuses)",
+    "area": "Kharadi",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Hitachi Solutions",
+     "Northern Trust",
+     "Seagate",
+     "Vodafone",
+     "Zensar Technologies"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     },
+     {
+      "name": "myhq.in blog: IT companies in Kharadi",
+      "url": "https://myhq.in/blog/office-space/it-companies-in-kharadi/"
+     }
+    ]
+   },
+   {
+    "park": "Talawade IT Park",
+    "area": "Talawade",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Atos",
+     "Atos Syntel",
+     "State Street"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
    }
   ],
   "Mumbai": [
    {
-    "park": "Mindspace Malad",
-    "area": "Malad West",
+    "park": "Mindspace Airoli East",
+    "area": "Airoli, Navi Mumbai",
+    "top20": true,
+    "list": "Official SEZ unit list",
     "companies": [
-     "JPMorgan Chase",
      "Accenture",
-     "Mphasis"
-    ]
-   },
-   {
-    "park": "Nirlon Knowledge Park",
-    "area": "Goregaon East",
-    "companies": [
-     "JPMorgan Chase"
+     "Atos Syntel",
+     "CitiusTech",
+     "Cognizant",
+     "Course5 Intelligence",
+     "eClerx",
+     "GeBBS Healthcare",
+     "IBM",
+     "Inventurus Knowledge Solutions (IKS Health)",
+     "L&T Technology Services",
+     "LTIMindtree",
+     "Ness Digital Engineering",
+     "Neural IT",
+     "SS&C GlobeOp",
+     "SS&C Technologies",
+     "State Street",
+     "Sutherland",
+     "Teradata",
+     "Wipro",
+     "WNS"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
     ]
    },
    {
     "park": "Gigaplex / Mindspace Airoli West",
     "area": "Airoli, Navi Mumbai",
+    "top20": true,
+    "list": "Official SEZ unit list",
     "companies": [
      "Accenture",
-     "JPMorgan Chase",
-     "Tech Mahindra",
-     "Cognizant",
-     "Capgemini",
-     "ICICI Bank",
+     "Airtel",
+     "Anthelio",
+     "Atos",
+     "Atos Syntel",
      "Axis Bank",
-     "HERE Technologies",
+     "CMA CGM",
+     "Cognizant",
      "Concentrix",
+     "CrossAsyst",
+     "GEP",
+     "HERE Technologies",
+     "ICICI Bank",
+     "JPMorgan Chase",
+     "NEC Software Solutions",
+     "Omega Healthcare",
+     "SitusAMC",
      "Sutherland",
-     "Airtel"
+     "Tech Mahindra",
+     "UBS",
+     "Wipro",
+     "Worley"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
     ]
    },
    {
-    "park": "Hiranandani Business Park",
-    "area": "Powai",
+    "park": "Mindspace Malad",
+    "area": "Malad West",
+    "top20": true,
+    "list": "Public pages (partial)",
     "companies": [
-     "DXC Technology"
+     "JPMorgan Chase",
+     "Accenture",
+     "Mphasis"
+    ],
+    "sources": [
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Nirlon Knowledge Park",
+    "area": "Goregaon East",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "JPMorgan Chase",
+     "Morgan Stanley",
+     "Citi",
+     "Deutsche Bank"
+    ],
+    "sources": [
+     {
+      "name": "Nirlon Ltd earnings call (BSE filing)",
+      "url": "https://www.bseindia.com/xml-data/corpfiling/Attachhis/938b6a7e-02ab-4465-9945-bd50120546f8.pdf"
+     }
     ]
    },
    {
     "park": "NESCO IT Park",
     "area": "Goregaon East",
-    "companies": []
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "Hiranandani Business Park",
+    "area": "Powai",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "CRISIL",
+     "Bank of America",
+     "NTT DATA",
+     "DXC Technology"
+    ],
+    "sources": [
+     {
+      "name": "Hiranandani Powai lease news (CRISIL, Bank of America, Netmagic)",
+      "url": "https://therealtytoday.com/news/commercial/crisil-relocates-headquarters-to-hiranandani-lightbridge-signs-600-crore-lease-for-25-lakh-sq-ft-in-powai/"
+     },
+     {
+      "name": "Hand-compiled earlier from company and news pages (not checked park by park)",
+      "url": ""
+     }
+    ]
+   },
+   {
+    "park": "Kensington SEZ (Hiranandani)",
+    "area": "Powai",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Aptia",
+     "Baker Hughes",
+     "ERGO Technology & Services",
+     "L&T",
+     "RXO",
+     "TCS",
+     "Wipro"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
    },
    {
     "park": "SEEPZ",
     "area": "Andheri East",
-    "companies": []
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "ACE Software Solutions",
+     "Allied Digital Services",
+     "Anlage Infotech",
+     "Atos Syntel",
+     "Birlasoft",
+     "Bital Information Technologies and Services",
+     "CGI",
+     "Course5 Intelligence",
+     "Datamatics",
+     "Directi Web Services",
+     "e-Emphasys",
+     "Finacus Solutions",
+     "Genesys International",
+     "Health Prime",
+     "House of Code",
+     "Hurix",
+     "Indus Valley Partners",
+     "Infinx",
+     "Infrasoft Technologies",
+     "Intellect Design Arena",
+     "Lumina Datamatics",
+     "Mastek",
+     "Octaware Technologies",
+     "Pridevel Technologies",
+     "QG Technologies",
+     "Quality 20/20",
+     "Quinnox",
+     "Sonodyne Technologies",
+     "TCS",
+     "Techatalyst",
+     "Trigyn",
+     "Virtusa",
+     "Webify Services",
+     "Western Outdoor Interactive",
+     "Zycus"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
    },
    {
-    "park": "Millennium Business Park",
+    "park": "Bandra Kurla Complex (One BKC, One World Center, One International Center)",
+    "area": "BKC",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Bank of America",
+     "Trafigura",
+     "Meta",
+     "Amazon",
+     "Kotak Mahindra Bank",
+     "Aditya Birla Group",
+     "IndusInd Bank",
+     "RBL Bank",
+     "TransUnion CIBIL",
+     "Deloitte",
+     "HDFC Bank",
+     "Grasim Industries",
+     "Mondelez",
+     "Protean eGov Technologies",
+     "Tata Digital"
+    ],
+    "sources": [
+     {
+      "name": "Knowledge Realty Trust half-yearly report Sep 2026 (NSE filing)",
+      "url": "https://nsearchives.nseindia.com/corporate/KRT_13112026171101_KRT_Half_yearly_report_30092026.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Aurum Q Parc",
+    "area": "Ghansoli, Navi Mumbai",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Brennan IT",
+     "FirstRand",
+     "Hexaware",
+     "Kinai Infotech",
+     "LUX Actuaries",
+     "MMI",
+     "Momentum Services",
+     "Physicians Interactive",
+     "Tech Mahindra",
+     "TechnoServe",
+     "Thirdware",
+     "TriARQ Health"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Millennium Business Park & TTC campuses",
     "area": "Mahape, Navi Mumbai",
-    "companies": []
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "LTIMindtree"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
    },
    {
     "park": "Mindspace Juinagar",
     "area": "Juinagar, Navi Mumbai",
-    "companies": []
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "ICICI Securities"
+    ],
+    "sources": [
+     {
+      "name": "Lease news: ICICI Securities at Mindspace Juinagar",
+      "url": "https://www.propscience.com/stories_detail/4354/icici-securities-inks-12-year-lease-for-188-000-square-feet-in-mindspace-juinagar-navi-mumbai"
+     }
+    ]
+   },
+   {
+    "park": "Embassy 247",
+    "area": "Vikhroli",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "SMFG India Credit"
+    ],
+    "sources": [
+     {
+      "name": "Lease news: SMFG India Credit at Embassy 247",
+      "url": "https://www.republicworld.com/money/real-estate/smfg-india-credit-co-expands-footprint-in-mumbai"
+     }
+    ]
+   },
+   {
+    "park": "Godrej IT Park / Godrej One & Two",
+    "area": "Vikhroli",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Amazon"
+    ],
+    "sources": [
+     {
+      "name": "Lease news: Amazon at Godrej Two, Vikhroli",
+      "url": "https://www.therealtytoday.com/news/news/amazon-renews-173-crore-monthly-lease-for-over-94000-sq-ft-in-mumbais-godrej-two"
+     }
+    ]
    },
    {
     "park": "International Infotech Park",
     "area": "Vashi, Navi Mumbai",
-    "companies": []
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "Airoli Knowledge Park (Capgemini campus)",
+    "area": "Airoli, Navi Mumbai",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Capgemini"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "Loma IT Park",
+    "area": "Ghansoli, Navi Mumbai",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Hexaware",
+     "Thirdware"
+    ],
+    "sources": [
+     {
+      "name": "SEEPZ SEZ office: official list of SEZ units, with status (Jun 2025)",
+      "url": "https://seepz.gov.in/uploads/17502636496852e761d18e4_List%20of%20SEZ%20Units%202.5%20%28iii%20&%20iv%29.pdf"
+     },
+     {
+      "name": "SEEPZ SEZ office: list of units with addresses (electorate, Jul 2025)",
+      "url": "https://seepz.gov.in/uploads/17534686976883cf19a0cf4_Final%20list%20of%20Electorate.pdf"
+     }
+    ]
+   },
+   {
+    "park": "R-Tech Park",
+    "area": "Goregaon East",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
    },
    {
     "park": "Quantum Tower",
     "area": "Malad",
-    "companies": []
-   },
-   {
-    "park": "R-Tech Park",
-    "area": "Navi Mumbai",
-    "companies": []
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
    }
   ]
  },
@@ -1070,7 +3288,24 @@
    "Glance",
    "Paytm",
    "OpenAI",
-   "Visa"
+   "Visa",
+   "ANSR",
+   "Arm",
+   "Bain Capital",
+   "Blackstone",
+   "DBS Bank",
+   "Fidelity Investments",
+   "Flipkart",
+   "Halliburton",
+   "Jefferies",
+   "JPMorgan Chase",
+   "Novo Nordisk",
+   "Philips",
+   "Samsung",
+   "Sony Music",
+   "Volkswagen Group Technology Solutions",
+   "Volvo",
+   "Warner Bros"
   ],
   "Hyderabad": [
    "Amgen",
@@ -1812,6 +4047,191 @@
     "ashby:openai"
    ],
    "careers": "https://openai.com/careers/"
+  },
+  "Access Healthcare": {
+   "ats": [
+    "smartrecruiters:AccessHealthcare"
+   ]
+  },
+  "Adyen": {
+   "ats": [
+    "greenhouse:adyen"
+   ]
+  },
+  "Arctern Consulting": {
+   "ats": [
+    "smartrecruiters:Arctern"
+   ]
+  },
+  "Atos Syntel": {
+   "ats": [
+    "smartrecruiters:AtosSyntel"
+   ]
+  },
+  "CDK Global": {
+   "ats": [
+    "smartrecruiters:CDKGlobal"
+   ]
+  },
+  "Codebees Technologies": {
+   "ats": [
+    "smartrecruiters:Codebees"
+   ]
+  },
+  "Commvault": {
+   "ats": [
+    "greenhouse:commvault"
+   ]
+  },
+  "ConnectWise": {
+   "ats": [
+    "greenhouse:connectwise"
+   ]
+  },
+  "Coupa Software": {
+   "ats": [
+    "lever:coupa"
+   ]
+  },
+  "Datadog": {
+   "ats": [
+    "greenhouse:datadog"
+   ]
+  },
+  "Druva": {
+   "ats": [
+    "greenhouse:druva"
+   ]
+  },
+  "Ensono": {
+   "ats": [
+    "greenhouse:ensono"
+   ]
+  },
+  "Entrata": {
+   "ats": [
+    "lever:entrata"
+   ]
+  },
+  "Fulcrum Digital": {
+   "ats": [
+    "smartrecruiters:FulcrumDigital"
+   ]
+  },
+  "GalaxE Solutions": {
+   "ats": [
+    "smartrecruiters:GalaxESolutions"
+   ]
+  },
+  "Groupon": {
+   "ats": [
+    "greenhouse:groupon"
+   ]
+  },
+  "HighRadius": {
+   "ats": [
+    "greenhouse:highradius"
+   ]
+  },
+  "InfoBeans": {
+   "ats": [
+    "smartrecruiters:InfoBeans"
+   ]
+  },
+  "Intelizign": {
+   "ats": [
+    "smartrecruiters:Intelizign"
+   ]
+  },
+  "Konecranes": {
+   "ats": [
+    "smartrecruiters:Konecranes"
+   ]
+  },
+  "Maania Consultancy Services": {
+   "ats": [
+    "smartrecruiters:MaaniaConsultancyServices"
+   ]
+  },
+  "Mastech Digital": {
+   "ats": [
+    "smartrecruiters:MastechDigital"
+   ]
+  },
+  "Mindtickle": {
+   "ats": [
+    "lever:mindtickle"
+   ]
+  },
+  "NICE": {
+   "ats": [
+    "greenhouse:nice"
+   ]
+  },
+  "NetCracker": {
+   "ats": [
+    "greenhouse:netcracker"
+   ]
+  },
+  "NielsenIQ": {
+   "ats": [
+    "smartrecruiters:NielsenIQ"
+   ]
+  },
+  "Ogilvy": {
+   "ats": [
+    "greenhouse:ogilvy"
+   ]
+  },
+  "PharmaACE": {
+   "ats": [
+    "smartrecruiters:PharmaAce"
+   ]
+  },
+  "Saint-Gobain": {
+   "ats": [
+    "smartrecruiters:SaintGobain"
+   ]
+  },
+  "ServiceNow": {
+   "ats": [
+    "smartrecruiters:ServiceNow"
+   ]
+  },
+  "SonicWall": {
+   "ats": [
+    "greenhouse:sonicwall"
+   ]
+  },
+  "Springer Nature": {
+   "ats": [
+    "smartrecruiters:SpringerNature"
+   ]
+  },
+  "Sutherland": {
+   "ats": [
+    "smartrecruiters:Sutherland"
+   ]
+  },
+  "ValueLabs": {
+   "ats": [
+    "smartrecruiters:ValueLabs"
+   ]
+  },
+  "Wurth IT": {
+   "ats": [
+    "smartrecruiters:WURTH"
+   ]
+  },
+  "Xiaomi": {
+   "ats": [
+    "smartrecruiters:Xiaomi"
+   ]
+  },
+  "Arcadia": {
+   "ats": [
+    "lever:arcadia"
+   ]
   }
  },
  "probe": [
