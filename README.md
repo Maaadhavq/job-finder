@@ -69,6 +69,7 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 | Tab | What it has |
 |---|---|
 | Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default). Tick **Applied** and add notes; they're saved. **Download Excel** gives the same list as a spreadsheet. |
+| All companies | Every company the app knows in a city (about 1,900 across the five cities): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
 | Tech parks | Pick a city: its IT parks (the 20 main ones first), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
 | Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
 | Job boards | **For your graduating batch and freshers**: Internshala internships and fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
@@ -78,13 +79,17 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 
 1. **Company job systems, not job boards.** It reads the official feeds that
    companies publish their own openings through: Greenhouse, Lever, Ashby,
-   SmartRecruiters, Workable, Workday and Amazon Jobs (80 company feeds in
-   `config.json`, including 47 large employers on Workday). A job only appears
-   while the company is actively publishing it.
+   SmartRecruiters, Workable, Workday and Amazon Jobs, plus the Indian job
+   systems Keka, Freshteam, Zoho Recruit and Darwinbox (about 900 companies
+   with a feed in `config.json`, including 46 large employers on Workday). A
+   job only appears while the company is actively publishing it.
 2. **Auto-detects more companies.** Every name in `probe` is tried on each
-   supported job system, and any board it finds is searched too. Names with
-   no board are skipped for 14 days (`data/probe_cache.json`), so repeat runs
-   are faster. Workday sites are also searched for "intern" and "graduate".
+   supported job system, and any board it finds is searched too. If you add a
+   `board_candidates` list (Keka, Freshteam, Zoho Recruit and Darwinbox job
+   pages; this repo doesn't ship one yet), those are checked as well: the ones with
+   openings in your cities are searched every run, the rest are skipped for
+   14 days, so the first run is a few minutes slower than later ones. Workday
+   sites are also searched for "intern" and "graduate".
 3. **Filters** to your roles (title keywords in `roles`) and cities
    (`cities`, with locality names like Whitefield, HITEC City, Hinjewadi,
    Powai, Siruseri). Remote-India and "India" postings are kept and labelled.
@@ -121,11 +126,17 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
    Mumbai: they name every company registered in the park's SEZ part), the SEZ
    offices' approval-committee papers from 2024 to 2026 (Chennai, a few
    Hyderabad parks: they name the companies whose approvals came up), park
-   guides, REIT filings and lease news. Bengaluru's and Hyderabad's SEZ offices
-   publish no unit list that can be downloaded, and public pages name only some
-   tenants, so big parks without an official list can have more companies than
-   shown.
-8. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
+   guides, REIT filings, lease news, and office addresses in the companies'
+   own job postings (for example "Embassy TechVillage, Bellandur").
+   Bengaluru's and Hyderabad's SEZ offices publish no unit list that can be
+   downloaded, and public pages name only some tenants, so big parks without
+   an official list can have more companies than shown.
+8. **Where the company names come from** (the *All companies* tab and Excel
+   sheet show it for each company): the park lists above; public lists of
+   company job boards, keeping only companies whose own board has openings in
+   your cities (staffing agencies, job-ad sites and test boards are left out);
+   and a directory of global capability centres (GCCs) in each city.
+9. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
    fails one day doesn't drop its openings while their links stay live.
 
 Run it from your own internet connection: Workday sites (Walmart, Comcast,
@@ -158,9 +169,29 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
   - `"ats": ["workday:<host>|<tenant>|<site>"]`, from a Workday job URL such as
     `https://kla.wd1.myworkdayjobs.com/en-US/Search/job/...` →
     `kla.wd1.myworkdayjobs.com|kla|Search`.
+  - `"ats": ["keka:<slug>"]` (or `freshteam:`, `zohorecruit:`, `darwinbox:`),
+    the first part of the job page's address, such as `<slug>.keka.com/careers`,
+    `<slug>.freshteam.com/jobs`, `<slug>.zohorecruit.in/jobs/Careers` or
+    `<slug>.darwinbox.in/ms/candidate/careers`.
   - `"careers": "<url>"` for companies without a feed. `{city}` in the URL is
     replaced with the city name.
-- `probe`: company slugs to auto-detect on all supported job systems.
+  - `"found_via"`: where the name comes from (shown in the app; optional).
+- `probe`: company slugs to auto-detect on Greenhouse, Lever, Ashby,
+  SmartRecruiters and Workable.
+- `board_candidates`: job-system → slugs to check (`keka`, `freshteam`,
+  `zohorecruit`, `darwinbox`); boards with openings in your cities are searched.
+  Optional; not included in this repo yet.
+
+## Credits
+
+- Many company job boards in `config.json` were found by checking the
+  [StoreSignal ATS job boards directory](https://github.com/storesignalhq/ats-job-boards)
+  (CC BY 4.0) for boards with openings in the five cities.
+- More board names, and the Keka, Freshteam, Zoho Recruit and Darwinbox pages
+  in `board_candidates`, come from lists that
+  [resumgiously](https://github.com/nevrohelios/resumgiously) found in Common Crawl.
+- GCC names per city come from Flexiple's global capability centre directory
+  pages (December 2026).
 
 ## Files
 

@@ -31,7 +31,10 @@ with st.sidebar:
     cities = st.multiselect("Cities", CITIES, default=CITIES)
     roles = st.multiselect("Roles", ROLES, default=ROLES)
     probe = st.checkbox("Also auto-detect more companies", value=True,
-                        help="Tries ~100 extra company names on Greenhouse, Lever, Ashby, SmartRecruiters and Workable. Adds a few minutes.")
+                        help="Tries ~100 extra company names on Greenhouse, Lever, Ashby, SmartRecruiters and Workable, and "
+                             "about 1,200 company job pages on Keka, Freshteam, Zoho Recruit and Darwinbox (job systems many "
+                             "Indian companies use). The first run checks them all (a few extra minutes); after that only the "
+                             "ones with jobs in your cities are read, and the rest are re-checked every 2 weeks.")
     run = st.button("Find jobs now", type="primary", width="stretch", disabled=not cities or not roles)
     st.caption("A full run takes about 5 to 10 minutes. Results are saved, so you can come back to them any time.")
     prof = dict(jf.DEFAULT_PROFILE, **cfg.get("profile", {}))
@@ -106,8 +109,8 @@ m[2].metric("Worth a try", int((is_live & (jobs["fit"] == "Stretch")).sum()),
 m[3].metric("New today", int((jobs["first_seen"] == today).sum()))
 m[4].metric("You applied", int(jobs["Applied"].sum()))
 
-tab_open, tab_parks, tab_careers, tab_boards, tab_log = st.tabs(
-    ["📋 Openings", "🏢 Tech parks", "🔗 Careers pages", "🔍 Job boards", "🧾 Run log"])
+tab_open, tab_comp, tab_parks, tab_careers, tab_boards, tab_log = st.tabs(
+    ["📋 Openings", "🏙️ All companies", "🏢 Tech parks", "🔗 Careers pages", "🔍 Job boards", "🧾 Run log"])
 
 # ----------------------------------------------------------------- openings
 with tab_open:
@@ -188,6 +191,41 @@ with tab_open:
             "Not eligible = senior title, 2+ yrs asked, Master's or PhD required, or only for other batches. "
             "**From the posting** quotes the line that decided it; 'preferred' and 'nice to have' lines are ignored.\n"
             "- **Source** ending in *(earlier run)*: found on a previous run and re-checked on this one.")
+
+# ----------------------------------------------------------------- all companies
+with tab_comp:
+    comp = pd.DataFrame(result.get("companies") or [])
+    if comp.empty:
+        st.info("Press **Find jobs now** to list every company the app knows in your cities.")
+    else:
+        per_city = comp.groupby("city")["company"].nunique()
+        st.caption(f"{comp['company'].nunique()} companies across {', '.join(f'{c} {n}' for c, n in per_city.items())}. "
+                   "Names come from tech park lists, other office lists, companies whose public job boards list openings in "
+                   "your cities, and global capability centre (GCC) lists.")
+        c1, c2, c3 = st.columns([1, 1, 2])
+        cc = c1.selectbox("City", ["All cities"] + result["cities"], key="comp_city")
+        how = c2.selectbox("How it's checked", ["Any", "Live job feed (auto)", "Careers page (open the link)",
+                                                 "LinkedIn search (open the link)"], key="comp_how")
+        q = c3.text_input("Search company", key="comp_q")
+        v = comp
+        if cc != "All cities":
+            v = v[v["city"] == cc]
+        if how != "Any":
+            v = v[v["how"] == how]
+        if q:
+            v = v[v["company"].str.contains(q, case=False, regex=False)]
+        if st.checkbox("Only companies with live openings for you", key="comp_open"):
+            v = v[v["openings"] > 0]
+        st.caption(f"{len(v)} rows shown")
+        st.dataframe(
+            v.sort_values(["openings", "company"], ascending=[False, True])[
+                ["company", "city", "parks", "how", "openings", "link", "found_via"]].rename(columns={
+                "company": "Company", "city": "City", "parks": "Tech park(s)", "how": "How it's checked",
+                "openings": "Live openings", "link": "Link", "found_via": "Where the name comes from"}),
+            hide_index=True, width="stretch", height=560,
+            column_config={"Link": st.column_config.LinkColumn("Link", display_text="Open ↗")})
+        st.caption("Live job feed: its openings are in the Openings tab. Careers page: open it and search for your role. "
+                   "LinkedIn search: that company's internship and entry-level jobs in this city.")
 
 # ----------------------------------------------------------------- tech parks
 with tab_parks:

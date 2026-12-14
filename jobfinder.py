@@ -43,7 +43,8 @@ session.headers.update({"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
 
 OFFICIAL_ATS_HOSTS = ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
                       "workable.com", "myworkdayjobs.com", "amazon.jobs", "oraclecloud.com",
-                      "successfactors.com", "icims.com", "taleo.net")
+                      "successfactors.com", "icims.com", "taleo.net", "keka.com", "freshteam.com",
+                      "zohorecruit.com", "zohorecruit.in", "darwinbox.in", "darwinbox.com")
 SCAM_PATTERNS = [r"registration fee", r"security deposit", r"pay (?:a|the) fee", r"processing fee",
                  r"whatsapp\s*(?:only|us|me)", r"telegram", r"refundable", r"\bpay\b.{0,20}\bto (?:apply|join)",
                  r"@gmail\.com", r"@yahoo\.com", r"wire transfer", r"guaranteed (?:job|placement)"]
@@ -144,13 +145,15 @@ def parse_date(s):
 # Every fetcher returns a list of dicts: title, location, url, apply_url, posted, description, source
 
 def fetch_greenhouse(slug):
-    r = get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true")
+    """The job list only (light); the text of the jobs that match is read in the details step."""
+    r = get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs")
     if r.status_code != 200:
         return None
     return [dict(title=j.get("title", ""), location=(j.get("location") or {}).get("name", ""),
                  url=j.get("absolute_url"), apply_url=j.get("absolute_url"),
                  posted=parse_date(j.get("first_published") or j.get("updated_at")),
-                 description=strip_html(j.get("content", "")), source="Greenhouse")
+                 description="", source="Greenhouse", _company=j.get("company_name"),
+                 _detail=("greenhouse", f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs/{j.get('id')}"))
             for j in r.json().get("jobs", [])]
 
 
@@ -183,6 +186,10 @@ def fetch_ashby(slug):
     out = []
     for j in r.json().get("jobs", []):
         locs = [j.get("location", "")] + [a.get("location", "") for a in j.get("secondaryLocations") or []]
+        pa = (j.get("address") or {}).get("postalAddress") or {}  # "HQ" as the location, the city in the address
+        place = _join_place(pa.get("addressLocality"), pa.get("addressRegion"), pa.get("addressCountry"))
+        if place and pa.get("addressLocality", "").lower() not in " ".join(locs).lower():
+            locs.append(place)
         if j.get("isRemote"):
             locs.append("Remote")
         out.append(dict(title=j.get("title", ""), location="; ".join(l for l in locs if l),
@@ -230,6 +237,291 @@ def fetch_workable(slug):
                         posted=parse_date(j.get("published_on") or j.get("created_at")),
                         description="", source="Workable"))
     return out
+
+
+# Job systems that many Indian companies use. Each company has its own address on the vendor's site,
+# e.g. acme.keka.com; the slug in config.json is that first part ("keka:acme").
+def _join_place(*parts):
+    seen = []
+    for p in parts:
+        p = str(p or "").strip().strip(",")
+        if p and p.lower() not in (x.lower() for x in seen):
+            seen.append(p)
+    return ", ".join(seen)
+
+
+def _years(exp):
+    """An experience value from a job system as text for the profile check, e.g. '0 - 2 years'."""
+    if exp in (None, "", [], {}):
+        return ""
+    if isinstance(exp, dict):
+        lo, hi = (next((exp[k] for k in keys if exp.get(k) not in (None, "")), None)
+                  for keys in (("min", "from", "minimum"), ("max", "to", "maximum")))
+        exp = f"{lo} - {hi}" if hi not in (None, "") else lo
+        if exp in (None, ""):
+            return ""
+    exp = str(exp).strip()
+    return exp + " years" if re.fullmatch(r"[\d.]+(?:\s*(?:-|–|to)\s*[\d.]+)?\s*\+?", exp) else exp
+
+
+def fetch_keka(slug):
+    base = f"https://{slug}.keka.com/careers"
+    r = get(f"{base}/api/jobs/default/active", allow_redirects=False)  # an unknown company is redirected away
+    if r.status_code != 200:
+        return None
+    try:
+        data = r.json()
+    except ValueError:
+        return None
+    if not isinstance(data, list):
+        return None
+    company = None
+    if data:
+        try:
+            info = get(f"{base}/api/organization/default/careerportalinfo", allow_redirects=False)
+            if info.status_code == 200:
+                company = (info.json() or {}).get("name")
+        except (requests.RequestException, ValueError, AttributeError):
+            pass
+    out = []
+    for j in data:
+        if not isinstance(j, dict) or not j.get("id"):
+            continue
+        locs = [_join_place(l.get("city") or l.get("name"), l.get("state"), l.get("countryName"))
+                for l in j.get("jobLocations") or [] if isinstance(l, dict)]
+        exp = _years(j.get("experience"))
+        url = f"{base}/jobdetails/{j['id']}"
+        out.append(dict(title=j.get("title") or "", location="; ".join(l for l in locs if l), url=url, apply_url=url,
+                        posted=parse_date(j.get("publishedOn")),
+                        description=(f"Experience: {exp}\n" if exp else "") + strip_html(j.get("description") or ""),
+                        source="Keka", _company=company))
+    return out
+
+
+def _json_ld_job(page):
+    """The schema.org JobPosting a job page embeds for search engines, or {}."""
+    for blk in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.S | re.I):
+        try:
+            d = json.loads(blk)
+        except ValueError:
+            continue
+        for it in d if isinstance(d, list) else d.get("@graph", [d]):
+            if isinstance(it, dict) and it.get("@type") == "JobPosting":
+                return it
+    return {}
+
+
+def _json_ld_place(jp):
+    locs = jp.get("jobLocation") or []
+    out = []
+    for l in locs if isinstance(locs, list) else [locs]:
+        a = (l or {}).get("address") or {} if isinstance(l, dict) else {}
+        if isinstance(a, str):
+            out.append(a)
+            continue
+        c = a.get("addressCountry")
+        c = c.get("name") if isinstance(c, dict) else c
+        out.append(_join_place(a.get("addressLocality"), a.get("addressRegion"), c))
+    if jp.get("jobLocationType") == "TELECOMMUTE":
+        out.append("Remote")
+    return "; ".join(x for x in out if x)
+
+
+def fetch_freshteam(slug):
+    base = f"https://{slug}.freshteam.com"
+    r = get(f"{base}/jobs")
+    if r.status_code != 200 or not urlparse(r.url).netloc.endswith("freshteam.com"):
+        return None
+    out, seen = [], set()
+    for attrs, inner in re.findall(r"<a\b([^>]*)>(.*?)</a>", r.text, re.S | re.I):
+        m = re.search(r'href="(/jobs/[A-Za-z0-9_-]+/[^"]*)"', attrs)
+        if not m or m.group(1) in seen:
+            continue
+        href = html.unescape(m.group(1))
+        seen.add(m.group(1))
+        meta = {k.lower(): html.unescape(v) for k, v in re.findall(r'data-portal-([a-z-]+)="([^"]*)"', attrs, re.I)}
+        lines = [x for x in strip_html(inner).split("\n") if x.strip()]
+        title = meta.get("title") or (lines[0] if lines else "") or href.rsplit("/", 1)[-1].replace("-", " ").title()
+        loc = meta.get("location") or ""
+        if not loc:
+            lm = re.search(r'class="[^"]*location[^"]*"[^>]*>(.*?)</', inner, re.S | re.I)
+            loc = strip_html(lm.group(1)) if lm else ""
+        if meta.get("remote-location") == "true":
+            loc = (loc + " (Remote)").strip()
+        out.append(dict(title=title.strip(), location=loc, url=base + href, apply_url=base + href, posted=None,
+                        description="", source="Freshteam", _detail=("freshteam", base + href), _loc_pending=not loc))
+    return out
+
+
+def _hidden_json(page, element_id):
+    """The JSON in <input type="hidden" id="..." value="...">, or None."""
+    for tag in re.findall(r"<input\b[^>]*>", page, re.I):
+        if re.search(r'\bid="' + re.escape(element_id) + '"', tag):
+            v = re.search(r'\bvalue="([^"]*)"', tag)
+            try:
+                return json.loads(html.unescape(v.group(1))) if v else None
+            except ValueError:
+                return None
+    return None
+
+
+_JS_ESC = re.compile(r"\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)", re.S)
+_JS_MAP = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+
+
+def _zoho_record(page):
+    """The job record a Zoho Recruit job page holds in JSON.parse('...'), or {}."""
+    for lit in re.findall(r"JSON\.parse\('(.*?)'\)", page, re.S):
+        if "Posting_Title" not in lit:
+            continue
+        try:
+            d = json.loads(_JS_ESC.sub(lambda m: chr(int(m.group(1)[1:], 16)) if len(m.group(1)) > 1
+                                       else _JS_MAP.get(m.group(1), m.group(1)), lit))
+        except ValueError:
+            continue
+        if isinstance(d, list) and d and isinstance(d[0], dict):
+            return d[0]
+    return {}
+
+
+def fetch_zohorecruit(slug):
+    for tld in ("in", "com"):  # a company's site is on one of Zoho's two data centres
+        base = f"https://{slug}.zohorecruit.{tld}"
+        try:
+            r = get(f"{base}/jobs/Careers")
+        except requests.exceptions.ProxyError:
+            raise
+        except requests.RequestException:
+            continue
+        if r.status_code != 200 or urlparse(r.url).netloc != urlparse(base).netloc:
+            continue
+        listed = _hidden_json(r.text, "jobs")
+        if not isinstance(listed, list):
+            continue
+        meta = _hidden_json(r.text, "meta")
+        org = meta.get("org_info") if isinstance(meta, dict) else None
+        company = org.get("company_name") if isinstance(org, dict) else None
+        out = []
+        for j in listed:
+            if not isinstance(j, dict) or not j.get("id") or j.get("Publish") is False:
+                continue
+            loc = _join_place(j.get("City"), j.get("State"), j.get("Country"))
+            if j.get("Remote_Job") is True:
+                loc = (loc + " (Remote)").strip()
+            url = f"{base}/jobs/Careers/{j['id']}"
+            exp = _years(j.get("Work_Experience"))
+            desc = strip_html(j.get("Job_Description") or "")
+            out.append(dict(title=j.get("Posting_Title") or j.get("Job_Opening_Name") or "", location=loc, url=url,
+                            apply_url=url, posted=parse_date(j.get("Date_Opened")),
+                            description=(f"Experience: {exp}\n" if exp else "") + desc, source="Zoho Recruit",
+                            _company=company, **({} if desc else {"_detail": ("zohorecruit", url)})))
+        return out
+    return None
+
+
+def _epoch(v):
+    """Seconds or milliseconds since 1970 as a date."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return parse_date(v * 1000 if v < 1e11 else v) if v > 0 else None
+
+
+def fetch_darwinbox(slug):
+    base = f"https://{slug}.darwinbox.in"
+    api = f"{base}/ms/candidateapi/job"
+    items, page, link = [], 1, f"{base}/ms/candidate/careers/" + "{id}"
+    while page <= 40:  # older portals: GET with page and limit
+        r = get(api, params={"page": page, "limit": 50}, headers={"Accept": "application/json"})
+        try:
+            msg = (r.json() or {}).get("message") if r.status_code == 200 else None
+        except ValueError:
+            msg = None
+        got = (msg or {}).get("jobs") if isinstance(msg, dict) else None
+        if not isinstance(got, list) or not got:
+            break
+        items += got
+        page += 1
+        if len(items) >= int((msg or {}).get("jobscount") or 0):
+            break
+    if not items:  # newer portals: POST, ten jobs a page
+        link = f"{base}/ms/candidatev2/main/careers/jobDetails/" + "{id}"
+        for page in range(1, 61):
+            try:
+                r = session.post(f"{api}/alljobs", params={"companyId": "main"}, timeout=TIMEOUT,
+                                 json={"companyId": "main", "page": page, "sort_option": "new", "limit": 10},
+                                 headers={"Accept": "application/json", "Origin": base,
+                                          "Referer": f"{base}/ms/candidatev2/main/careers/allJobs"})
+                d = r.json() if r.status_code == 200 else {}
+            except ValueError:
+                d = {}
+            got = d.get("data") if isinstance(d, dict) and d.get("status") == "success" else None
+            if not isinstance(got, list) or not got:
+                break
+            items += got
+            if len(items) >= int(d.get("job_counts") or 0) or len(got) < 10:
+                break
+        if not items and page == 1:
+            return None
+    out = []
+    for j in items:
+        if not isinstance(j, dict) or not j.get("id"):
+            continue
+        locs = next((v for v in (j.get("tool_tip_locations"), j.get("officelocation_show_arr_list")) if isinstance(v, list) and v), None)
+        loc = "; ".join(dict.fromkeys(str(x).strip().rstrip(",") for x in locs if str(x).strip())) if locs else \
+            str(j.get("locations") or j.get("officelocation_show_arr") or "")
+        url = link.replace("{id}", str(j["id"]))
+        exp = j.get("experience_from") if j.get("experience_from") not in (None, "") else None
+        desc = strip_html(j.get("jd") or "")
+        out.append(dict(title=j.get("designation_display_name") or j.get("title") or j.get("designation_name") or "",
+                        location=loc, url=url, apply_url=url,
+                        posted=_epoch(j.get("posted_on")) or parse_date(j.get("created_on")),
+                        description=(f"Experience: {exp}+ years\n" if exp is not None else "") + desc, source="Darwinbox",
+                        **({} if desc else {"_detail": ("darwinbox", f"{api}/{j['id']}")})))
+    return out
+
+
+def _detail_greenhouse(j, url):
+    r = get(url)
+    if r.ok:
+        j["description"] = strip_html(r.json().get("content", ""))
+
+
+def _detail_freshteam(j, url):
+    r = get(url)
+    jp = _json_ld_job(r.text) if r.ok else {}
+    if jp:
+        j["description"] = strip_html(jp.get("description") or "")
+        j["posted"] = j.get("posted") or parse_date(jp.get("datePosted"))
+        if j.get("_loc_pending"):
+            j["location"] = _json_ld_place(jp)
+        org = jp.get("hiringOrganization")
+        if isinstance(org, dict) and org.get("name"):
+            j["_company"] = org["name"]
+
+
+def _detail_zohorecruit(j, url):
+    r = get(url)
+    rec = _zoho_record(r.text) if r.ok else {}
+    if rec:
+        exp = _years(rec.get("Work_Experience"))
+        j["description"] = (f"Experience: {exp}\n" if exp else "") + strip_html(rec.get("Job_Description") or "")
+
+
+def _detail_darwinbox(j, url):
+    r = get(url, headers={"Accept": "application/json"})
+    msg = (r.json() or {}).get("message") if r.ok else None
+    rows = msg.get("job") if isinstance(msg, dict) else None
+    o = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else {}
+    text = strip_html(o.get("jd") or o.get("job_description") or "")
+    if text:
+        exp = _years(o.get("experience"))
+        j["description"] = (f"Experience: {exp}\n" if exp else "") + text
+
+
+DETAILERS = {"greenhouse": _detail_greenhouse, "freshteam": _detail_freshteam,
+             "zohorecruit": _detail_zohorecruit, "darwinbox": _detail_darwinbox}
 
 
 def _walk_facets(facets, parent=None):
@@ -319,7 +611,9 @@ def fetch_amazon(cities):
 
 
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby,
-            "smartrecruiters": fetch_smartrecruiters, "workable": fetch_workable}
+            "smartrecruiters": fetch_smartrecruiters, "workable": fetch_workable, "keka": fetch_keka,
+            "freshteam": fetch_freshteam, "zohorecruit": fetch_zohorecruit, "darwinbox": fetch_darwinbox}
+PROBE_KINDS = ("greenhouse", "lever", "ashby", "smartrecruiters", "workable")  # where a bare name is looked up
 
 
 # ----------------------------------------------------------------- matching
@@ -346,7 +640,7 @@ def where_label(loc, cities_kw, cfg):
     if hit:
         return hit, ", ".join(hit)
     l = (loc or "").lower()
-    if "india" in l or re.search(r"(?<![a-z])ind(?![a-z])", l):
+    if re.search(r"(?<![a-z])(?:india|ind)(?![a-z])", l):  # not "Indiana"
         if cfg.get("accept_remote_india", True) and any(w in l for w in ("remote", "anywhere", "work from home", "virtual")):
             return [], "Remote (India)"
         # "India" alone, with no city named anywhere in the location
@@ -637,11 +931,19 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     if min_years is None and early_d:
         out["exp_text"] = "fresher / new grad"
     senior = _SENIOR_T.search(t)
+    adv_t = None  # "PhD Research Intern", "Masters Intern" (but not "BS/MS/PhD Intern")
+    if not re.search(r"\b(?:bachelor(?:'|’)?s?|undergrad\w*|b\.?\s?tech|b\.?\s?e|b\.?\s?sc?|bs)\b", t, re.I):
+        if _PHD.search(t) and own_level != "phd":
+            adv_t = "PhD"
+        elif re.search(r"\bmaster(?:'|’)?s\b|\bm\.?\s?tech\b", t, re.I) and own_level == "bachelor":
+            adv_t = "Master's"
 
     # ---- verdict
     adv_only = bool(adv_clauses) and not bach_any and own_level == "bachelor"
     if senior or manager:
         fit, why = "Not eligible", f"senior role (title says “{senior.group(0).strip() if senior else 'manager'}”)"
+    elif adv_t:
+        fit, why = "Not eligible", f"the title says it's for {adv_t} students or graduates"
     elif adv_only and not soft_adv:
         fit, why = "Not eligible", f"needs a {out['degree']}"
         out["evidence"] = _clip(ev_degree)
@@ -762,7 +1064,8 @@ def check_workday(job):
     return "BROKEN", status, f"HTTP {status}"
 
 
-FEED_SOURCES = ("Greenhouse", "Lever", "Ashby", "SmartRecruiters", "Workable", "Workday", "Amazon Jobs")
+FEED_SOURCES = ("Greenhouse", "Lever", "Ashby", "SmartRecruiters", "Workable", "Workday", "Amazon Jobs",
+                "Keka", "Freshteam", "Zoho Recruit", "Darwinbox")
 NEGATION = re.compile(r"\b(no|not|never|don't|doesn't|won't|will not|do not|does not|without|any)\b[^.]{0,60}$")
 
 
@@ -886,9 +1189,11 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             kind, _, arg = spec.partition(":")
             tasks.append((name, kind, arg))
     known = {t[2].lower() for t in tasks}
+    known_specs = {(t[1], t[2].lower()) for t in tasks}
     probe_path = os.path.join(data_dir, "probe_cache.json")
     probe_cache = _read_json(probe_path, {})
     probes_skipped = 0
+    cand_key = {}  # task -> probe-cache key, for job boards listed under board_candidates
     if probe:
         for slug in cfg.get("probe", []):
             if slug.lower() in known:
@@ -896,10 +1201,24 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             known.add(slug.lower())
             pc = probe_cache.get(slug.lower())
             recent = pc and (today() - dt.date.fromisoformat(pc["checked"])).days <= PROBE_RECHECK_DAYS
-            kinds = pc["found"] if recent else list(FETCHERS)  # only re-try where it was found last time
+            kinds = pc["found"] if recent else list(PROBE_KINDS)  # only re-try where it was found last time
             probes_skipped += not kinds
             for kind in kinds:
                 tasks.append((slug, kind, slug))
+        for kind, slugs in (cfg.get("board_candidates") or {}).items():
+            if kind not in FETCHERS:
+                continue
+            for slug in slugs:
+                if (kind, slug.lower()) in known_specs:
+                    continue
+                known_specs.add((kind, slug.lower()))
+                key = f"{kind}:{slug.lower()}"
+                pc = probe_cache.get(key)
+                if pc and not pc["found"] and (today() - dt.date.fromisoformat(pc["checked"])).days <= PROBE_RECHECK_DAYS:
+                    probes_skipped += 1
+                    continue
+                tasks.append((slug, kind, slug))
+                cand_key[(slug, kind, slug)] = key
     timings, t_stage = {}, time.monotonic()
 
     def run(task):
@@ -915,27 +1234,38 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         except Exception as e:  # one broken feed must not stop the run
             return task, None, f"{type(e).__name__}: {str(e)[:120]}"
 
-    fast = [t for t in tasks if t[1] != "workday"]
-    slow = [t for t in tasks if t[1] == "workday"]
     runlog, raw = [], []
     done = 0
     log(f"Fetching from {len(tasks)} company job feeds for {', '.join(cities)}...")
     prog("Reading company job feeds", 0, len(tasks))
+    gentle = {"workday": 3, "workable": 2}  # these rate-limit bursts: their own small pools, run alongside the rest
 
     def results():
-        with ThreadPoolExecutor(max_workers=8) as ex:
-            for fut in as_completed([ex.submit(run, t) for t in fast]):
+        pools = {}
+        for t in tasks:
+            pools.setdefault(t[1] if t[1] in gentle else "", []).append(t)
+        exs = {k: ThreadPoolExecutor(max_workers=gentle.get(k, 16)) for k in pools}
+        try:
+            futs = [exs[k].submit(run, t) for k, ts in pools.items() for t in ts]
+            for fut in as_completed(futs):
                 yield fut.result()
-        with ThreadPoolExecutor(max_workers=3) as ex:  # Workday rate-limits bursts: go gently
-            for fut in as_completed([ex.submit(run, t) for t in slow]):
-                yield fut.result()
+        finally:
+            for ex in exs.values():
+                ex.shutdown(wait=False, cancel_futures=True)
 
     probe_seen = {}
     for (name, kind, arg), jobs, err in results():
         done += 1
         prog("Reading company job feeds", done, len(tasks))
         probed = name not in cfg["companies"]
-        if probed:
+        ckey = cand_key.get((name, kind, arg))
+        if ckey:  # a candidate board is kept while it has jobs in one of the cities (or no stated place)
+            ps = probe_seen.setdefault(ckey, {"errors": 0, "found": []})
+            if err:
+                ps["errors"] += 1
+            elif jobs and any(j.get("_loc_pending") or where_label(j["location"], cfg["cities"], cfg)[1] for j in jobs):
+                ps["found"].append(kind)
+        elif probed:
             ps = probe_seen.setdefault(arg.lower(), {"errors": 0, "found": []})
             if err:
                 ps["errors"] += 1
@@ -947,7 +1277,9 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             runlog.append(dict(company=name, source=kind, feed=arg, status="error" if err else "not found",
                                jobs_total=0, matched=0, note=err or "no board at this id"))
             continue
-        display = name.replace("-", " ").title() if probed else name
+        display = name
+        if probed:
+            display = next((j["_company"] for j in jobs if j.get("_company")), None) or name.replace("-", " ").title()
         n_match = 0
         for j in jobs:
             role = match_role(j["title"], role_cfg, excludes)
@@ -956,6 +1288,8 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             hit, label = where_label(j["location"], cities_kw, cfg)
             if label is None and j.get("_india_only") and re.match(r"^\d+ locations?$", j["location"].strip(), re.I):
                 label = "pending"  # Workday "2 Locations": resolved from the job's own details below
+            if label is None and j.get("_loc_pending"):
+                label = "pending"  # place only on the job's own page
             if label is None:
                 continue
             j.update(company=display, role_family=role, cities=hit, where=label)
@@ -1004,6 +1338,8 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             (not cj.get("cities") and cj.get("where") in ("Remote (India)", "India (city not stated)"))
         if not in_scope or (roles and cj.get("role_family") not in roles):
             continue
+        if not match_role(cj.get("title") or "", role_cfg, excludes):  # config changed since that run
+            continue
         cj = dict(cj)
         cj["posted"] = dt.date.fromisoformat(cj["posted"]) if cj.get("posted") else None
         if cj["posted"] and (today() - cj["posted"]).days > max_age:
@@ -1019,9 +1355,9 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         key = j["apply_url"] or j["url"]
         j["first_seen"] = (cache.get(key) or {}).get("first_seen") or j.get("first_seen") or today().isoformat()
 
-    # ---- details (description, real location) for Workday and SmartRecruiters
+    # ---- details (description, real location) where the feed lists jobs without them
     log(f"{len(jobs)} matching openings. Reading details and checking links...")
-    need = [j for j in jobs if j.get("wd_detail") or j.get("_sr_ref")]
+    need = [j for j in jobs if j.get("wd_detail") or j.get("_sr_ref") or j.get("_detail")]
     prog("Reading job details", 0, max(len(need), 1))
 
     def detail(j):
@@ -1036,9 +1372,15 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                                                   for k, v in secs.items() if k != "companyDescription")
             except requests.RequestException:
                 pass
+        elif j.get("_detail"):
+            kind, url = j["_detail"]
+            try:
+                DETAILERS[kind](j, url)
+            except (requests.RequestException, ValueError, AttributeError, TypeError, KeyError):
+                pass
         return j
 
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=8) as ex:
         for i, _ in enumerate(as_completed([ex.submit(detail, j) for j in need]), 1):
             prog("Reading job details", i, len(need))
 
@@ -1059,6 +1401,10 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         j.pop("level", None)  # older runs' field
         if j.get("description") or "why" not in j:  # older runs stored a different fit scale
             j.update(assess(j["title"], j.get("description", ""), profile, j.get("campus"), j.get("manager")))
+        else:  # kept from a run that didn't save the posting text: re-apply the title rules (senior, PhD...)
+            t_only = assess(j["title"], "", profile, j.get("campus"), j.get("manager"))
+            if t_only["fit"] == "Not eligible":
+                j.update(fit=t_only["fit"], why=t_only["why"], evidence="")
         if j.get("wd_detail"):
             j["link_status"], j["http"], j["link_note"] = check_workday(j)
         else:
@@ -1080,7 +1426,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
 
     prog("Checking apply links", 0, max(len(jobs), 1))
     checked = []
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=12) as ex:
         for i, fut in enumerate(as_completed([ex.submit(verify, j) for j in jobs]), 1):
             checked.append(fut.result())
             prog("Checking apply links", i, len(jobs))
@@ -1116,6 +1462,8 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         if j["link_status"].startswith("LIVE") or j["link_status"] == "LIKELY LIVE":
             d = {k: v for k, v in j.items() if not k.startswith("_") and k != "description"}
             d["posted"] = j["posted"].isoformat() if j.get("posted") else None
+            if j.get("description"):  # so a later run can re-check "Can you apply?" if the feed fails that day
+                d["description"] = j["description"][:12000]
             new_cache[j["apply_url"] or j["url"]] = d
     with open(cache_path, "w", encoding="utf-8") as f:
         json.dump(new_cache, f, indent=1)
@@ -1176,6 +1524,21 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                                       openings=live_count.get((comp, city), 0), list=p.get("list", ""),
                                       top20=bool(p.get("top20"))))
 
+    # ---- every company known in these cities: parks, other offices, job boards found, GCC lists
+    company_rows = []
+    for name, by_city in sorted(parks_of.items(), key=lambda x: x[0].lower()):
+        cc = cfg["companies"].get(name, {})
+        for city in cities:
+            if city not in by_city:
+                continue
+            link = (cc.get("careers") or "").replace("{city}", quote(city))
+            how = ("Live job feed (auto)" if cc.get("ats") else
+                   "Careers page (open the link)" if link else "LinkedIn search (open the link)")
+            via = (["Tech park list"] if by_city[city] else []) + list(cc.get("found_via") or [])
+            company_rows.append(dict(company=name, city=city, parks=", ".join(by_city[city]), how=how,
+                                     link=link or linkedin_search(name, city), openings=live_count.get((name, city), 0),
+                                     found_via="; ".join(via) or "Office list"))
+
     # ---- job board searches (links only: these sites forbid bots)
     boards, fresher = board_links(cities, dict(DEFAULT_PROFILE, **profile).get("graduation_year"))
 
@@ -1191,6 +1554,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                                  rank.get(d["fit"], 2), d["city"], d["role_family"], d["posted"] or ""))
     result = dict(ran_at=started.isoformat(timespec="minutes"), date=today().isoformat(), cities=cities,
                   roles=list(role_cfg), jobs=out_jobs, runlog=runlog, careers=careers_rows, parks=park_rows, park_lists=park_lists,
+                  companies=company_rows,
                   boards=boards, fresher_boards=fresher, seconds=int((dt.datetime.now() - started).total_seconds()), timings=timings,
                   probes_skipped=probes_skipped, profile={k: v for k, v in profile.items() if not k.startswith("_")})
     with open(os.path.join(data_dir, "latest_results.json"), "w", encoding="utf-8") as f:
@@ -1292,6 +1656,8 @@ def write_xlsx(path, result, applied=None):
         "(internship and entry level). Tech Park Sources says where each park's list comes from: an official SEZ unit list "
         "names every company registered in the park's SEZ part (Pune, Mumbai); government approval papers name the companies "
         "whose SEZ approvals came up in 2024-2026 (Chennai, a few in Hyderabad); public pages name only some tenants.",
+        "All Companies: every company the app knows in each city (tech park lists, other offices, companies whose public job "
+        "boards list openings in your cities, and global capability centre (GCC) lists), with how each is checked and its live openings.",
         "Careers Pages: big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft...). Open the filtered link.",
         "Fresher Boards: Internshala, Unstop, LinkedIn and Naukri searches for internships and fresher roles (links only; those sites forbid bots).",
         "Job Board Searches: ready-made Naukri / LinkedIn / Foundit / Indeed / Wellfound searches for each role.",
@@ -1333,6 +1699,12 @@ def write_xlsx(path, result, applied=None):
            [[p["city"], p["park"], p["area"], "Yes" if p.get("top20") else "", p["company"], p["how"], p["careers"],
              p["openings"], p.get("list", "")] for p in result["parks"]],
            [12, 42, 26, 10, 28, 30, 60, 12, 28], link_cols=(7,))
+    if result.get("companies"):
+        _sheet(wb, "All Companies", ["City", "Company", "Tech park(s)", "How it's checked", "Link", "Live matching openings",
+                                     "Where the name comes from"],
+               [[c["city"], c["company"], c["parks"], c["how"], c["link"], c["openings"], c["found_via"]]
+                for c in sorted(result["companies"], key=lambda c: (c["city"], -c["openings"], c["company"].lower()))],
+               [12, 30, 40, 30, 60, 12, 60], link_cols=(5,))
     if result.get("park_lists"):
         _sheet(wb, "Tech Park Sources", ["City", "Tech park", "Area", "Top 20 park?", "Companies listed",
                                          "How complete the list is", "Where the list comes from", "Source link"],
