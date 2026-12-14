@@ -1,0 +1,1345 @@
+#!/usr/bin/env python3
+"""
+Job Finder engine.
+
+Pulls openings for your target roles straight from companies' own job systems
+(Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Workday, Amazon Jobs) for
+the cities you pick, checks every apply link is live, scores how legit each
+posting looks, maps companies to each city's IT/tech parks, and writes an Excel
+sheet you can apply from.
+
+Two ways to use it:
+    python -m streamlit run app.py         # the browser app (or double-click start_app.bat)
+    python jobfinder.py                     # command line, all cities in config.json
+    python jobfinder.py --cities Bengaluru Pune --no-probe
+
+Edit config.json to change cities, roles, tech parks or companies.
+"""
+import argparse
+import datetime as dt
+import html
+import json
+import os
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from urllib.parse import quote, urlparse
+
+import requests
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.table import Table, TableStyleInfo
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(HERE, "data")
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+TIMEOUT = 25
+
+session = requests.Session()
+session.headers.update({"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"})
+
+OFFICIAL_ATS_HOSTS = ("greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com",
+                      "workable.com", "myworkdayjobs.com", "amazon.jobs", "oraclecloud.com",
+                      "successfactors.com", "icims.com", "taleo.net")
+SCAM_PATTERNS = [r"registration fee", r"security deposit", r"pay (?:a|the) fee", r"processing fee",
+                 r"whatsapp\s*(?:only|us|me)", r"telegram", r"refundable", r"\bpay\b.{0,20}\bto (?:apply|join)",
+                 r"@gmail\.com", r"@yahoo\.com", r"wire transfer", r"guaranteed (?:job|placement)"]
+CLOSED_MARKERS = [r"no longer (?:accepting|available|open)", r"position has been filled", r"job (?:is )?(?:not found|closed|expired)",
+                  r"this job (?:has )?expired", r"posting (?:has been )?closed", r"page (?:you are looking for )?(?:could not be|cannot be|not) found",
+                  r"the job you are looking for", r"this position is closed", r"job has been removed"]
+ROLE_SEARCH_TERMS = ["data", "machine learning", "AI", "analyst", "intern", "graduate"]   # where a job system needs a search term
+
+
+def today():
+    return dt.date.today()
+
+
+PROFILE_PATH = os.path.join(HERE, "profile.json")  # your own profile; git-ignored, overrides config.json's
+
+
+def load_config(path=None):
+    with open(path or os.path.join(HERE, "config.json"), encoding="utf-8") as f:
+        cfg = json.load(f)
+    if os.path.exists(PROFILE_PATH):
+        with open(PROFILE_PATH, encoding="utf-8") as f:
+            cfg["profile"] = dict(cfg.get("profile") or {}, **json.load(f))
+    return cfg
+
+
+def save_profile(profile):
+    with open(PROFILE_PATH, "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in profile.items() if not k.startswith("_")}, f, indent=1, ensure_ascii=False)
+
+
+# ----------------------------------------------------------------- http helpers
+def get(url, **kw):
+    """GET with retries on 429/5xx. A host blocked by the network fails at once."""
+    r = None
+    for attempt in range(3):
+        try:
+            r = session.get(url, timeout=TIMEOUT, **kw)
+        except requests.exceptions.ProxyError:
+            raise
+        except requests.RequestException:
+            if attempt == 2:
+                raise
+            time.sleep(2 * (attempt + 1))
+            continue
+        if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+            time.sleep(3 * (attempt + 1))
+            continue
+        return r
+    return r
+
+
+def post(url, payload):
+    r = None
+    for attempt in range(3):
+        r = session.post(url, json=payload, timeout=TIMEOUT,
+                         headers={"Accept": "application/json", "Content-Type": "application/json"})
+        if r.status_code in (422, 429, 500, 502, 503, 504) and attempt < 2:
+            time.sleep(5 * (attempt + 1))  # Workday rate-limits bursts
+            continue
+        return r
+    return r
+
+
+def strip_html(s):
+    """HTML to plain text with one line per paragraph or bullet, so separate requirements stay separate."""
+    s = html.unescape(s or "")
+    s = re.sub(r"(?i)<\s*(?:br|/p|/li|li|/div|/h[1-6]|/tr|/ul|/ol)\b[^>]*>", "\n", s)
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s))
+    s = re.sub(r"[ \t\r\f\v\xa0\u200b]+", " ", s)
+    return re.sub(r" *\n[\s]*", "\n", s).strip()
+
+
+def parse_date(s):
+    if not s:
+        return None
+    if isinstance(s, (int, float)):  # epoch ms
+        return dt.datetime.fromtimestamp(s / 1000, dt.timezone.utc).date()
+    s = str(s)
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", s)
+    if m:
+        return dt.date.fromisoformat(m.group(1))
+    for fmt in ("%B %d, %Y", "%b %d, %Y", "%d %B %Y"):
+        try:
+            return dt.datetime.strptime(s.strip(), fmt).date()
+        except ValueError:
+            pass
+    m = re.search(r"Posted (\d+)\+? Days? Ago", s, re.I)
+    if m:
+        return today() - dt.timedelta(days=int(m.group(1)))
+    if re.search(r"Posted Today", s, re.I):
+        return today()
+    if re.search(r"Posted Yesterday", s, re.I):
+        return today() - dt.timedelta(days=1)
+    return None
+
+
+# ----------------------------------------------------------------- sources
+# Every fetcher returns a list of dicts: title, location, url, apply_url, posted, description, source
+
+def fetch_greenhouse(slug):
+    r = get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true")
+    if r.status_code != 200:
+        return None
+    return [dict(title=j.get("title", ""), location=(j.get("location") or {}).get("name", ""),
+                 url=j.get("absolute_url"), apply_url=j.get("absolute_url"),
+                 posted=parse_date(j.get("first_published") or j.get("updated_at")),
+                 description=strip_html(j.get("content", "")), source="Greenhouse")
+            for j in r.json().get("jobs", [])]
+
+
+def fetch_lever(slug):
+    r = get(f"https://api.lever.co/v0/postings/{slug}?mode=json")
+    if r.status_code != 200:
+        return None
+    data = r.json()
+    if not isinstance(data, list):
+        return None
+    out = []
+    for j in data:
+        cats = j.get("categories") or {}
+        locs = cats.get("allLocations") or [cats.get("location", "")]
+        wt = j.get("workplaceType") or ""
+        out.append(dict(title=j.get("text", ""), location="; ".join(l for l in locs if l) + (f" ({wt})" if wt else ""),
+                        url=j.get("hostedUrl"), apply_url=j.get("applyUrl") or j.get("hostedUrl"),
+                        posted=parse_date(j.get("createdAt")),
+                        description="\n".join([j.get("descriptionPlain") or ""] + [
+                            (x.get("text") or "") + "\n" + strip_html(x.get("content", "")) for x in j.get("lists", [])]
+                            + [j.get("additionalPlain") or ""]),
+                        source="Lever"))
+    return out
+
+
+def fetch_ashby(slug):
+    r = get(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
+    if r.status_code != 200:
+        return None
+    out = []
+    for j in r.json().get("jobs", []):
+        locs = [j.get("location", "")] + [a.get("location", "") for a in j.get("secondaryLocations") or []]
+        if j.get("isRemote"):
+            locs.append("Remote")
+        out.append(dict(title=j.get("title", ""), location="; ".join(l for l in locs if l),
+                        url=j.get("jobUrl"), apply_url=j.get("applyUrl") or j.get("jobUrl"),
+                        posted=parse_date(j.get("publishedAt")),
+                        description=j.get("descriptionPlain") or strip_html(j.get("descriptionHtml", "")),
+                        source="Ashby"))
+    return out
+
+
+def fetch_smartrecruiters(slug):
+    out, offset = [], 0
+    while True:
+        r = get(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100&offset={offset}&country=in")
+        if r.status_code != 200:
+            return None if offset == 0 else out
+        data = r.json()
+        if offset == 0 and data.get("totalFound", 0) == 0:
+            return None
+        for j in data.get("content", []):
+            loc = j.get("location") or {}
+            out.append(dict(title=j.get("name", ""),
+                            location=", ".join(x for x in [loc.get("city"), loc.get("region"), loc.get("country")] if x)
+                            + (" (Remote)" if loc.get("remote") else ""),
+                            url=f"https://jobs.smartrecruiters.com/{slug}/{j.get('id')}",
+                            apply_url=f"https://jobs.smartrecruiters.com/{slug}/{j.get('id')}",
+                            posted=parse_date(j.get("releasedDate")), description="",
+                            source="SmartRecruiters", _sr_ref=j.get("ref")))
+        offset += 100
+        if offset >= data.get("totalFound", 0) or offset > 1000:
+            return out
+
+
+def fetch_workable(slug):
+    r = get(f"https://apply.workable.com/api/v1/widget/accounts/{slug}")
+    if r.status_code != 200:
+        return None
+    out = []
+    for j in r.json().get("jobs", []):
+        loc = ", ".join(x for x in [j.get("city"), j.get("state"), j.get("country")] if x)
+        if j.get("telecommuting"):
+            loc += " (Remote)"
+        out.append(dict(title=j.get("title", ""), location=loc, url=j.get("url") or j.get("shortlink"),
+                        apply_url=j.get("application_url") or j.get("url"),
+                        posted=parse_date(j.get("published_on") or j.get("created_at")),
+                        description="", source="Workable"))
+    return out
+
+
+def _walk_facets(facets, parent=None):
+    """Yield (facetParameter, descriptor, id) for every value in Workday's nested facet tree."""
+    for f in facets or []:
+        param = f.get("facetParameter") or parent
+        for v in f.get("values") or []:
+            if isinstance(v, dict) and "values" in v:
+                yield from _walk_facets([v], v.get("facetParameter") or param)
+            elif isinstance(v, dict):
+                yield param, (v.get("descriptor") or ""), v.get("id")
+
+
+def fetch_workday(spec, cities_kw):
+    """Workday: narrow to India with the site's own location facet, then search each role term."""
+    host, tenant, site = spec.split("|")
+    base = f"https://{host}/wday/cxs/{tenant}/{site}"
+    first = post(f"{base}/jobs", {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""})
+    if first.status_code != 200:
+        raise RuntimeError(f"Workday HTTP {first.status_code}")
+    facets = list(_walk_facets(first.json().get("facets")))
+    applied = {}
+    for param, desc, fid in facets:
+        if param and fid and desc.strip().lower() == "india" and "country" in param.lower():
+            applied = {param: [fid]}
+            break
+    if not applied:  # no country facet: pick the location values that name one of our cities
+        by_param = {}
+        all_kw = [k for kws in cities_kw.values() for k in kws]
+        for param, desc, fid in facets:
+            d = desc.lower()
+            if param and fid and "loc" in param.lower() and (any(k in d for k in all_kw) or "india" in d):
+                by_param.setdefault(param, []).append(fid)
+        if by_param:
+            p = max(by_param, key=lambda k: len(by_param[k]))
+            applied = {p: by_param[p]}
+    seen, out = set(), []
+    for term in ROLE_SEARCH_TERMS:
+        pages = 3 if term == "data" else 1 if term in ("intern", "graduate") else 2
+        for page in range(pages):
+            r = post(f"{base}/jobs", {"appliedFacets": applied, "limit": 20, "offset": page * 20, "searchText": term})
+            if r.status_code != 200:
+                break
+            posts = r.json().get("jobPostings", [])
+            for j in posts:
+                path = j.get("externalPath", "")
+                if not path or path in seen:
+                    continue
+                seen.add(path)
+                out.append(dict(title=j.get("title", ""), location=j.get("locationsText", ""),
+                                url=f"https://{host}/en-US/{site}{path}", apply_url=f"https://{host}/en-US/{site}{path}",
+                                posted=parse_date(j.get("postedOn")), description="", source="Workday",
+                                wd_detail=f"{base}{path}", _india_only=bool(applied)))
+            if len(posts) < 20:
+                break
+            time.sleep(0.4)
+    return out
+
+
+def fetch_amazon(cities):
+    """amazon.jobs ignores its location filters, so search each city name and page through."""
+    out, seen = [], set()
+    for city in cities:
+        offset = 0
+        while True:
+            r = get("https://www.amazon.jobs/en/search.json",
+                    params={"base_query": city, "result_limit": 100, "offset": offset, "sort": "recent"})
+            if r.status_code != 200:
+                break
+            data = r.json()
+            for j in data.get("jobs", []):
+                if j.get("id_icims") in seen:
+                    continue
+                seen.add(j.get("id_icims"))
+                url = "https://www.amazon.jobs" + j.get("job_path", "")
+                out.append(dict(title=j.get("title", ""), location=j.get("normalized_location") or j.get("location", ""),
+                                url=url, apply_url=url, posted=parse_date(j.get("posted_date")),
+                                description=strip_html(j.get("description") or "") + "\nBasic qualifications\n"
+                                + strip_html(j.get("basic_qualifications") or "") + "\nPreferred qualifications\n"
+                                + strip_html(j.get("preferred_qualifications") or ""),
+                                source="Amazon Jobs", campus=bool(j.get("university_job") or j.get("is_intern")),
+                                manager=bool(j.get("is_manager"))))
+            offset += 100
+            if offset >= data.get("hits", 0) or offset >= 1000:
+                break
+    return out
+
+
+FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby,
+            "smartrecruiters": fetch_smartrecruiters, "workable": fetch_workable}
+
+
+# ----------------------------------------------------------------- matching
+def match_role(title, roles, excludes):
+    t = " " + title.lower() + " "
+    if any(x in t for x in excludes):
+        return None
+    for role, kws in roles.items():
+        for kw in kws:
+            if re.search(r"(?<![a-z])" + re.escape(kw) + r"(?![a-z])", t):
+                return role
+    return None
+
+
+def match_cities(loc, cities_kw):
+    l = (loc or "").lower()
+    return [c for c, kws in cities_kw.items()
+            if any(re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", l) for k in kws)]
+
+
+def where_label(loc, cities_kw, cfg):
+    """Returns (cities matched, label) or ([], None) when the job is not in a wanted place."""
+    hit = match_cities(loc, cities_kw)
+    if hit:
+        return hit, ", ".join(hit)
+    l = (loc or "").lower()
+    if "india" in l or re.search(r"(?<![a-z])ind(?![a-z])", l):
+        if cfg.get("accept_remote_india", True) and any(w in l for w in ("remote", "anywhere", "work from home", "virtual")):
+            return [], "Remote (India)"
+        # "India" alone, with no city named anywhere in the location
+        if cfg.get("accept_india_unspecified", True) and re.fullmatch(r"[\s,;()-]*(india|ind|in)[\s,;()-]*", l):
+            return [], "India (city not stated)"
+    return [], None
+
+
+# ----------------------------------------------------------------- can you apply? (checked against your profile)
+VERDICTS = ["Apply", "Stretch", "Maybe", "Not eligible"]
+DEFAULT_PROFILE = {"degree_level": "bachelor", "graduation_year": 2026, "experience_years": 0}
+_NUMW = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+         "eleven": 11, "twelve": 12, "fifteen": 15}
+_N = r"\b(\d{1,2}(?:\.\d)?|" + "|".join(_NUMW) + r")"
+YEARS_RX = re.compile(
+    _N + r"\s*(?:\(\s*\d{1,2}\s*\)\s*)?(\+|plus|or more|or above|and above)?\s*(?:(?:-|–|—|to)\s*" + _N +
+    r"\s*\+?\s*)?(?:years?|yrs?)(?![a-z])", re.I)
+MONTHS_RX = re.compile(_N + r"\s*\+?\s*(?:(?:-|–|to)\s*" + _N + r"\s*)?months?(?![a-z])", re.I)
+_EXP_WORDS = re.compile(r"experience|\bexp\b|\bexpertise|hands[- ]on|industry|professional|working|\bwork|track record|"
+                        r"\bin (?:a|an|the) (?:similar|related|relevant)|background|\bas an? |\bof (?:building|develop|design|"
+                        r"work|deliver|lead|manag|programming|coding|analy|using|apply|deploy)", re.I)
+_NOT_EXP_AFTER = re.compile(r"\s*(?:-|\s)?(?:old|of age|ago|degree|bachelor|program|course|college|university|undergrad|"
+                            r"warranty|contract|bond|tenure|horizon|plan\b|roadmap|anniversary|journey|history|in business)", re.I)
+_NOT_EXP_BEFORE = re.compile(r"(?:within|after|every|first|next|last|past|since|founded|established|over the|for the|"
+                             r"in the|gain|earn|duration of|tenure of|bond of|aged?|age of)\s*(?:the\s+)?(?:last\s+|past\s+|next\s+)?$", re.I)
+_COMPANY_CTX = re.compile(r"\b(?:we have|we've|we are|we were|our (?:company|history|founders?|clients?|journey)|founded|"
+                          r"established|legacy|trusted by|serving (?:clients|customers)|in business)\b", re.I)
+_CANDIDATE_CTX = re.compile(r"\b(?:you|your|candidate|applicant|someone|individual|looking for|seeking|need|require|"
+                            r"must|should|minimum|at least|ideal)\w*", re.I)
+_PREF_CLAUSE = re.compile(r"\b(?:preferred|a plus|is a plus|plus point|nice[- ]to[- ]have|good[- ]to[- ]have|desirable|"
+                          r"added advantage|an advantage|advantageous|bonus|would be great|beneficial|not required|"
+                          r"not mandatory|optional)\b|^\W*(?:preferably|ideally)\b", re.I)
+_HEAD_VOCAB = set("""basic minimum required requirement requirements qualification qualifications experience experiences
+    skill skills education educational eligibility criteria and & / must have has must-have must-haves key essential technical
+    job who you are what you'll you’ll youll need bring we're we’re looking for about your profile the role responsibilities
+    responsibility description do will candidate desired preferred nice to good bonus points plus additional information
+    work professional background ideal our benefits perks offer us company team why join a an of in is this core primary
+    secondary area areas expertise knowledge competencies competency tools technologies tech stack mandatory optional
+    specific general overview summary position opportunity details you've you’ve got should would great it be if stand out
+    nice-to-have nice-to-haves good-to-have haves extra credit brownie added advantage desirable likely succeed success
+    shine ideally requisites pre-requisites prerequisites set we offer life at that make makes really""".split())
+_HEAD_PREF = re.compile(r"\b(?:preferred|nice|bonus|plus|desirable|advantage|brownie|extra|stand out|ideally|good to have|"
+                        r"good-to-have|optional)\b")
+_HEAD_OTHER = re.compile(r"\b(?:benefits|perks|offer|why join|about us|about the company|about the team|our company|life at|"
+                         r"compensation)\b")
+_HEAD_REQ = re.compile(r"\b(?:qualification|requirement|experience|skill|education|eligibility|must|essential|mandatory|"
+                       r"who you are|need|bring|looking for|about you|your profile|candidate|role|responsibilit|description|"
+                       r"succeed|background|knowledge|expertise|competenc|prerequisite|pre-requisite|requisite)")
+_KV_REQ = re.compile(r"^[\W_]*(?:total |relevant |work |minimum |required )?(?:experience(?: required| level| range)?|exp|"
+                     r"years of experience|qualifications?|education(?:al qualifications?)?|degree)\s*[:\-–]", re.I)
+_OTHER_HEAD = re.compile(r"^[\W_]*(?:about (?:us|the company|the team|(?!the\b|you\b)[A-Z][\w&.]+(?:\s[A-Z][\w&.]+)?)|"
+                         r"who we are|our (?:story|mission|culture|values|commitment|company)|(?:our |the )?benefits|perks|"
+                         r"what we offer|why (?:join|work)[^:]{0,30}|equal (?:employment|opportunity)[^:]{0,30}|eeo\w*|"
+                         r"diversity[^:]{0,30}|life at [^:]{1,30}|compensation[^:]{0,20}|salary[^:]{0,20})\s*:?\s*$", re.I)
+
+
+def _heading(s):
+    """'req' / 'pref' / 'other' when the line is a section heading, else None."""
+    if len(s) > 60 or re.match(r"^[-•*·▪●◦\d]", s):
+        return None
+    if _OTHER_HEAD.match(s):
+        return "other"
+    words = re.findall(r"[\w'’&/-]+", s.lower())
+    if not words or len(words) > 7 or any(w not in _HEAD_VOCAB for w in words):
+        return None
+    low = " ".join(words)
+    for kind, rx in (("pref", _HEAD_PREF), ("other", _HEAD_OTHER), ("req", _HEAD_REQ)):
+        if rx.search(low):
+            return kind
+    return None
+
+
+_SENT_SPLIT = re.compile(r"(?<=[.!?;])\s+(?=[A-Z0-9(])|(?<=[a-z]{2}\.)(?=[A-Z0-9])|\s*[•·▪●◦]\s*")
+_ABBREV_END = re.compile(r"(?:\b(?:e\.g|i\.e|etc|vs|incl|approx|no|sr|jr|min|max|[A-Za-z])\.|\b[A-Z][a-z]?\.[A-Z]?[a-z]*\.?)$")
+
+
+def _sentences(line):
+    """Split a long line into sentences and inline bullets, without breaking 'e.g.', 'Ph.D.' or 'B.Tech.'"""
+    out = []
+    for piece in _SENT_SPLIT.split(line):
+        piece = piece.strip()
+        if not piece:
+            continue
+        if out and _ABBREV_END.search(out[-1]):
+            out[-1] += " " + piece
+        else:
+            out.append(piece)
+    return out
+
+
+_PHD = re.compile(r"\b(?:ph\.?\s?d\.?|doctorate|doctoral)(?![a-z])", re.I)
+_MASTER = re.compile(r"(?:\bmaster(?:'|’|´)s\b|\bmasters\b(?!\s+data)|\bmaster\s+(?:of|degree|in|program\w*)\b|\bm\.?\s?tech\b|\bm\.\s?sc\b|\bmsc\b|\bm\.?\s?stat\b|\bmca\b|\bmba\b|\bpgdm\b|"
+                     r"\bpost[- ]?graduat\w*|\badvanced degree|(?<!under)(?<!under-)\bgraduate degree|\bgraduate studies)", re.I)
+_MASTER_CS = re.compile(r"\b(?:M\.S\.?|MS|M\.E\.?|ME)(?=\s*(?:/|\bin\b|\bdegree|\bor\s+Ph|,\s*Ph|\())|(?<=/)\s?(?:MS|ME|M\.S\.?)\b")
+_BACH = re.compile(r"(?:\bbachelor(?:'|’|´)?s?\b|\bundergrad\w*|\bb\.?\s?tech\b|\bb\.\s?sc\b|\bbsc\b|\bbca\b|\bb\.\s?com\b|\bbba\b|"
+                   r"\bany graduate\b|(?<!post )(?<!post-)\bgraduate (?:in|with|from)\b|(?<!post )(?<!post-)\bgraduation\b|"
+                   r"\b(?:4|four)[- ]year (?:college |university )?degree)", re.I)
+_BACH_CS = re.compile(r"\b(?:B\.S\.?|BS|B\.E\.?|BE|UG)(?=\s*(?:/|\bin\b|\bdegree|\bor\b|\())|(?<=/)\s?(?:BS|BE|B\.S\.?|B\.E\.?)\b")
+_ANY_DEGREE = re.compile(r"\b(?:degree|diploma)\b", re.I)
+_SPLIT_HARD = re.compile(r";|\bOR\b")
+_OR_DEGREE = re.compile(r",?\s+or\s+(?=(?:an?\s+)?(?:bachelor|master|ph\.?\s?d|doctor|b\.?s\b|m\.?s\b|b\.?\s?tech|m\.?\s?tech|"
+                        r"b\.?e\b|m\.?e\b|mba|mca|post|under))", re.I)
+
+
+def _clauses(line):
+    """Split alternatives such as "Bachelor's with 5+ years, or Master's with 3+ years" into separate clauses,
+    but keep short lists like "MS or PhD" and "Bachelor's or Master's degree" together."""
+    out = []
+    for part in _SPLIT_HARD.split(line):
+        last = 0
+        for m in _OR_DEGREE.finditer(part):
+            if len(part[last:m.start()].split()) >= 3:
+                out.append(part[last:m.start()])
+                last = m.end()
+        out.append(part[last:])
+    return out
+_SENIOR_T = re.compile(r"\b(?:senior|sr|lead|leader|staff|principal|manager|mgr|director|head|vp|vice president|architect|"
+                       r"chief|distinguished|fellow)\b|\b(?:III|IV|V)\b|(?<![\w-])(?:3|4|5)$|\bL[5-9]\b", re.I)
+_LEVEL2_T = re.compile(r"\bII\b|(?<![\w-])2(?:$|\s*[,(-])")
+_EARLY_T = re.compile(r"\b(?:intern|interns|internship|trainee|apprentice\w*|fresher|freshers|graduate|grad|new grad|campus|"
+                      r"entry[- ]level|junior|jr|early[- ]career|university|student|co-?op|summer analyst)\b", re.I)
+_LEVEL1_T = re.compile(r"(?<=[a-z] )I\b(?=\s*(?:$|[,(\-–]))")
+_ASSOC_T = re.compile(r"\bassociate\b(?!\s+(?:director|manager|principal|vice|vp|partner|architect|lead))", re.I)
+_EARLY_D = re.compile(r"\b(?:freshers?|fresh graduates?|recent graduates?|new grads?|new graduates?|entry[- ]level|early[- ]career|"
+                      r"no (?:prior |previous )?(?:work )?experience (?:is )?(?:required|needed)|campus (?:hire|hiring|recruitment|drive)|"
+                      r"final[- ]year students?|currently (?:pursuing|enrolled)|students? graduating|university graduates?)\b", re.I)
+_BATCH_KW = re.compile(r"batch|graduat\w*|pass(?:ing|ed)?[- ]?outs?|class of|year of passing|\byop\b|completion of", re.I)
+_LATER = re.compile(r"or later|onwards?|and after|or after|and beyond|& after|or above", re.I)
+
+
+def _num(s):
+    s = (s or "").lower()
+    return float(_NUMW[s]) if s in _NUMW else float(s)
+
+
+_NOT_EXP_CLAUSE = re.compile(r"\b(?:bond|service agreement|agreement|contract|commitment|lock[- ]in|tenure|duration|notice period|"
+                             r"probation|stipend|internship period|training period|age|aged|age limit|gap|warranty)\b", re.I)
+
+
+def _years_in(clause):
+    """Experience years asked in one clause: list of (min, max or None, text)."""
+    out = []
+    if _NOT_EXP_CLAUSE.search(clause) and not re.search(r"experience", clause, re.I):
+        return out  # "Service bond: 2 years", "Age limit: 18-24 years"
+    for rx, scale in ((YEARS_RX, 1.0), (MONTHS_RX, 1 / 12)):
+        for m in rx.finditer(clause):
+            lo = _num(m.group(1)) * scale
+            hi_raw = m.group(3) if rx is YEARS_RX else m.group(2)
+            hi = _num(hi_raw) * scale if hi_raw else None
+            if lo > 20 or (hi and hi > 25) or (hi is not None and hi < lo):
+                continue
+            before, after = clause[max(0, m.start() - 40):m.start()], clause[m.end():m.end() + 25]
+            if _NOT_EXP_AFTER.match(after) or _NOT_EXP_BEFORE.search(before):
+                continue
+            near = clause[max(0, m.start() - 70):m.end() + 70]
+            bare = len(clause.strip(" .:-–")) <= len(m.group(0)) + 14
+            if not (bare or _EXP_WORDS.search(near) or re.match(r"\s*(?:of|in|as|with|'|’)\b", after)):
+                continue
+            if _COMPANY_CTX.search(clause) and not _CANDIDATE_CTX.search(clause):
+                continue
+            if rx is YEARS_RX:
+                txt = f"{lo:g}-{hi:g} yrs" if hi is not None else f"{lo:g}+ yrs"
+            else:
+                txt = f"{m.group(1)}{'-' + m.group(2) if m.group(2) else '+'} months"
+            out.append((lo, hi, txt))
+    return out
+
+
+def _degrees(clause):
+    d = set()
+    if _PHD.search(clause):
+        d.add("phd")
+    if _MASTER.search(clause) or _MASTER_CS.search(clause):
+        d.add("master")
+    if _BACH.search(clause) or _BACH_CS.search(clause):
+        d.add("bachelor")
+    if not d and _ANY_DEGREE.search(clause) and not re.search(r"\bdegree of\b", clause, re.I):
+        d.add("bachelor")
+    return d
+
+
+def _sections(text):
+    """(required, preferred) sentences of a posting. Company blurbs and benefits are dropped. Section headings must
+    be short lines made of heading words, so a bullet such as "Experience with Spark" never switches section."""
+    req, pref, mode = [], [], "req"
+    for line in (text or "").split("\n"):
+        s = line.strip()
+        if not s:
+            continue
+        kind = _heading(s)
+        if kind:
+            mode = kind
+            continue
+        for sent in _sentences(s):
+            if mode == "req" or _KV_REQ.match(sent):  # "Experience: 3-5 years" counts wherever it sits
+                req.append(sent)
+            elif mode == "pref":
+                pref.append(sent)
+    return req, pref
+
+
+def _clip(s, n=150):
+    s = re.sub(r"\s+", " ", s).strip(" -•*·")
+    return s if len(s) <= n else s[:n - 1].rstrip() + "…"
+
+
+def assess(title, desc, profile=None, campus=False, manager=False):
+    """Can someone with this profile apply? Returns fit (Apply / Stretch / Maybe / Not eligible), why, exp_text,
+    degree, batch and the evidence line, read from the posting's required qualifications."""
+    p = dict(DEFAULT_PROFILE, **(profile or {}))
+    have = float(p.get("experience_years", 0))
+    grad = int(p.get("graduation_year", 2027))
+    own_level = p.get("degree_level", "bachelor")
+    t = title or ""
+    desc = desc or ""
+    out = dict(exp_text="not stated", degree="not stated", batch="", evidence="")
+
+    # ---- batch / graduation year (anywhere in the posting)
+    years = set()
+    later = False
+    for m in _BATCH_KW.finditer(desc):
+        win = desc[max(0, m.start() - 40):m.end() + 40]
+        ys = {int(y) for y in re.findall(r"(?<![\w©-])(20(?:2[2-9]|30))(?![\w-])", win)}
+        if ys and _PREF_CLAUSE.search(win):  # "2026 batch preferred" is not a rule
+            continue
+        if ys:
+            years |= ys
+            later = later or bool(_LATER.search(win))
+            out["evidence"] = out["evidence"] or _clip(win)
+    batch_ok = None
+    if years:
+        out["batch"] = ", ".join(str(y) for y in sorted(years))
+        batch_ok = grad in years or (later and min(years) <= grad)
+
+    # ---- required qualifications: degree and years
+    bach_years, gen_years, adv_clauses, bach_any, soft_adv = [], [], [], False, False
+    ev_years, ev_degree = "", ""
+    req_lines, pref_lines = _sections(desc)
+    pref_adv = any({"master", "phd"} & _degrees(x) for x in pref_lines)
+    pref_research = any(re.search(r"\bpublications?\b|peer[- ]reviewed|\bpatents?\b", x, re.I) for x in pref_lines)
+    research = next((x for x in req_lines if re.search(r"\bpublications?\b|\bpatents?\b|peer[- ]reviewed", x, re.I)
+                     and not _PREF_CLAUSE.search(x)), "")
+    for line in req_lines:
+        for clause in _clauses(line):
+            clause = clause.strip(" ,.")
+            if not clause:
+                continue
+            if _PREF_CLAUSE.search(clause):
+                pref_adv = pref_adv or bool({"master", "phd"} & _degrees(clause))
+                continue
+            deg = _degrees(clause)
+            ys = _years_in(clause)
+            if not ys and re.search(r"\b(?:extensive|significant|several|many|multiple|substantial)\s+years\b", clause, re.I) \
+                    and _EXP_WORDS.search(clause):
+                ys = [(3.0, None, "several yrs")]
+            if ys and re.search(r"\bfreshers?\b", clause, re.I):  # "freshers or 2+ years"
+                ys = [(0.0, None, "fresher")]
+            if "bachelor" in deg:
+                bach_any = True
+                if ys:
+                    bach_years.append((min(y[0] for y in ys), ys, clause))
+            elif deg:
+                adv_clauses.append(clause)
+                soft_adv = soft_adv or bool(re.search(r"equivalent|\bor\s+(?:relevant\s+|practical\s+|professional\s+|industry\s+|work\s+)?experience\b", clause, re.I))
+                ev_degree = ev_degree or clause
+            elif ys:
+                gen_years.append((max(y[0] for y in ys), ys, clause))
+    if bach_any:
+        out["degree"] = "Bachelor's" + (" or higher" if adv_clauses else "")
+    elif adv_clauses:
+        out["degree"] = "PhD" if all(_PHD.search(c) and not (_MASTER.search(c) or _MASTER_CS.search(c)) for c in adv_clauses) \
+            else "Master's or PhD"
+        if soft_adv:
+            out["degree"] += " (or equivalent experience)"
+    min_years, ev = None, ""
+    if bach_years:
+        lo, ys, ev = min(bach_years, key=lambda x: x[0])
+        min_years, out["exp_text"] = lo, min(ys, key=lambda y: y[0])[2]
+    if gen_years:
+        lo, ys, clause = max(gen_years, key=lambda x: x[0])
+        if min_years is None or lo > min_years:
+            min_years, out["exp_text"], ev = lo, max(ys, key=lambda y: y[0])[2], clause
+    ev_years = ev
+
+    early_t = bool(_EARLY_T.search(t) or campus or _ASSOC_T.search(t) or _LEVEL1_T.search(t))
+    intern = bool(re.search(r"\bintern(?:ship)?s?\b", t, re.I))
+    early_d = bool(_EARLY_D.search(desc))
+    if min_years is None and early_d:
+        out["exp_text"] = "fresher / new grad"
+    senior = _SENIOR_T.search(t)
+
+    # ---- verdict
+    adv_only = bool(adv_clauses) and not bach_any and own_level == "bachelor"
+    if senior or manager:
+        fit, why = "Not eligible", f"senior role (title says “{senior.group(0).strip() if senior else 'manager'}”)"
+    elif adv_only and not soft_adv:
+        fit, why = "Not eligible", f"needs a {out['degree']}"
+        out["evidence"] = _clip(ev_degree)
+    elif batch_ok is False:
+        fit, why = "Not eligible", f"only for {out['batch']} graduates (you graduate {grad})"
+    elif min_years is not None and min_years > have + 1:
+        fit, why = "Not eligible", f"asks {out['exp_text']} of experience"
+        out["evidence"] = _clip(ev_years)
+    elif adv_only:
+        fit, why = "Stretch", f"asks a {out['degree']}"
+        out["evidence"] = _clip(ev_degree)
+    elif min_years is not None and min_years > have:
+        fit, why = "Stretch", f"asks {out['exp_text']}; you have about {have:g} yr plus internships"
+        out["evidence"] = _clip(ev_years)
+    elif research and not (early_t or early_d or batch_ok):
+        fit, why = "Stretch", "asks for published research (papers or patents)"
+        out["evidence"] = _clip(research)
+    elif batch_ok:
+        fit, why = "Apply", f"open to {grad} graduates"
+    elif min_years is not None:
+        fit, why = "Apply", f"asks {out['exp_text']}"
+        out["evidence"] = _clip(ev_years)
+    elif intern:
+        fit, why = "Apply", "internship: check it takes final-year students"
+    elif early_d and re.search(r"currently (?:pursuing|enrolled)|final[- ]year", desc, re.I):
+        fit, why = "Apply", "for current students: you're in your final year"
+    elif early_d or _EARLY_T.search(t) or campus:
+        fit, why = "Apply", "entry-level / new-grad role"
+    elif early_t:
+        fit, why = "Apply", "associate / level-I title and no years asked"
+    elif _LEVEL2_T.search(t):
+        fit, why = "Stretch", "level II role: these usually want 2+ yrs"
+    elif not desc.strip():
+        fit, why = "Maybe", "couldn't read the requirements here: open the posting"
+    else:
+        fit, why = "Maybe", "no years or degree asked: read the posting"
+    if fit in ("Apply", "Stretch") and _LEVEL2_T.search(t) and min_years is None:
+        fit, why = "Stretch", "level II role: these usually want 2+ yrs"
+    if (pref_adv or pref_research) and fit in ("Apply", "Maybe") and re.search(r"scientist|research", t, re.I):
+        fit, why = "Stretch", ("Master's/PhD" if pref_adv else "published research") + " preferred for this scientist role (not required)"
+    elif pref_adv and fit in ("Apply", "Maybe"):
+        why += "; Master's/PhD preferred, not required"
+    out.update(fit=fit, why=why)
+    return out
+
+
+# ----------------------------------------------------------------- verification
+def check_link(url):
+    """Returns (status, http_code, note)."""
+    try:
+        r = get(url, allow_redirects=True)
+    except requests.exceptions.ProxyError:
+        return "NOT CHECKED", "", "couldn't check from this network: open the link to confirm"
+    except requests.RequestException as e:
+        return "UNREACHABLE", "", type(e).__name__
+    final = r.url
+    body = r.text[:200000].lower() if "text" in r.headers.get("content-type", "") else ""
+    if r.status_code in (404, 410):
+        return "BROKEN / CLOSED", r.status_code, "page not found"
+    if r.status_code == 429:
+        return "LIVE (in feed)", r.status_code, "site rate-limited the check; posting is in the company's live feed"
+    if r.status_code >= 400:
+        return "BROKEN", r.status_code, f"HTTP {r.status_code}"
+    if "greenhouse" in final and "error=true" in final:
+        return "CLOSED", r.status_code, "Greenhouse redirected: job closed"
+    for pat in CLOSED_MARKERS:
+        if re.search(pat, body):
+            return "CLOSED", r.status_code, "page says the job is closed"
+    note = "redirected to " + urlparse(final).netloc if urlparse(final).netloc != urlparse(url).netloc else ""
+    return "LIVE", r.status_code, note
+
+
+def workday_detail(job):
+    """Fetch Workday's job API once; used for the description, the real location and the live check."""
+    try:
+        r = get(job["wd_detail"], headers={"Accept": "application/json"})
+    except requests.exceptions.ProxyError:
+        job["_wd_resp"] = ("blocked", {})
+        return
+    except requests.RequestException:
+        job["_wd_resp"] = ("error", {})
+        return
+    info = {}
+    if r.status_code == 200:
+        try:
+            info = r.json().get("jobPostingInfo") or {}
+        except ValueError:
+            info = {}
+    job["_wd_resp"] = (r.status_code, info)
+    if info:
+        job["description"] = strip_html(info.get("jobDescription", ""))
+        if info.get("startDate"):
+            job["posted"] = parse_date(info["startDate"]) or job.get("posted")
+        locs = [info.get("location") or ""] + [l for l in (info.get("additionalLocations") or []) if isinstance(l, str)]
+        locs = [l for l in locs if l]
+        if locs:
+            job["location"] = "; ".join(locs)
+
+
+def check_workday(job):
+    """Workday job pages are JavaScript shells that load for closed jobs too, so ask Workday's job API."""
+    status, info = job.get("_wd_resp") or (None, None)
+    if status is None:
+        workday_detail(job)
+        status, info = job["_wd_resp"]
+    if status == "blocked":
+        return "NOT CHECKED", "", "couldn't check from this network: open the link to confirm"
+    if status == "error":
+        return "UNREACHABLE", "", "network error"
+    if status == 200 and info:
+        if info.get("canApply") is False:
+            return "CLOSED", status, "Workday says applications are closed"
+        return "LIVE", status, "confirmed via the company's Workday job API"
+    if status in (404, 410) or status == 200:
+        return "CLOSED", status, "posting no longer exists on Workday"
+    if status == 429:
+        return "LIVE (in feed)", status, "Workday rate-limited the check; posting is in the company's live feed"
+    return "BROKEN", status, f"HTTP {status}"
+
+
+FEED_SOURCES = ("Greenhouse", "Lever", "Ashby", "SmartRecruiters", "Workable", "Workday", "Amazon Jobs")
+NEGATION = re.compile(r"\b(no|not|never|don't|doesn't|won't|will not|do not|does not|without|any)\b[^.]{0,60}$")
+
+
+def scam_flags(text):
+    """Scam phrases, ignoring anti-fraud notices such as 'we never charge a registration fee'."""
+    flags = []
+    for p in SCAM_PATTERNS:
+        for m in re.finditer(p, text):
+            before = text[max(0, m.start() - 90):m.start()]
+            if NEGATION.search(before) or re.search(r"fraud|scam|beware|caution", text[max(0, m.start() - 250):m.end() + 150]):
+                continue
+            flags.append(p)
+            break
+    return flags
+
+
+def legit(job, company_cfg):
+    reasons, score = [], 0
+    host = urlparse(job.get("apply_url") or "").netloc.lower()
+    from_feed = job.get("source", "").split(" (")[0] in FEED_SOURCES
+    if from_feed or any(host.endswith(h) for h in OFFICIAL_ATS_HOSTS):
+        score += 2
+        reasons.append("from the company's official job feed" if from_feed else "official company job system")
+    posted = job.get("posted")
+    if posted:
+        age = (today() - posted).days
+        reasons.append(f"posted {age}d ago" + (" (long-open or evergreen role)" if age > 60 else ""))
+    text = (job["title"] + " " + (job.get("description") or "")).lower()
+    flags = scam_flags(text)
+    if flags:
+        score -= 3
+        reasons.append("red flags: " + ", ".join(f.replace("\\", "") for f in flags[:3]))
+    verdict = "Verified" if score >= 2 and not flags else ("Check manually" if score >= 0 else "Suspicious")
+    return verdict, "; ".join(reasons)
+
+
+# ----------------------------------------------------------------- the search
+def company_parks(cfg):
+    """company -> {city: [park, ...]} from tech_parks and other_offices."""
+    out = {}
+    for city, parks in cfg.get("tech_parks", {}).items():
+        for p in parks:
+            for c in p["companies"]:
+                out.setdefault(c, {}).setdefault(city, []).append(p["park"])
+    for city, comps in cfg.get("other_offices", {}).items():
+        for c in comps:
+            out.setdefault(c, {}).setdefault(city, [])
+    return out
+
+
+def board_links(cities, batch=None):
+    """Ready-made job-board searches (links only: these sites forbid bots). Returns (role searches, fresher searches)."""
+    boards, fresher = [], []
+    ish = {"Bengaluru": "bangalore"}  # Internshala's spelling
+    for city in cities:
+        c_ish, c_un = ish.get(city, city.lower()), city.lower()
+        for cat, label in (("data-science", "Data Science"), ("machine-learning", "Machine Learning")):
+            fresher += [
+                dict(city=city, what=f"Internships: {label}", site="Internshala",
+                     url=f"https://internshala.com/internships/{cat}-internship-in-{c_ish}/"),
+                dict(city=city, what=f"Fresher jobs: {label}", site="Internshala",
+                     url=f"https://internshala.com/jobs/{cat}-jobs-in-{c_ish}/"),
+            ]
+        fresher += [
+            dict(city=city, what="All jobs in the city (filter by batch on the site)", site="Unstop",
+                 url=f"https://unstop.com/job/jobs-in-{c_un}"),
+            dict(city=city, what="All internships in the city", site="Unstop",
+                 url=f"https://unstop.com/internship/internship-in-{c_un}"),
+            dict(city=city, what=f"Posts that mention the {batch} batch (last 30 days)", site="LinkedIn",
+                 url=f"https://www.linkedin.com/jobs/search/?keywords={quote(f'{batch} batch')}&location={quote(city + ', India')}&f_TPR=r2592000"),
+            dict(city=city, what="Data Analyst, 0 yrs experience", site="Naukri",
+                 url=f"https://www.naukri.com/data-analyst-jobs-in-{city.lower()}?experience=0"),
+        ]
+    for city in cities:
+        for q in ["AI Engineer", "Machine Learning Engineer", "Data Scientist", "Data Analyst", "Product Analyst"]:
+            slug, enc = q.lower().replace(" ", "-"), quote(q)
+            boards += [
+                dict(city=city, search=q, board="Naukri", url=f"https://www.naukri.com/{slug}-jobs-in-{city.lower()}?experience=0"),
+                dict(city=city, search=q, board="LinkedIn", url=f"https://www.linkedin.com/jobs/search/?keywords={enc}&location={quote(city + ', India')}&f_TPR=r604800&f_E=1%2C2"),
+                dict(city=city, search=q, board="Foundit", url=f"https://www.foundit.in/srp/results?query={enc}&locations={quote(city)}&experienceRanges=0~2"),
+                dict(city=city, search=q, board="Indeed", url=f"https://in.indeed.com/jobs?q={quote(q)}&l={quote(city)}&fromage=7"),
+                dict(city=city, search=q, board="Wellfound", url=f"https://wellfound.com/role/l/{slug}/{city.lower()}"),
+            ]
+    return boards, fresher
+
+
+PROBE_RECHECK_DAYS = 14  # a probed name that had no job board is skipped for this long
+
+
+def _read_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, progress=None, log=print):
+    """Runs the whole search. `progress(stage, done, total)` is only ever called from the calling thread."""
+    os.makedirs(data_dir, exist_ok=True)
+    started = dt.datetime.now()
+    cities = [c for c in (cities or list(cfg["cities"])) if c in cfg["cities"]]
+    cities_kw = {c: cfg["cities"][c] for c in cities}
+    role_cfg = {r: kws for r, kws in cfg["roles"].items() if not roles or r in roles}
+    excludes = [x.lower() for x in cfg["exclude_title_words"]]
+    parks_of = company_parks(cfg)
+    profile = cfg.get("profile") or {}
+    prog = progress or (lambda *a: None)
+
+    # ---- fetch tasks
+    tasks = []
+    for name, c in cfg["companies"].items():
+        for spec in c.get("ats", []):
+            kind, _, arg = spec.partition(":")
+            tasks.append((name, kind, arg))
+    known = {t[2].lower() for t in tasks}
+    probe_path = os.path.join(data_dir, "probe_cache.json")
+    probe_cache = _read_json(probe_path, {})
+    probes_skipped = 0
+    if probe:
+        for slug in cfg.get("probe", []):
+            if slug.lower() in known:
+                continue
+            known.add(slug.lower())
+            pc = probe_cache.get(slug.lower())
+            recent = pc and (today() - dt.date.fromisoformat(pc["checked"])).days <= PROBE_RECHECK_DAYS
+            kinds = pc["found"] if recent else list(FETCHERS)  # only re-try where it was found last time
+            probes_skipped += not kinds
+            for kind in kinds:
+                tasks.append((slug, kind, slug))
+    timings, t_stage = {}, time.monotonic()
+
+    def run(task):
+        name, kind, arg = task
+        try:
+            if kind == "workday":
+                jobs = fetch_workday(arg, cities_kw)
+            elif kind == "amazon":
+                jobs = fetch_amazon(cities)
+            else:
+                jobs = FETCHERS[kind](arg)
+            return task, jobs, None
+        except Exception as e:  # one broken feed must not stop the run
+            return task, None, f"{type(e).__name__}: {str(e)[:120]}"
+
+    fast = [t for t in tasks if t[1] != "workday"]
+    slow = [t for t in tasks if t[1] == "workday"]
+    runlog, raw = [], []
+    done = 0
+    log(f"Fetching from {len(tasks)} company job feeds for {', '.join(cities)}...")
+    prog("Reading company job feeds", 0, len(tasks))
+
+    def results():
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            for fut in as_completed([ex.submit(run, t) for t in fast]):
+                yield fut.result()
+        with ThreadPoolExecutor(max_workers=3) as ex:  # Workday rate-limits bursts: go gently
+            for fut in as_completed([ex.submit(run, t) for t in slow]):
+                yield fut.result()
+
+    probe_seen = {}
+    for (name, kind, arg), jobs, err in results():
+        done += 1
+        prog("Reading company job feeds", done, len(tasks))
+        probed = name not in cfg["companies"]
+        if probed:
+            ps = probe_seen.setdefault(arg.lower(), {"errors": 0, "found": []})
+            if err:
+                ps["errors"] += 1
+            elif jobs:
+                ps["found"].append(kind)
+        if probed and not jobs:
+            continue
+        if jobs is None:
+            runlog.append(dict(company=name, source=kind, feed=arg, status="error" if err else "not found",
+                               jobs_total=0, matched=0, note=err or "no board at this id"))
+            continue
+        display = name.replace("-", " ").title() if probed else name
+        n_match = 0
+        for j in jobs:
+            role = match_role(j["title"], role_cfg, excludes)
+            if not role:
+                continue
+            hit, label = where_label(j["location"], cities_kw, cfg)
+            if label is None and j.get("_india_only") and re.match(r"^\d+ locations?$", j["location"].strip(), re.I):
+                label = "pending"  # Workday "2 Locations": resolved from the job's own details below
+            if label is None:
+                continue
+            j.update(company=display, role_family=role, cities=hit, where=label)
+            raw.append(j)
+            n_match += 1
+        runlog.append(dict(company=display, source=kind, feed=arg, status="ok", jobs_total=len(jobs),
+                           matched=n_match, note="auto-detected" if probed else ""))
+        log(f"  {display:<28} {kind:<15} {len(jobs):>4} jobs, {n_match} match")
+
+    for slug, ps in probe_seen.items():  # remember where each probed name has a job board (errors: try again next run)
+        if not ps["errors"]:
+            probe_cache[slug] = {"checked": today().isoformat(), "found": ps["found"]}
+    try:
+        with open(probe_path, "w", encoding="utf-8") as f:
+            json.dump(probe_cache, f, indent=1)
+    except OSError:
+        pass
+    timings["Reading company job feeds"] = round(time.monotonic() - t_stage)
+    t_stage = time.monotonic()
+
+    # ---- dedupe + age filter
+    max_age = cfg.get("max_posting_age_days", 120)
+    seen, jobs = set(), []
+    for j in raw:
+        key = j["apply_url"] or j["url"]
+        if key in seen:
+            continue
+        seen.add(key)
+        if j["posted"] and (today() - j["posted"]).days > max_age:
+            continue
+        jobs.append(j)
+
+    # ---- merge earlier runs (a feed can fail or rate-limit on any given day)
+    cache_path = os.path.join(data_dir, "jobfinder_cache.json")
+    cache = {}
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, encoding="utf-8") as f:
+                cache = json.load(f)
+        except (ValueError, OSError):
+            cache = {}
+    for key, cj in cache.items():
+        if key in seen:
+            continue
+        in_scope = bool(set(cj.get("cities") or []) & set(cities)) or \
+            (not cj.get("cities") and cj.get("where") in ("Remote (India)", "India (city not stated)"))
+        if not in_scope or (roles and cj.get("role_family") not in roles):
+            continue
+        cj = dict(cj)
+        cj["posted"] = dt.date.fromisoformat(cj["posted"]) if cj.get("posted") else None
+        if cj["posted"] and (today() - cj["posted"]).days > max_age:
+            continue
+        cj["source"] = cj["source"].replace(" (earlier run)", "") + " (earlier run)"
+        if cj["source"].startswith("Workday") and not cj.get("wd_detail"):
+            m = re.match(r"https://([^/]+)/en-US/([^/]+)(/.+)$", cj.get("url") or "")
+            if m:
+                cj["wd_detail"] = f"https://{m.group(1)}/wday/cxs/{m.group(1).split('.')[0]}/{m.group(2)}{m.group(3)}"
+        seen.add(key)
+        jobs.append(cj)
+    for j in jobs:
+        key = j["apply_url"] or j["url"]
+        j["first_seen"] = (cache.get(key) or {}).get("first_seen") or j.get("first_seen") or today().isoformat()
+
+    # ---- details (description, real location) for Workday and SmartRecruiters
+    log(f"{len(jobs)} matching openings. Reading details and checking links...")
+    need = [j for j in jobs if j.get("wd_detail") or j.get("_sr_ref")]
+    prog("Reading job details", 0, max(len(need), 1))
+
+    def detail(j):
+        if j.get("wd_detail"):
+            workday_detail(j)
+        elif j.get("_sr_ref"):
+            try:
+                r = get(j["_sr_ref"])
+                if r.ok:
+                    secs = (r.json().get("jobAd") or {}).get("sections", {})
+                    j["description"] = "\n".join(((v or {}).get("title") or "") + "\n" + strip_html((v or {}).get("text", ""))
+                                                  for k, v in secs.items() if k != "companyDescription")
+            except requests.RequestException:
+                pass
+        return j
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for i, _ in enumerate(as_completed([ex.submit(detail, j) for j in need]), 1):
+            prog("Reading job details", i, len(need))
+
+    timings["Reading job details"] = round(time.monotonic() - t_stage)
+    t_stage = time.monotonic()
+    kept = []
+    for j in jobs:
+        if j.get("where") == "pending":
+            hit, label = where_label(j["location"], cities_kw, cfg)
+            if label is None:
+                continue
+            j["cities"], j["where"] = hit, label
+        kept.append(j)
+    jobs = kept
+
+    # ---- verify
+    def verify(j):
+        j.pop("level", None)  # older runs' field
+        if j.get("description") or "why" not in j:  # older runs stored a different fit scale
+            j.update(assess(j["title"], j.get("description", ""), profile, j.get("campus"), j.get("manager")))
+        if j.get("wd_detail"):
+            j["link_status"], j["http"], j["link_note"] = check_workday(j)
+        else:
+            j["link_status"], j["http"], j["link_note"] = check_link(j["apply_url"] or j["url"])
+        if "earlier run" not in j["source"] and j["link_status"] == "NOT CHECKED":
+            j["link_status"] = "LIVE (in feed)"
+            j["link_note"] = "in the company's live job feed today; this network couldn't open the page"
+        if "earlier run" in j["source"] and j["link_status"] in ("LIVE (in feed)", "NOT CHECKED"):
+            j["link_status"] = "LIKELY LIVE"
+            j["link_note"] = f"couldn't re-check today; was in the company's live feed on {j.get('date_checked') or j['first_seen']}"
+        if j["link_status"].startswith("LIVE"):
+            j["date_checked"] = today().isoformat()
+        j["legit"], j["legit_note"] = legit(j, cfg["companies"].get(j["company"]))
+        parks = []
+        for c in (j.get("cities") or []):
+            parks += [f"{p} ({c})" for p in parks_of.get(j["company"], {}).get(c, [])]
+        j["parks"] = ", ".join(parks)
+        return j
+
+    prog("Checking apply links", 0, max(len(jobs), 1))
+    checked = []
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for i, fut in enumerate(as_completed([ex.submit(verify, j) for j in jobs]), 1):
+            checked.append(fut.result())
+            prog("Checking apply links", i, len(jobs))
+
+    timings["Checking apply links"] = round(time.monotonic() - t_stage)
+    t_stage = time.monotonic()
+
+    def still_ok(j):
+        if "earlier run" not in j["source"]:
+            return True
+        if j["link_status"].startswith("LIVE"):
+            return True
+        if j["link_status"] == "LIKELY LIVE":  # unconfirmed today: keep up to 7 days after last confirmation
+            last = dt.date.fromisoformat(j.get("date_checked") or j["first_seen"])
+            return (today() - last).days <= 7
+        return False
+
+    jobs = [j for j in checked if still_ok(j)]
+    groups = {}
+    for j in jobs:
+        k = (j["company"].lower(), re.sub(r"\s*-?\s*r\d{5,}$", "", j["title"].lower().strip()), ",".join(j.get("cities") or [j.get("where", "")]))
+        groups.setdefault(k, []).append(j)
+    jobs = []
+    for grp in groups.values():
+        grp.sort(key=lambda x: (not x["link_status"].startswith("LIVE"), -(x["posted"].toordinal() if x.get("posted") else 0)))
+        if len(grp) > 1:
+            grp[0]["link_note"] = "; ".join(x for x in [grp[0].get("link_note"), f"{len(grp) - 1} more posting(s) of this role in the same city"] if x)
+        jobs.append(grp[0])
+
+    # ---- save cache (keeps other cities' openings too)
+    new_cache = {k: v for k, v in cache.items() if k not in seen}
+    for j in jobs:
+        if j["link_status"].startswith("LIVE") or j["link_status"] == "LIKELY LIVE":
+            d = {k: v for k, v in j.items() if not k.startswith("_") and k != "description"}
+            d["posted"] = j["posted"].isoformat() if j.get("posted") else None
+            new_cache[j["apply_url"] or j["url"]] = d
+    with open(cache_path, "w", encoding="utf-8") as f:
+        json.dump(new_cache, f, indent=1)
+
+    # ---- careers pages for companies without a public feed
+    careers_rows = []
+    for name, c in cfg["companies"].items():
+        if c.get("ats") or not c.get("careers"):
+            continue
+        present = [ct for ct in cities if ct in parks_of.get(name, {})]
+        if not present:
+            continue
+        if "{city}" in c["careers"]:
+            for ct in present:
+                careers_rows.append(dict(company=name, city=ct, url=c["careers"].replace("{city}", quote(ct)),
+                                         parks=", ".join(parks_of.get(name, {}).get(ct, []))))
+        else:
+            careers_rows.append(dict(company=name, city=", ".join(present), url=c["careers"],
+                                     parks="; ".join(f"{p} ({ct})" for ct in present for p in parks_of.get(name, {}).get(ct, []))))
+    prog("Checking careers pages", 0, max(len(careers_rows), 1))
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = {ex.submit(check_link, row["url"]): row for row in careers_rows}
+        for i, fut in enumerate(as_completed(futs), 1):
+            row = futs[fut]
+            row["status"], _, row["note"] = fut.result()
+            if row["status"] == "LIVE":
+                row["note"] = row["note"] or "page is up: search it for your role"
+            prog("Checking careers pages", i, len(careers_rows))
+    careers_rows.sort(key=lambda r: (r["city"], r["company"]))
+    timings["Checking careers pages"] = round(time.monotonic() - t_stage)
+
+    # ---- tech parks table
+    live_count = {}
+    for j in jobs:
+        if j["link_status"].startswith("LIVE") or j["link_status"] == "LIKELY LIVE":
+            for c in j.get("cities") or []:
+                live_count[(j["company"], c)] = live_count.get((j["company"], c), 0) + 1
+    park_rows = []
+    for city in cities:
+        for p in cfg.get("tech_parks", {}).get(city, []):
+            for comp in p["companies"] or ["(no tenant list found)"]:
+                cc = cfg["companies"].get(comp, {})
+                how = ("Live job feed (auto)" if cc.get("ats") else
+                       "Careers page (open the link)" if cc.get("careers") else "Not configured yet")
+                park_rows.append(dict(city=city, park=p["park"], area=p["area"], company=comp, how=how,
+                                      careers=(cc.get("careers") or "").replace("{city}", quote(city)),
+                                      openings=live_count.get((comp, city), 0)))
+
+    # ---- job board searches (links only: these sites forbid bots)
+    boards, fresher = board_links(cities, dict(DEFAULT_PROFILE, **profile).get("graduation_year"))
+
+    # ---- serialisable result
+    out_jobs = []
+    for j in jobs:
+        d = {k: v for k, v in j.items() if not k.startswith("_") and k != "description"}
+        d["posted"] = j["posted"].isoformat() if j.get("posted") else ""
+        d["city"] = ", ".join(j.get("cities") or []) or j.get("where", "")
+        out_jobs.append(d)
+    rank = {v: i for i, v in enumerate(VERDICTS)}
+    out_jobs.sort(key=lambda d: (0 if d["link_status"].startswith("LIVE") else 1 if d["link_status"] == "LIKELY LIVE" else 2,
+                                 rank.get(d["fit"], 2), d["city"], d["role_family"], d["posted"] or ""))
+    result = dict(ran_at=started.isoformat(timespec="minutes"), date=today().isoformat(), cities=cities,
+                  roles=list(role_cfg), jobs=out_jobs, runlog=runlog, careers=careers_rows, parks=park_rows,
+                  boards=boards, fresher_boards=fresher, seconds=int((dt.datetime.now() - started).total_seconds()), timings=timings,
+                  probes_skipped=probes_skipped, profile={k: v for k, v in profile.items() if not k.startswith("_")})
+    with open(os.path.join(data_dir, "latest_results.json"), "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=1)
+    live = sum(1 for j in out_jobs if j["link_status"].startswith("LIVE"))
+    can = sum(1 for j in out_jobs if j["fit"] == "Apply" and j["link_status"].startswith(("LIVE", "LIKELY")))
+    log(f"Done: {len(out_jobs)} openings ({live} live links, {can} you can apply to) in {result['seconds']}s")
+    log("Time per stage: " + ", ".join(f"{k} {v}s" for k, v in timings.items()))
+    return result
+
+
+def load_latest(data_dir=DATA_DIR):
+    p = os.path.join(data_dir, "latest_results.json")
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_applied(data_dir=DATA_DIR):
+    p = os.path.join(data_dir, "applied.json")
+    if os.path.exists(p):
+        try:
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)
+        except ValueError:
+            return {}
+    return {}
+
+
+def save_applied(applied, data_dir=DATA_DIR):
+    os.makedirs(data_dir, exist_ok=True)
+    with open(os.path.join(data_dir, "applied.json"), "w", encoding="utf-8") as f:
+        json.dump(applied, f, indent=1)
+
+
+# ----------------------------------------------------------------- excel
+HDR_FILL = PatternFill("solid", fgColor="1F3864")
+FILLS = {"LIVE": "E2EFDA", "LIKELY LIVE": "EAF3E2", "CLOSED": "FCE4D6", "BROKEN": "F8CBAD",
+         "UNREACHABLE": "FFF2CC", "NOT CHECKED": "EDEDED"}
+LINK_FONT = Font(color="0563C1", underline="single")
+FIT_FILLS = {"Apply": "C6EFCE", "Stretch": "FFEB9C", "Maybe": "EDEDED", "Not eligible": "FFC7CE"}
+
+
+def profile_text(profile):
+    p = dict(DEFAULT_PROFILE, **(profile or {}))
+    deg = p.get("degree") or p.get("degree_level", "").title()
+    month = dt.date(2000, int(p["graduation_month"]), 1).strftime("%b ") if p.get("graduation_month") else ""
+    return f"{deg}, graduating {month}{p['graduation_year']}, about {p['experience_years']:g} yr of work experience"
+
+
+def _sheet(wb, title, headers, rows, widths, link_cols=()):
+    ws = wb.create_sheet(title)
+    ws.append(headers)
+    for r in rows:
+        ws.append(r)
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    for c in ws[1]:
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = HDR_FILL
+        c.alignment = Alignment(vertical="center", wrap_text=True)
+    ws.freeze_panes = "A2"
+    if rows:
+        t = Table(displayName=re.sub(r"\W", "", title), ref=f"A1:{get_column_letter(len(headers))}{len(rows) + 1}")
+        t.tableStyleInfo = TableStyleInfo(name="TableStyleLight9", showRowStripes=True)
+        ws.add_table(t)
+        for col in link_cols:
+            for r in range(2, len(rows) + 2):
+                cell = ws.cell(r, col)
+                if cell.value:
+                    cell.hyperlink = cell.value
+                    cell.font = LINK_FONT
+    return ws
+
+
+def write_xlsx(path, result, applied=None):
+    applied = applied or {}
+    wb = Workbook()
+    wb.remove(wb.active)
+    ws = wb.create_sheet("How to use")
+    jobs = result["jobs"]
+    live = [j for j in jobs if j["link_status"].startswith(("LIVE", "LIKELY"))]
+    n = {v: sum(1 for j in live if j.get("fit") == v) for v in VERDICTS}
+    notes = [
+        f"Job openings for {', '.join(result['roles'])} in {', '.join(result['cities'])} (plus remote / India-wide). Run {result['ran_at'].replace('T', ' ')}.",
+        f"Checked against your profile: {profile_text(result.get('profile'))}.",
+        f"Of {len(live)} live openings: {n['Apply']} you can apply to, {n['Stretch']} worth a try, {n['Maybe']} to read yourself, "
+        f"{n['Not eligible']} not for you yet (senior titles, 2+ yrs asked, Master's/PhD needed, or other batches).",
+        "Can you apply? Apply = fits your profile above (asks 0 yrs / fresher / intern / your batch, or no more experience than you have). "
+        "Stretch = slightly above you (asks 1 yr, Master's/PhD preferred, level II, published research): apply if the rest fits. "
+        "Maybe = the posting states no years or degree: read it. Not eligible = senior, asks 2+ yrs, needs a Master's or PhD, or only other batches.",
+        "Why / From the posting: the reason and the exact line from the posting's required qualifications ('preferred' and 'nice to have' lines are ignored).",
+        "Openings: pulled from each company's own job system, so every row is a posting the company is publishing.",
+        "Link status: LIVE = the apply page (or the company's Workday job API) confirms the posting is open. LIVE (in feed) = the site rate-limited the check, but the job is in the company's live feed now. LIKELY LIVE = found on a run in the last 7 days and today's re-check was blocked. CLOSED / BROKEN = skip.",
+        "Legit check: Verified = official company job system, no scam phrases (fees, deposits, WhatsApp-only, personal emails).",
+        "Tech Parks: the IT parks in each city, the companies in each, and how each company is checked.",
+        "Careers Pages: big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft...). Open the filtered link.",
+        "Fresher Boards: Internshala, Unstop, LinkedIn and Naukri searches for internships and fresher roles (links only; those sites forbid bots).",
+        "Job Board Searches: ready-made Naukri / LinkedIn / Foundit / Indeed / Wellfound searches for each role.",
+        "Refresh: open the Job Finder app (python start_app.py) and press Find jobs, or run python jobfinder.py.",
+    ]
+    for line in notes:
+        ws.append([line])
+    ws.column_dimensions["A"].width = 160
+    ws["A1"].font = Font(bold=True, size=13)
+    for r in range(1, len(notes) + 1):
+        ws.cell(r, 1).alignment = Alignment(wrap_text=True, vertical="top")
+
+    headers = ["#", "Applied?", "Company", "Role", "City", "Role family", "Can you apply?", "Why", "Experience asked",
+               "Degree asked", "Batch", "From the posting", "Apply link", "Link status", "Legit check", "Location",
+               "Tech park", "Notes on link / legit", "Posted", "Date checked", "First seen", "Source", "Your notes"]
+    rows = []
+    for i, j in enumerate(jobs, 1):
+        key = j.get("apply_url") or j.get("url")
+        a = applied.get(key, {})
+        rows.append([i, "Yes" if a.get("applied") else "", j["company"], j["title"], j["city"], j["role_family"],
+                     j.get("fit", ""), j.get("why", ""), j.get("exp_text", ""), j.get("degree", ""), j.get("batch", ""),
+                     j.get("evidence", ""), key, j["link_status"], j["legit"], j["location"], j.get("parks", ""),
+                     "; ".join(x for x in [j.get("legit_note"), j.get("link_note")] if x), j["posted"],
+                     j.get("date_checked") or result["date"], j.get("first_seen", ""), j["source"], a.get("notes", "")])
+    ws = _sheet(wb, "Openings", headers, rows,
+                [4, 9, 20, 44, 16, 18, 13, 44, 13, 18, 10, 60, 50, 14, 12, 30, 30, 40, 11, 12, 11, 18, 24], link_cols=(13,))
+    for r in range(2, len(rows) + 2):
+        st = ws.cell(r, 14).value or ""
+        for k in sorted(FILLS, key=len, reverse=True):
+            if st.startswith(k):
+                ws.cell(r, 14).fill = PatternFill("solid", fgColor=FILLS[k])
+                break
+        fit = ws.cell(r, 7).value
+        if fit in FIT_FILLS:
+            ws.cell(r, 7).fill = PatternFill("solid", fgColor=FIT_FILLS[fit])
+
+    _sheet(wb, "Tech Parks", ["City", "Tech park", "Area", "Company", "How it's checked", "Careers page", "Live matching openings"],
+           [[p["city"], p["park"], p["area"], p["company"], p["how"], p["careers"], p["openings"]] for p in result["parks"]],
+           [12, 42, 26, 26, 28, 60, 12], link_cols=(6,))
+    _sheet(wb, "Careers Pages", ["Company", "City", "Tech park(s)", "Careers search page", "Page status", "Note"],
+           [[c["company"], c["city"], c["parks"], c["url"], c.get("status", ""), c.get("note", "")] for c in result["careers"]],
+           [22, 14, 40, 70, 14, 30], link_cols=(4,))
+    _sheet(wb, "Fresher Boards", ["City", "What", "Site", "Link"],
+           [[b["city"], b["what"], b["site"], b["url"]] for b in result.get("fresher_boards", [])], [12, 48, 12, 100],
+           link_cols=(4,))
+    _sheet(wb, "Job Board Searches", ["City", "Search", "Board", "Link"],
+           [[b["city"], b["search"], b["board"], b["url"]] for b in result["boards"]], [12, 26, 12, 110], link_cols=(4,))
+    _sheet(wb, "Run Log", ["Company", "Job system", "Feed id", "Status", "Jobs in feed", "Matched you", "Note"],
+           [[x["company"], x["source"], x["feed"], x["status"], x["jobs_total"], x["matched"], x["note"]]
+            for x in sorted(result["runlog"], key=lambda x: (x["status"] != "ok", -x["matched"], x["company"]))],
+           [26, 16, 56, 10, 12, 12, 50])
+    wb.active = 1
+    wb.save(path)
+    return path
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Find live openings for your target roles.")
+    ap.add_argument("--config", default=os.path.join(HERE, "config.json"))
+    ap.add_argument("--cities", nargs="*", help="Cities to search (default: all in config.json)")
+    ap.add_argument("--out", default=None, help="Excel path (default: ../Job_Openings_<date>.xlsx)")
+    ap.add_argument("--data-dir", default=DATA_DIR)
+    ap.add_argument("--no-probe", action="store_true", help="skip auto-detecting extra companies")
+    args = ap.parse_args()
+    cfg = load_config(args.config)
+    result = run_search(cfg, cities=args.cities, probe=not args.no_probe, data_dir=args.data_dir,
+                        log=lambda *a: print(*a, flush=True))
+    out = args.out or os.path.join(HERE, "..", f"Job_Openings_{result['date']}.xlsx")
+    write_xlsx(out, result, load_applied(args.data_dir))
+    print("Excel:", os.path.abspath(out))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

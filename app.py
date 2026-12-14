@@ -1,0 +1,259 @@
+"""
+Job Finder: browser app.
+
+Start it with start_app.bat (Windows) or:
+    python -m streamlit run app.py
+It opens at http://localhost:8501
+"""
+import datetime as dt
+import hashlib
+import io
+import json
+import os
+
+import pandas as pd
+import streamlit as st
+
+import jobfinder as jf
+
+st.set_page_config(page_title="Job Finder", page_icon="🔎", layout="wide")
+
+cfg = jf.load_config()
+CITIES = list(cfg["cities"])
+ROLES = list(cfg["roles"])
+LIVE_STATES = ["LIVE", "LIVE (in feed)", "LIKELY LIVE"]
+ALL_STATES = LIVE_STATES + ["NOT CHECKED", "UNREACHABLE", "CLOSED", "BROKEN", "BROKEN / CLOSED"]
+
+# ----------------------------------------------------------------- sidebar: run a search
+with st.sidebar:
+    st.title("🔎 Job Finder")
+    st.caption("Live openings from companies' own job systems, with every apply link checked.")
+    cities = st.multiselect("Cities", CITIES, default=CITIES)
+    roles = st.multiselect("Roles", ROLES, default=ROLES)
+    probe = st.checkbox("Also auto-detect more companies", value=True,
+                        help="Tries ~100 extra company names on Greenhouse, Lever, Ashby, SmartRecruiters and Workable. Adds a few minutes.")
+    run = st.button("Find jobs now", type="primary", width="stretch", disabled=not cities or not roles)
+    st.caption("A full run takes about 5 to 10 minutes. Results are saved, so you can come back to them any time.")
+    prof = dict(jf.DEFAULT_PROFILE, **cfg.get("profile", {}))
+    if not os.path.exists(jf.PROFILE_PATH):
+        st.warning("Set your degree, graduation year and experience under **Your profile** below, then press Save profile.")
+    with st.expander("Your profile (used for 'Can you apply?')", expanded=not os.path.exists(jf.PROFILE_PATH)):
+        p_deg = st.text_input("Degree", prof.get("degree", "B.Tech"))
+        p_level = st.selectbox("Degree level", ["bachelor", "master", "phd"],
+                               index=["bachelor", "master", "phd"].index(prof.get("degree_level", "bachelor")))
+        c1, c2 = st.columns(2)
+        p_year = c1.number_input("Graduation year", 2020, 2035, int(prof.get("graduation_year", 2027)))
+        p_month = c2.number_input("Month", 1, 12, int(prof.get("graduation_month", 5)))
+        p_exp = st.number_input("Years of work experience", 0.0, 30.0, float(prof.get("experience_years", 0.5)), step=0.5)
+        if st.button("Save profile", width="stretch"):
+            cfg["profile"] = dict(cfg.get("profile", {}), degree=p_deg, degree_level=p_level, graduation_year=int(p_year),
+                                  graduation_month=int(p_month), experience_years=float(p_exp))
+            jf.save_profile(cfg["profile"])
+            st.success("Saved. Press Find jobs now to re-check openings against it.")
+
+if run:
+    with st.status(f"Searching {', '.join(cities)}...", expanded=True) as status:
+        bar = st.progress(0.0, text="Starting")
+
+        def progress(stage, done, total):
+            bar.progress(min(done / max(total, 1), 1.0), text=f"{stage}: {done} of {total}")
+
+        result = jf.run_search(cfg, cities=cities, roles=roles, probe=probe, progress=progress, log=lambda *a: None)
+        xlsx_path = os.path.join(jf.HERE, "..", f"Job_Openings_{result['date']}.xlsx")
+        try:
+            jf.write_xlsx(xlsx_path, result, jf.load_applied())
+        except PermissionError:  # the file is open in Excel
+            pass
+        status.update(label=f"Done: {len(result['jobs'])} openings found in {result['seconds'] // 60} min",
+                      state="complete", expanded=False)
+
+result = jf.load_latest()
+if not result:
+    st.header("Welcome 👋")
+    st.info("No results yet. Pick your cities and roles on the left, then press **Find jobs now**.")
+    st.stop()
+
+applied = jf.load_applied()
+jobs = pd.DataFrame(result["jobs"])
+ran = dt.datetime.fromisoformat(result["ran_at"])
+st.header("Job openings")
+st.caption(f"Last run {ran:%d %b %Y, %I:%M %p} · {', '.join(result['cities'])} · {', '.join(result['roles'])}")
+
+if jobs.empty:
+    st.warning("The last run found no matching openings. Try more cities or roles, or run again later.")
+    st.stop()
+
+old_format = "why" not in jobs.columns
+for col in ("why", "degree", "batch", "evidence", "exp_text"):
+    if col not in jobs.columns:
+        jobs[col] = ""
+if old_format:
+    jobs["fit"] = "Maybe"
+    st.warning("These results were found before the 'Can you apply?' check existed. Press **Find jobs now** to re-check them.")
+jobs["key"] = jobs["apply_url"].where(jobs["apply_url"].astype(bool), jobs["url"])
+jobs["Applied"] = jobs["key"].map(lambda k: bool(applied.get(k, {}).get("applied")))
+jobs["Notes"] = jobs["key"].map(lambda k: applied.get(k, {}).get("notes", ""))
+is_live = jobs["link_status"].isin(LIVE_STATES)
+today = dt.date.today().isoformat()
+
+st.caption(f"'Can you apply?' is checked against: {jf.profile_text(result.get('profile') or cfg.get('profile'))}")
+m = st.columns(5)
+m[0].metric("Live openings", int(is_live.sum()))
+m[1].metric("You can apply", int((is_live & (jobs["fit"] == "Apply")).sum()),
+            help="Fresher / intern / 0 yrs asked / open to your batch, and no Master's or PhD required")
+m[2].metric("Worth a try", int((is_live & (jobs["fit"] == "Stretch")).sum()),
+            help="Slightly above you: asks about 1 year, or a Master's/PhD is preferred (not required)")
+m[3].metric("New today", int((jobs["first_seen"] == today).sum()))
+m[4].metric("You applied", int(jobs["Applied"].sum()))
+
+tab_open, tab_parks, tab_careers, tab_boards, tab_log = st.tabs(
+    ["📋 Openings", "🏢 Tech parks", "🔗 Careers pages", "🔍 Job boards", "🧾 Run log"])
+
+# ----------------------------------------------------------------- openings
+with tab_open:
+    city_opts = sorted({c.strip() for v in jobs["city"] for c in v.split(",") if c.strip()})
+    f = st.columns([2, 2, 2, 2, 3])
+    f_city = f[0].multiselect("City", city_opts, placeholder="All cities")
+    f_role = f[1].multiselect("Role", sorted(jobs["role_family"].unique()), placeholder="All roles")
+    f_fit = f[2].multiselect("Can you apply?", jf.VERDICTS, default=["Apply", "Stretch", "Maybe"], placeholder="All")
+    f_status = f[3].multiselect("Link status", ALL_STATES, default=LIVE_STATES)
+    f_text = f[4].text_input("Search company or title", "")
+    hide_applied = st.toggle("Hide jobs I've applied to", value=False)
+
+    view = jobs.copy()
+    if f_city:
+        view = view[view["city"].map(lambda v: any(c in v for c in f_city))]
+    if f_role:
+        view = view[view["role_family"].isin(f_role)]
+    if f_fit:
+        view = view[view["fit"].isin(f_fit)]
+    if f_status:
+        view = view[view["link_status"].isin(f_status)]
+    if f_text:
+        t = f_text.lower()
+        view = view[view["company"].str.lower().str.contains(t, regex=False) | view["title"].str.lower().str.contains(t, regex=False)]
+    if hide_applied:
+        view = view[~view["Applied"]]
+
+    table = view.rename(columns={"company": "Company", "title": "Role", "city": "City", "fit": "Can you apply?",
+                                 "why": "Why", "exp_text": "Experience asked", "degree": "Degree asked", "batch": "Batch",
+                                 "evidence": "From the posting", "key": "Apply", "link_status": "Link status",
+                                 "legit": "Legit check", "posted": "Posted", "first_seen": "First seen",
+                                 "parks": "Tech park", "source": "Source", "location": "Location"})
+    cols = ["Applied", "Company", "Role", "City", "Can you apply?", "Why", "Experience asked", "Degree asked", "Apply",
+            "Link status", "From the posting", "Batch", "Legit check", "Posted", "First seen", "Tech park", "Location",
+            "Source", "Notes"]
+    hidden = int((jobs["link_status"].isin(f_status or ALL_STATES) & ~jobs["fit"].isin(f_fit or jf.VERDICTS)).sum())
+    st.caption(f"{len(table)} openings shown" + (f" ({hidden} hidden by 'Can you apply?')" if hidden else "")
+               + ". Tick **Applied** and add notes to track your applications; they're saved automatically.")
+    edited = st.data_editor(
+        table[cols], hide_index=True, width="stretch", height=560,
+        disabled=[c for c in cols if c not in ("Applied", "Notes")],
+        column_config={
+            "Applied": st.column_config.CheckboxColumn("Applied", width="small"),
+            "Apply": st.column_config.LinkColumn("Apply", display_text="Apply ↗", width="small"),
+            "Role": st.column_config.TextColumn("Role", width="large"),
+            "Why": st.column_config.TextColumn("Why", width="medium"),
+            "From the posting": st.column_config.TextColumn("From the posting", width="large"),
+            "Notes": st.column_config.TextColumn("Notes", width="medium"),
+        },
+        # a new key whenever the rows or saved values change, so an edit can never land on a different job after filtering
+        key="ed_" + hashlib.md5("|".join(f"{k}:{a}:{n}" for k, a, n in zip(table["Apply"], table["Applied"], table["Notes"])).encode()).hexdigest())
+    changed = False
+    for _, row in edited.iterrows():
+        k = row["Apply"]
+        cur = applied.get(k, {})
+        new = {"applied": bool(row["Applied"]), "notes": row["Notes"] or ""}
+        if bool(cur.get("applied")) != new["applied"] or (cur.get("notes") or "") != new["notes"]:
+            new["updated"] = today
+            applied[k] = new
+            changed = True
+    if changed:
+        jf.save_applied(applied)
+        st.toast("Saved")
+
+    buf = io.BytesIO()
+    jf.write_xlsx(buf, result, applied)
+    st.download_button("⬇️ Download Excel", buf.getvalue(), file_name=f"Job_Openings_{result['date']}.xlsx",
+                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    with st.expander("What the columns mean"):
+        st.markdown(
+            "- **Link status**: LIVE = the apply page (or the company's Workday job API) confirms it's open. "
+            "LIVE (in feed) = the site blocked the check, but the job is in the company's live feed right now. "
+            "LIKELY LIVE = found on a run in the last 7 days; today's re-check was blocked. CLOSED / BROKEN = skip.\n"
+            "- **Legit check**: Verified = official company job system, recent posting, no scam phrases "
+            "(fees, deposits, WhatsApp-only, personal emails).\n"
+            "- **Can you apply?** Apply = fresher / intern / 0 yrs asked / open to your batch. Stretch = slightly above you "
+            "(about 1 yr asked, level II, or Master's/PhD / published research preferred). Maybe = no years or degree stated: read it. "
+            "Not eligible = senior title, 2+ yrs asked, Master's or PhD required, or only for other batches. "
+            "**From the posting** quotes the line that decided it; 'preferred' and 'nice to have' lines are ignored.\n"
+            "- **Source** ending in *(earlier run)*: found on a previous run and re-checked on this one.")
+
+# ----------------------------------------------------------------- tech parks
+with tab_parks:
+    parks = pd.DataFrame(result["parks"])
+    if parks.empty:
+        st.info("No tech parks for these cities in config.json.")
+    else:
+        pc = st.selectbox("City", result["cities"], key="park_city")
+        p = parks[parks["city"] == pc]
+        summary = (p.groupby(["park", "area"], sort=False)
+                     .agg(Companies=("company", lambda s: ", ".join(x for x in s if not x.startswith("("))),
+                          Openings=("openings", "sum")).reset_index())
+        st.caption(f"{len(summary)} IT parks in {pc}. Openings = live matching openings found at companies in that park.")
+        st.dataframe(summary.rename(columns={"park": "Tech park", "area": "Area"})[["Tech park", "Area", "Openings", "Companies"]],
+                     hide_index=True, width="stretch",
+                     column_config={"Companies": st.column_config.TextColumn("Companies", width="large")})
+        st.subheader("Companies in each park")
+        st.dataframe(
+            p[["park", "company", "how", "openings", "careers"]].rename(columns={
+                "park": "Tech park", "company": "Company", "how": "How it's checked", "openings": "Live openings",
+                "careers": "Careers page"}),
+            hide_index=True, width="stretch",
+            column_config={"Careers page": st.column_config.LinkColumn("Careers page", display_text="Open ↗")})
+
+# ----------------------------------------------------------------- careers pages
+with tab_careers:
+    car = pd.DataFrame(result["careers"])
+    st.caption("Big employers that don't publish a public job feed. Each link opens their careers search, filtered to the city where the site allows it.")
+    if not car.empty:
+        cc = st.multiselect("City", result["cities"], placeholder="All cities", key="car_city")
+        if cc:
+            car = car[car["city"].map(lambda v: any(c in v for c in cc))]
+        st.dataframe(car[["company", "city", "parks", "url", "status", "note"]].rename(columns={
+            "company": "Company", "city": "City", "parks": "Tech park(s)", "url": "Careers page", "status": "Page status", "note": "Note"}),
+            hide_index=True, width="stretch",
+            column_config={"Careers page": st.column_config.LinkColumn("Careers page", display_text="Open ↗")})
+
+# ----------------------------------------------------------------- job boards
+with tab_boards:
+    st.caption("Ready-made searches on job boards. These open in your browser; the app doesn't scrape them because their terms forbid bots.")
+    fb = pd.DataFrame(result.get("fresher_boards") or [])
+    if not fb.empty:
+        st.subheader(f"For {dict(jf.DEFAULT_PROFILE, **(result.get('profile') or cfg.get('profile') or {}))['graduation_year']} graduates and freshers")
+        fc = st.selectbox("City", result["cities"], key="fresh_city")
+        st.dataframe(fb[fb["city"] == fc][["what", "site", "url"]].rename(columns={"what": "What", "site": "Site", "url": "Link"}),
+                     hide_index=True, width="stretch",
+                     column_config={"Link": st.column_config.LinkColumn("Link", display_text="Open ↗")})
+        st.subheader("Role searches (last 7 days, entry level where the site supports it)")
+    b = pd.DataFrame(result["boards"])
+    if not b.empty:
+        bc = st.selectbox("City", result["cities"], key="board_city")
+        grid = b[b["city"] == bc].pivot_table(index="search", columns="board", values="url", aggfunc="first").reset_index()
+        st.dataframe(grid.rename(columns={"search": "Search"}), hide_index=True, width="stretch",
+                     column_config={c: st.column_config.LinkColumn(c, display_text="Open ↗")
+                                    for c in grid.columns if c != "search"})
+
+# ----------------------------------------------------------------- run log
+with tab_log:
+    log = pd.DataFrame(result["runlog"])
+    if not log.empty:
+        ok = log[log["status"] == "ok"]
+        st.caption(f"{len(ok)} company job feeds read, {int(ok['jobs_total'].sum())} jobs scanned, "
+                   f"{len(log) - len(ok)} feeds failed. Run took {result['seconds'] // 60} min {result['seconds'] % 60} s.")
+        if result.get("timings"):
+            st.caption("Time per stage: " + " · ".join(f"{k} {v // 60} min {v % 60} s" if v >= 60 else f"{k} {v} s"
+                                                       for k, v in result["timings"].items())
+                       + (f" · {result['probes_skipped']} auto-detect names skipped (no job board found in the last "
+                          f"{jf.PROBE_RECHECK_DAYS} days)" if result.get("probes_skipped") else ""))
+        st.dataframe(log.sort_values(["status", "matched"], ascending=[True, False]), hide_index=True, width="stretch")

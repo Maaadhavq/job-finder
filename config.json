@@ -1,0 +1,1912 @@
+{
+ "_help": "Edit to change cities, roles, tech parks or companies. 'ats' entries: greenhouse:<slug>, lever:<slug>, ashby:<slug>, smartrecruiters:<slug>, workable:<slug>, workday:<host>|<tenant>|<site>, amazon. 'careers' may contain {city}. 'probe' slugs are auto-detected on every supported job system.",
+ "profile": {
+  "_help": "Example profile. Set your own in the app's sidebar (Your profile → Save profile); it is saved to profile.json, which overrides this and is not committed.",
+  "degree": "B.Tech / B.E.",
+  "degree_level": "bachelor",
+  "graduation_year": 2026,
+  "graduation_month": 6,
+  "experience_years": 0
+ },
+ "cities": {
+  "Bengaluru": [
+   "bengaluru",
+   "bangalore",
+   "whitefield",
+   "electronic city",
+   "marathahalli",
+   "koramangala",
+   "bellandur",
+   "hebbal",
+   "manyata",
+   "sarjapur",
+   "yelahanka",
+   "outer ring road"
+  ],
+  "Hyderabad": [
+   "hyderabad",
+   "secunderabad",
+   "hitec city",
+   "hitech city",
+   "gachibowli",
+   "madhapur",
+   "kondapur",
+   "nanakramguda",
+   "financial district",
+   "kokapet",
+   "raidurg",
+   "cyberabad"
+  ],
+  "Chennai": [
+   "chennai",
+   "madras",
+   "siruseri",
+   "guindy",
+   "taramani",
+   "perungudi",
+   "sholinganallur",
+   "porur",
+   "ambattur",
+   "navalur",
+   "thoraipakkam",
+   "manapakkam"
+  ],
+  "Mumbai": [
+   "mumbai",
+   "bombay",
+   "navi mumbai",
+   "thane",
+   "powai",
+   "andheri",
+   "goregaon",
+   "malad",
+   "airoli",
+   "vikhroli",
+   "bandra",
+   "lower parel",
+   "vashi",
+   "mahape",
+   "belapur"
+  ],
+  "Pune": [
+   "pune",
+   "poona",
+   "hinjewadi",
+   "hinjawadi",
+   "kharadi",
+   "magarpatta",
+   "hadapsar",
+   "baner",
+   "viman nagar",
+   "yerwada",
+   "pimpri",
+   "chinchwad",
+   "talawade",
+   "balewadi"
+  ]
+ },
+ "accept_remote_india": true,
+ "accept_india_unspecified": true,
+ "max_posting_age_days": 120,
+ "roles": {
+  "AI Engineer": [
+   "ai engineer",
+   "ai/ml",
+   "ml engineer",
+   "machine learning",
+   "genai",
+   "gen ai",
+   "generative ai",
+   "llm",
+   "nlp",
+   "deep learning",
+   "computer vision",
+   "applied scientist",
+   "ai developer",
+   "ai specialist",
+   "mlops",
+   "applied ai",
+   "forward deployed ai",
+   "ai solutions",
+   "ai research"
+  ],
+  "Data Scientist": [
+   "data scientist",
+   "data science",
+   "research scientist",
+   "decision scientist",
+   "statistician",
+   "quantitative analyst",
+   "quantitative researcher"
+  ],
+  "Data / Product Analyst": [
+   "data analyst",
+   "product analyst",
+   "business analyst",
+   "analytics analyst",
+   "analytics specialist",
+   "analytics associate",
+   "analytics consultant",
+   "analytics lead",
+   "analytics manager",
+   "analytics engineer",
+   "business intelligence",
+   "bi analyst",
+   "bi developer",
+   "insights analyst",
+   "reporting analyst",
+   "power bi",
+   "tableau",
+   "data analytics",
+   "decision analyst",
+   "marketing analyst",
+   "growth analyst"
+  ]
+ },
+ "exclude_title_words": [
+  "sales",
+  "account executive",
+  "recruiter",
+  "talent acquisition",
+  "hr ",
+  "payroll",
+  "legal",
+  "counsel",
+  "nurse",
+  "driver",
+  "warehouse",
+  "customer service",
+  "collections",
+  "accounts payable",
+  "tax ",
+  "audit",
+  "marketing manager",
+  "security guard"
+ ],
+ "tech_parks": {
+  "Chennai": [
+   {
+    "park": "TIDEL Park",
+    "area": "Taramani",
+    "companies": [
+     "Cisco",
+     "Sify",
+     "Tenneco",
+     "Trimble",
+     "TCS",
+     "Wipro"
+    ]
+   },
+   {
+    "park": "International Tech Park Chennai (CapitaLand ITPC)",
+    "area": "Taramani",
+    "companies": [
+     "Amazon",
+     "Siemens",
+     "Caterpillar",
+     "Cognizant",
+     "HCLTech",
+     "Broadridge"
+    ]
+   },
+   {
+    "park": "Ramanujan IT City",
+    "area": "Taramani",
+    "companies": [
+     "Accenture",
+     "Amazon",
+     "Comcast",
+     "Mr. Cooper"
+    ]
+   },
+   {
+    "park": "RMZ Millenia Business Park",
+    "area": "Perungudi / MGR Salai",
+    "companies": [
+     "Walmart Global Tech",
+     "Ford",
+     "Shell",
+     "Flex",
+     "AstraZeneca"
+    ]
+   },
+   {
+    "park": "Olympia Tech Park",
+    "area": "Guindy",
+    "companies": [
+     "HP",
+     "Verizon",
+     "DXC Technology",
+     "Visteon",
+     "Infosys",
+     "Dell"
+    ]
+   },
+   {
+    "park": "DLF Cybercity Chennai",
+    "area": "Manapakkam / Porur",
+    "companies": [
+     "Cognizant",
+     "Barclays",
+     "Citi",
+     "Boeing",
+     "L&T Technology Services",
+     "LTIMindtree",
+     "IBM",
+     "NTT Data",
+     "Virtusa",
+     "Mphasis",
+     "Zifo"
+    ]
+   },
+   {
+    "park": "SIPCOT IT Park",
+    "area": "Siruseri (OMR)",
+    "companies": [
+     "TCS",
+     "Cognizant",
+     "Hexaware",
+     "Aspire Systems",
+     "Financial Software & Systems",
+     "Sensiple",
+     "Changepond"
+    ]
+   },
+   {
+    "park": "Mahindra World City",
+    "area": "Chengalpattu (GST Road)",
+    "companies": [
+     "Infosys",
+     "Capgemini",
+     "Tech Mahindra",
+     "BMW",
+     "Renault-Nissan",
+     "TVS Group"
+    ]
+   },
+   {
+    "park": "Global Infocity Park",
+    "area": "Perungudi",
+    "companies": [
+     "Amazon",
+     "athenahealth",
+     "SolarWinds",
+     "Chargebee",
+     "Chronus",
+     "Lister Technologies"
+    ]
+   },
+   {
+    "park": "World Trade Center Chennai (Brigade)",
+    "area": "Perungudi",
+    "companies": [
+     "Amazon",
+     "Kissflow",
+     "Ericsson",
+     "HSBC",
+     "Saksoft",
+     "QBurst",
+     "Hapag-Lloyd"
+    ]
+   },
+   {
+    "park": "Chennai One SEZ",
+    "area": "Thoraipakkam",
+    "companies": [
+     "Comcast",
+     "TCS",
+     "Atos",
+     "Sutherland",
+     "HCLTech",
+     "Ford",
+     "Prodapt",
+     "Wells Fargo",
+     "Vembu"
+    ]
+   },
+   {
+    "park": "ASV Suntech Park",
+    "area": "Okkiyam Thoraipakkam",
+    "companies": [
+     "Cognizant",
+     "Capgemini",
+     "UST",
+     "Cisco"
+    ]
+   },
+   {
+    "park": "Bahwan CyberTek IT Park",
+    "area": "Thoraipakkam",
+    "companies": [
+     "Zafin",
+     "Beroe",
+     "Identiv"
+    ]
+   },
+   {
+    "park": "IITM Research Park",
+    "area": "Taramani",
+    "companies": [
+     "TCS",
+     "Cognizant",
+     "Saint-Gobain",
+     "Tata Elxsi",
+     "Maveric Systems",
+     "Ather Energy"
+    ]
+   },
+   {
+    "park": "The Futura Tech Park",
+    "area": "Sholinganallur",
+    "companies": [
+     "PayPal",
+     "Verizon",
+     "Mphasis"
+    ]
+   },
+   {
+    "park": "SP Infocity",
+    "area": "Perungudi",
+    "companies": [
+     "Hexaware",
+     "Verizon",
+     "Hitachi"
+    ]
+   },
+   {
+    "park": "KG 360 Degrees IT Park",
+    "area": "Perungudi",
+    "companies": [
+     "Temenos",
+     "Aspire Systems",
+     "LTIMindtree"
+    ]
+   },
+   {
+    "park": "Prince Infocity",
+    "area": "Kandanchavadi",
+    "companies": [
+     "KLA",
+     "Maersk",
+     "Prodapt",
+     "Birlasoft",
+     "Episource"
+    ]
+   },
+   {
+    "park": "Tamarai Tech Park",
+    "area": "Guindy",
+    "companies": [
+     "Ericsson",
+     "Virtusa",
+     "HCLTech",
+     "Softura"
+    ]
+   },
+   {
+    "park": "Embassy Splendid TechZone",
+    "area": "Pallavaram",
+    "companies": [
+     "BNY",
+     "Freshworks"
+    ]
+   },
+   {
+    "park": "Shriram The Gateway SEZ",
+    "area": "Perungalathur (GST Road)",
+    "companies": [
+     "Accenture",
+     "Redington",
+     "Sutherland",
+     "Trianz",
+     "Tech Mahindra"
+    ]
+   },
+   {
+    "park": "Ambit IT Park",
+    "area": "Ambattur",
+    "companies": [
+     "HCLTech",
+     "Renault-Nissan",
+     "iOpex"
+    ]
+   },
+   {
+    "park": "One Indiabulls Park",
+    "area": "Ambattur",
+    "companies": [
+     "Dell",
+     "HCLTech",
+     "TCS",
+     "ICICI Bank",
+     "KONE"
+    ]
+   },
+   {
+    "park": "Commerzone Porur",
+    "area": "Porur",
+    "companies": [
+     "Hitachi",
+     "R1 RCM"
+    ]
+   },
+   {
+    "park": "TECCI Park",
+    "area": "OMR, Karapakkam",
+    "companies": [
+     "Vestas",
+     "Valeo",
+     "Firstsource"
+    ]
+   },
+   {
+    "park": "Zoho Estancia / L&T Estancia",
+    "area": "Potheri / Guduvanchery",
+    "companies": [
+     "Zoho"
+    ]
+   },
+   {
+    "park": "TIDEL Park Pattabiram",
+    "area": "Pattabiram (Avadi)",
+    "companies": []
+   }
+  ],
+  "Bengaluru": [
+   {
+    "park": "Manyata Embassy Business Park",
+    "area": "Nagavara / Hebbal",
+    "companies": [
+     "IBM",
+     "Cognizant",
+     "Target",
+     "Philips",
+     "Capgemini",
+     "Akamai"
+    ]
+   },
+   {
+    "park": "Embassy TechVillage",
+    "area": "Outer Ring Road (Devarabeesanahalli)",
+    "companies": [
+     "Flipkart",
+     "Cisco",
+     "JPMorgan Chase",
+     "Goldman Sachs",
+     "Microsoft",
+     "Eli Lilly",
+     "CSG"
+    ]
+   },
+   {
+    "park": "Bagmane Tech Park",
+    "area": "CV Raman Nagar",
+    "companies": [
+     "Oracle",
+     "Texas Instruments",
+     "Nike",
+     "Dell",
+     "Accenture",
+     "Cisco",
+     "NetApp"
+    ]
+   },
+   {
+    "park": "International Tech Park Bangalore (ITPB)",
+    "area": "Whitefield",
+    "companies": [
+     "Societe Generale",
+     "General Motors",
+     "Mu Sigma",
+     "Xerox",
+     "IBM",
+     "Oracle",
+     "Dell",
+     "Nokia",
+     "Wipro"
+    ]
+   },
+   {
+    "park": "RMZ Ecospace",
+    "area": "Bellandur (ORR)",
+    "companies": [
+     "Broadcom",
+     "Microland",
+     "Capgemini"
+    ]
+   },
+   {
+    "park": "RMZ Ecoworld",
+    "area": "Bellandur (ORR)",
+    "companies": [
+     "SAP",
+     "Ericsson",
+     "Honeywell",
+     "Juniper Networks"
+    ]
+   },
+   {
+    "park": "Prestige Tech Park",
+    "area": "Kadubeesanahalli (ORR)",
+    "companies": [
+     "Oracle",
+     "NetApp",
+     "SAP",
+     "Honeywell"
+    ]
+   },
+   {
+    "park": "Cessna Business Park",
+    "area": "Kadubeesanahalli (ORR)",
+    "companies": [
+     "Walmart Global Tech",
+     "Target",
+     "LinkedIn"
+    ]
+   },
+   {
+    "park": "Embassy GolfLinks Business Park",
+    "area": "Domlur (IRR)",
+    "companies": [
+     "IBM",
+     "Standard Chartered",
+     "UBS"
+    ]
+   },
+   {
+    "park": "Electronic City (Phase 1 & 2)",
+    "area": "Hosur Road",
+    "companies": [
+     "Infosys",
+     "Wipro",
+     "HCLTech",
+     "Siemens",
+     "Happiest Minds",
+     "Deutsche Bank",
+     "Genpact",
+     "Cyient",
+     "TCS",
+     "Tech Mahindra",
+     "HPE",
+     "Bosch",
+     "GE Aerospace"
+    ]
+   },
+   {
+    "park": "Global Village Tech Park",
+    "area": "Mysore Road",
+    "companies": [
+     "LTIMindtree",
+     "Intuit"
+    ]
+   },
+   {
+    "park": "Divyasree Technopolis",
+    "area": "Yemalur / Marathahalli",
+    "companies": [
+     "HCLTech",
+     "LTIMindtree",
+     "KPMG",
+     "Deloitte"
+    ]
+   },
+   {
+    "park": "Brigade Gateway / WTC Bengaluru",
+    "area": "Rajajinagar",
+    "companies": [
+     "Amazon",
+     "Swiggy",
+     "Target"
+    ]
+   },
+   {
+    "park": "Sattva Global City",
+    "area": "Mysore Road",
+    "companies": []
+   },
+   {
+    "park": "RGA Tech Park",
+    "area": "Sarjapur Road",
+    "companies": []
+   },
+   {
+    "park": "RMZ Infinity",
+    "area": "Old Madras Road",
+    "companies": []
+   },
+   {
+    "park": "Brigade Tech Park",
+    "area": "Whitefield",
+    "companies": []
+   },
+   {
+    "park": "AMR Tech Park",
+    "area": "Hosur Road",
+    "companies": []
+   }
+  ],
+  "Hyderabad": [
+   {
+    "park": "HITEC City",
+    "area": "Madhapur",
+    "companies": [
+     "Microsoft",
+     "Infosys",
+     "Wipro",
+     "Genpact",
+     "Hitachi",
+     "Cognizant",
+     "Deloitte",
+     "Accenture",
+     "Google",
+     "Amazon"
+    ]
+   },
+   {
+    "park": "Mindspace IT Park (Raheja)",
+    "area": "Madhapur",
+    "companies": [
+     "HSBC",
+     "IBM",
+     "Amazon",
+     "Accenture",
+     "Qualcomm",
+     "Bank of America",
+     "Broadcom",
+     "Deloitte",
+     "GE Aerospace",
+     "JPMorgan Chase",
+     "Novartis",
+     "Oracle",
+     "OpenText",
+     "Thomson Reuters",
+     "Verizon",
+     "Wells Fargo",
+     "Tech Mahindra"
+    ]
+   },
+   {
+    "park": "Cyber Towers / Cyber Pearl",
+    "area": "HITEC City",
+    "companies": [
+     "TCS",
+     "Oracle",
+     "Tech Mahindra",
+     "NTT Data",
+     "Salesforce"
+    ]
+   },
+   {
+    "park": "DLF Cyber City Hyderabad",
+    "area": "Gachibowli",
+    "companies": [
+     "Zensar",
+     "DuPont",
+     "NXP"
+    ]
+   },
+   {
+    "park": "RMZ Futura",
+    "area": "HITEC City",
+    "companies": [
+     "CGI",
+     "Deloitte"
+    ]
+   },
+   {
+    "park": "The V IT Park",
+    "area": "Madhapur",
+    "companies": [
+     "Capgemini",
+     "Deloitte"
+    ]
+   },
+   {
+    "park": "L&T Infocity / Cyber Gateway",
+    "area": "HITEC City",
+    "companies": [
+     "Accenture",
+     "Microsoft",
+     "Oracle"
+    ]
+   },
+   {
+    "park": "Kohinoor IT Park",
+    "area": "Kondapur",
+    "companies": [
+     "TCS",
+     "Infosys"
+    ]
+   },
+   {
+    "park": "Avance Business Hub",
+    "area": "Gachibowli",
+    "companies": [
+     "HCLTech",
+     "Capgemini"
+    ]
+   },
+   {
+    "park": "Gachibowli / Financial District campuses",
+    "area": "Gachibowli / Nanakramguda",
+    "companies": [
+     "Microsoft",
+     "Amazon",
+     "Wipro",
+     "Dell",
+     "Franklin Templeton",
+     "HSBC",
+     "Cyient",
+     "Infosys"
+    ]
+   },
+   {
+    "park": "Phoenix Aquila / Phoenix campuses",
+    "area": "Financial District",
+    "companies": [
+     "Micron"
+    ]
+   },
+   {
+    "park": "Deccan Park",
+    "area": "HITEC City",
+    "companies": [
+     "TCS"
+    ]
+   },
+   {
+    "park": "Salarpuria Sattva Knowledge City",
+    "area": "Raidurg",
+    "companies": []
+   },
+   {
+    "park": "RMZ Nexity",
+    "area": "HITEC City",
+    "companies": []
+   },
+   {
+    "park": "GAR Infobahn",
+    "area": "Kokapet",
+    "companies": []
+   }
+  ],
+  "Pune": [
+   {
+    "park": "Rajiv Gandhi Infotech Park, Phase 1",
+    "area": "Hinjewadi",
+    "companies": [
+     "Cognizant",
+     "Persistent Systems",
+     "HCLTech"
+    ]
+   },
+   {
+    "park": "Rajiv Gandhi Infotech Park, Phase 2",
+    "area": "Hinjewadi",
+    "companies": [
+     "Infosys",
+     "Wipro",
+     "LTIMindtree",
+     "IBM"
+    ]
+   },
+   {
+    "park": "Rajiv Gandhi Infotech Park, Phase 3",
+    "area": "Hinjewadi",
+    "companies": [
+     "TCS",
+     "Tech Mahindra",
+     "Capgemini"
+    ]
+   },
+   {
+    "park": "EON Free Zone",
+    "area": "Kharadi",
+    "companies": [
+     "Mphasis",
+     "Cybage",
+     "Cognizant",
+     "Honeywell",
+     "Eaton",
+     "Allianz Technology",
+     "CitiusTech",
+     "UBS",
+     "Citi",
+     "Veritas",
+     "Synechron",
+     "Barclays"
+    ]
+   },
+   {
+    "park": "International Tech Park Pune (ITPP)",
+    "area": "Kharadi",
+    "companies": [
+     "Deloitte",
+     "HPE",
+     "NielsenIQ",
+     "SAP",
+     "ZS Associates",
+     "Whirlpool",
+     "Acuity Knowledge Partners",
+     "Airtel"
+    ]
+   },
+   {
+    "park": "World Trade Center Pune",
+    "area": "Kharadi",
+    "companies": [
+     "HCLTech",
+     "Synechron",
+     "TIAA",
+     "ZS Associates",
+     "Vanderlande",
+     "Avaloq",
+     "InfoCepts"
+    ]
+   },
+   {
+    "park": "Magarpatta Cybercity",
+    "area": "Hadapsar",
+    "companies": [
+     "Amdocs",
+     "Accenture",
+     "Fujitsu",
+     "HCLTech",
+     "Red Hat"
+    ]
+   },
+   {
+    "park": "Cerebrum IT Park",
+    "area": "Kalyani Nagar",
+    "companies": [
+     "HSBC",
+     "Capita",
+     "Tech Mahindra",
+     "Cybage"
+    ]
+   },
+   {
+    "park": "Weikfield IT Citi Info Park",
+    "area": "Viman Nagar",
+    "companies": [
+     "Maersk",
+     "Vodafone",
+     "Mphasis"
+    ]
+   },
+   {
+    "park": "SP Infocity Pune",
+    "area": "Phursungi",
+    "companies": [
+     "IBM",
+     "Capgemini",
+     "Infosys"
+    ]
+   },
+   {
+    "park": "Zensar Park",
+    "area": "Kharadi",
+    "companies": [
+     "Zensar"
+    ]
+   },
+   {
+    "park": "Northern Trust campus",
+    "area": "Kharadi",
+    "companies": [
+     "Northern Trust"
+    ]
+   },
+   {
+    "park": "Commerzone Yerwada",
+    "area": "Yerwada",
+    "companies": []
+   },
+   {
+    "park": "Quadron Business Park",
+    "area": "Hinjewadi",
+    "companies": []
+   },
+   {
+    "park": "Blue Ridge",
+    "area": "Hinjewadi",
+    "companies": []
+   },
+   {
+    "park": "ICC Tech Park",
+    "area": "Senapati Bapat Road",
+    "companies": []
+   },
+   {
+    "park": "Business Bay",
+    "area": "Yerwada",
+    "companies": []
+   }
+  ],
+  "Mumbai": [
+   {
+    "park": "Mindspace Malad",
+    "area": "Malad West",
+    "companies": [
+     "JPMorgan Chase",
+     "Accenture",
+     "Mphasis"
+    ]
+   },
+   {
+    "park": "Nirlon Knowledge Park",
+    "area": "Goregaon East",
+    "companies": [
+     "JPMorgan Chase"
+    ]
+   },
+   {
+    "park": "Gigaplex / Mindspace Airoli West",
+    "area": "Airoli, Navi Mumbai",
+    "companies": [
+     "Accenture",
+     "JPMorgan Chase",
+     "Tech Mahindra",
+     "Cognizant",
+     "Capgemini",
+     "ICICI Bank",
+     "Axis Bank",
+     "HERE Technologies",
+     "Concentrix",
+     "Sutherland",
+     "Airtel"
+    ]
+   },
+   {
+    "park": "Hiranandani Business Park",
+    "area": "Powai",
+    "companies": [
+     "DXC Technology"
+    ]
+   },
+   {
+    "park": "NESCO IT Park",
+    "area": "Goregaon East",
+    "companies": []
+   },
+   {
+    "park": "SEEPZ",
+    "area": "Andheri East",
+    "companies": []
+   },
+   {
+    "park": "Millennium Business Park",
+    "area": "Mahape, Navi Mumbai",
+    "companies": []
+   },
+   {
+    "park": "Mindspace Juinagar",
+    "area": "Juinagar, Navi Mumbai",
+    "companies": []
+   },
+   {
+    "park": "International Infotech Park",
+    "area": "Vashi, Navi Mumbai",
+    "companies": []
+   },
+   {
+    "park": "Quantum Tower",
+    "area": "Malad",
+    "companies": []
+   },
+   {
+    "park": "R-Tech Park",
+    "area": "Navi Mumbai",
+    "companies": []
+   }
+  ]
+ },
+ "other_offices": {
+  "Chennai": [
+   "DevRev",
+   "FourKites",
+   "Uniphore",
+   "Facilio",
+   "Tiger Analytics",
+   "LatentView",
+   "Rocketlane",
+   "SuperOps",
+   "Ideas2IT",
+   "M2P Fintech",
+   "Toast",
+   "Zuora",
+   "Workato",
+   "ValGenesis",
+   "PDI Technologies",
+   "Project44",
+   "Striim",
+   "NCR Voyix",
+   "Qualcomm",
+   "Guidehouse",
+   "Poshmark",
+   "Fractal",
+   "Synechron"
+  ],
+  "Bengaluru": [
+   "Google",
+   "Amazon",
+   "Meesho",
+   "CRED",
+   "Zeta",
+   "Fam",
+   "Brillio",
+   "Neuron7",
+   "CommerceIQ",
+   "Cloudflare",
+   "Sigmoid",
+   "Prodigal",
+   "EarnIn",
+   "AiPrise",
+   "Bolna",
+   "Wisdom AI",
+   "Conde Nast",
+   "GE Vernova",
+   "Quantiphi",
+   "LSEG",
+   "Synechron",
+   "Shell",
+   "Intel",
+   "NVIDIA",
+   "Adobe",
+   "Salesforce",
+   "PayPal",
+   "AstraZeneca",
+   "Rolls-Royce",
+   "Fractal",
+   "Thomson Reuters",
+   "LexisNexis",
+   "Definitive Healthcare",
+   "Walmart Global Tech",
+   "Mastercard",
+   "Databricks",
+   "Stripe",
+   "Rubrik",
+   "InMobi",
+   "Glance",
+   "Paytm",
+   "OpenAI",
+   "Visa"
+  ],
+  "Hyderabad": [
+   "Amgen",
+   "Zelis",
+   "Bristol Myers Squibb",
+   "Thomson Reuters",
+   "LSEG",
+   "Zenoti",
+   "Cohere Health",
+   "Guidepoint",
+   "Redwood Software",
+   "Salesforce",
+   "Qualcomm",
+   "NVIDIA",
+   "PayPal",
+   "Wells Fargo",
+   "Synechron",
+   "Workday"
+  ],
+  "Pune": [
+   "Mastercard",
+   "Rockwell Automation",
+   "Zebra Technologies",
+   "Michelin",
+   "AllianceBernstein",
+   "Rolls-Royce",
+   "Barclays",
+   "Synechron",
+   "Workday",
+   "NVIDIA",
+   "Fractal",
+   "Druva",
+   "PubMatic",
+   "Icertis",
+   "Mindtickle"
+  ],
+  "Mumbai": [
+   "Morningstar",
+   "Mondelez",
+   "Quantiphi",
+   "Fractal",
+   "Oracle",
+   "Adyen",
+   "Datadog",
+   "Morgan Stanley",
+   "Deutsche Bank",
+   "Barclays",
+   "Synechron",
+   "LTIMindtree",
+   "TCS",
+   "OpenAI"
+  ]
+ },
+ "companies": {
+  "Amazon": {
+   "ats": [
+    "amazon"
+   ],
+   "careers": "https://www.amazon.jobs/en/search?base_query=&loc_query={city}"
+  },
+  "Comcast": {
+   "ats": [
+    "workday:comcast.wd5.myworkdayjobs.com|comcast|Comcast_Careers"
+   ],
+   "careers": "https://jobs.comcast.com"
+  },
+  "Walmart Global Tech": {
+   "ats": [
+    "workday:walmart.wd5.myworkdayjobs.com|walmart|WalmartExternal"
+   ],
+   "careers": "https://careers.walmart.com"
+  },
+  "PayPal": {
+   "ats": [
+    "workday:paypal.wd1.myworkdayjobs.com|paypal|jobs"
+   ],
+   "careers": "https://careers.pypl.com"
+  },
+  "Hitachi": {
+   "ats": [
+    "workday:hitachi.wd1.myworkdayjobs.com|hitachi|hitachi"
+   ],
+   "careers": "https://www.hitachi.com/careers"
+  },
+  "KLA": {
+   "ats": [
+    "workday:kla.wd1.myworkdayjobs.com|kla|Search"
+   ],
+   "careers": "https://www.kla.com/careers"
+  },
+  "athenahealth": {
+   "ats": [
+    "workday:athenahealth.wd1.myworkdayjobs.com|athenahealth|External"
+   ],
+   "careers": "https://www.athenahealth.com/careers"
+  },
+  "AstraZeneca": {
+   "ats": [
+    "workday:astrazeneca.wd3.myworkdayjobs.com|astrazeneca|careers"
+   ],
+   "careers": "https://careers.astrazeneca.com"
+  },
+  "NCR Voyix": {
+   "ats": [
+    "workday:ncr.wd1.myworkdayjobs.com|ncr|ext_apac"
+   ],
+   "careers": "https://careers.ncrvoyix.com"
+  },
+  "Guidehouse": {
+   "ats": [
+    "workday:guidehouse.wd1.myworkdayjobs.com|guidehouse|External"
+   ],
+   "careers": "https://guidehouse.com/careers"
+  },
+  "Qualcomm": {
+   "ats": [
+    "workday:qualcomm.wd5.myworkdayjobs.com|qualcomm|External"
+   ],
+   "careers": "https://careers.qualcomm.com"
+  },
+  "Poshmark": {
+   "ats": [
+    "workday:poshmark.wd5.myworkdayjobs.com|poshmark|Poshmark_Careers"
+   ],
+   "careers": "https://poshmark.com/careers"
+  },
+  "Trimble": {
+   "ats": [
+    "workday:trimble.wd1.myworkdayjobs.com|trimble|TrimbleCareers"
+   ],
+   "careers": "https://www.trimble.com/en/careers"
+  },
+  "Caterpillar": {
+   "ats": [
+    "workday:cat.wd5.myworkdayjobs.com|cat|CaterpillarCareers"
+   ],
+   "careers": "https://careers.caterpillar.com"
+  },
+  "Shell": {
+   "ats": [
+    "workday:shell.wd3.myworkdayjobs.com|shell|ShellCareers"
+   ],
+   "careers": "https://www.shell.com/careers.html"
+  },
+  "Wells Fargo": {
+   "ats": [
+    "workday:wf.wd1.myworkdayjobs.com|wf|WellsFargoJobs"
+   ],
+   "careers": "https://www.wellsfargojobs.com"
+  },
+  "HPE": {
+   "ats": [
+    "workday:hpe.wd5.myworkdayjobs.com|hpe|WFMathpe"
+   ],
+   "careers": "https://careers.hpe.com"
+  },
+  "Conde Nast": {
+   "ats": [
+    "workday:condenast.wd5.myworkdayjobs.com|condenast|CondeCareers"
+   ],
+   "careers": "https://www.condenast.com/careers"
+  },
+  "GE Vernova": {
+   "ats": [
+    "workday:gevernova.wd5.myworkdayjobs.com|gevernova|vernova_externalsite"
+   ],
+   "careers": "https://www.gevernova.com/careers"
+  },
+  "GE Aerospace": {
+   "ats": [
+    "workday:ge.wd5.myworkdayjobs.com|ge|GE_ExternalSite"
+   ],
+   "careers": "https://careers.geaerospace.com"
+  },
+  "Quantiphi": {
+   "ats": [
+    "workday:quantiphi.wd1.myworkdayjobs.com|quantiphi|Careers_at_Quantiphi"
+   ],
+   "careers": "https://quantiphi.com/careers/"
+  },
+  "LSEG": {
+   "ats": [
+    "workday:lseg.wd3.myworkdayjobs.com|lseg|Careers"
+   ],
+   "careers": "https://www.lseg.com/en/careers"
+  },
+  "Synechron": {
+   "ats": [
+    "workday:synechron.wd1.myworkdayjobs.com|synechron|synechroncareers"
+   ],
+   "careers": "https://www.synechron.com/careers"
+  },
+  "LexisNexis": {
+   "ats": [
+    "workday:relx.wd3.myworkdayjobs.com|relx|LexisNexisLegal"
+   ],
+   "careers": "https://www.relx.com/careers"
+  },
+  "Amgen": {
+   "ats": [
+    "workday:amgen.wd1.myworkdayjobs.com|amgen|Careers"
+   ],
+   "careers": "https://careers.amgen.com"
+  },
+  "Zelis": {
+   "ats": [
+    "workday:zelis.wd1.myworkdayjobs.com|zelis|zeliscareers"
+   ],
+   "careers": "https://www.zelis.com/careers/"
+  },
+  "Thomson Reuters": {
+   "ats": [
+    "workday:thomsonreuters.wd5.myworkdayjobs.com|thomsonreuters|External_Career_Site"
+   ],
+   "careers": "https://careers.thomsonreuters.com"
+  },
+  "Bristol Myers Squibb": {
+   "ats": [
+    "workday:bristolmyerssquibb.wd5.myworkdayjobs.com|bristolmyerssquibb|BMS"
+   ],
+   "careers": "https://careers.bms.com"
+  },
+  "Micron": {
+   "ats": [
+    "workday:micron.wd1.myworkdayjobs.com|micron|External"
+   ],
+   "careers": "https://careers.micron.com"
+  },
+  "Rolls-Royce": {
+   "ats": [
+    "workday:rollsroyce.wd3.myworkdayjobs.com|rollsroyce|professional",
+    "workday:rollsroyce.wd3.myworkdayjobs.com|rollsroyce|Intern_Graduate"
+   ],
+   "careers": "https://careers.rolls-royce.com"
+  },
+  "Fractal": {
+   "ats": [
+    "workday:fractal.wd1.myworkdayjobs.com|fractal|Careers"
+   ],
+   "careers": "https://fractal.ai/careers/"
+  },
+  "Rockwell Automation": {
+   "ats": [
+    "workday:rockwellautomation.wd1.myworkdayjobs.com|rockwellautomation|External_Rockwell_Automation"
+   ],
+   "careers": "https://www.rockwellautomation.com/en-us/company/careers.html"
+  },
+  "Zebra Technologies": {
+   "ats": [
+    "workday:zebra.wd501.myworkdayjobs.com|zebra|Zebra_careers"
+   ],
+   "careers": "https://www.zebra.com/us/en/about-zebra/careers.html"
+  },
+  "Barclays": {
+   "ats": [
+    "workday:barclays.wd3.myworkdayjobs.com|barclays|External_Career_Site_Barclays"
+   ],
+   "careers": "https://search.jobs.barclays/search-jobs/{city}"
+  },
+  "Michelin": {
+   "ats": [
+    "workday:michelinhr.wd3.myworkdayjobs.com|michelinhr|Michelin"
+   ],
+   "careers": "https://recrutement.michelin.fr/en"
+  },
+  "AllianceBernstein": {
+   "ats": [
+    "workday:abglobal.wd1.myworkdayjobs.com|abglobal|alliancebernsteincareers"
+   ],
+   "careers": "https://careers.alliancebernstein.com"
+  },
+  "Morningstar": {
+   "ats": [
+    "workday:morningstar.wd5.myworkdayjobs.com|morningstar|morningstar"
+   ],
+   "careers": "https://careers.morningstar.com"
+  },
+  "Mondelez": {
+   "ats": [
+    "workday:mdlz.wd3.myworkdayjobs.com|mdlz|External"
+   ],
+   "careers": "https://www.mondelezinternational.com/careers"
+  },
+  "NVIDIA": {
+   "ats": [
+    "workday:nvidia.wd5.myworkdayjobs.com|nvidia|NVIDIAExternalCareerSite"
+   ],
+   "careers": "https://www.nvidia.com/en-us/about-nvidia/careers/"
+  },
+  "Salesforce": {
+   "ats": [
+    "workday:salesforce.wd12.myworkdayjobs.com|salesforce|External_Career_Site"
+   ],
+   "careers": "https://careers.salesforce.com"
+  },
+  "Intel": {
+   "ats": [
+    "workday:intel.wd1.myworkdayjobs.com|intel|External"
+   ],
+   "careers": "https://jobs.intel.com"
+  },
+  "Mastercard": {
+   "ats": [
+    "workday:mastercard.wd1.myworkdayjobs.com|mastercard|CorporateCareers"
+   ],
+   "careers": "https://careers.mastercard.com"
+  },
+  "Target": {
+   "ats": [
+    "workday:target.wd5.myworkdayjobs.com|target|targetcareers"
+   ],
+   "careers": "https://india.target.com/careers"
+  },
+  "Adobe": {
+   "ats": [
+    "workday:adobe.wd5.myworkdayjobs.com|adobe|external_experienced"
+   ],
+   "careers": "https://careers.adobe.com"
+  },
+  "Dell": {
+   "ats": [
+    "workday:dell.wd1.myworkdayjobs.com|dell|External"
+   ],
+   "careers": "https://jobs.dell.com"
+  },
+  "Workday": {
+   "ats": [
+    "workday:workday.wd5.myworkdayjobs.com|workday|Workday"
+   ],
+   "careers": "https://www.workday.com/en-us/company/careers/overview.html"
+  },
+  "DevRev": {
+   "ats": [
+    "greenhouse:devrev"
+   ],
+   "careers": "https://devrev.ai/careers"
+  },
+  "FourKites": {
+   "ats": [
+    "greenhouse:fourkites"
+   ],
+   "careers": "https://www.fourkites.com/careers"
+  },
+  "Workato": {
+   "ats": [
+    "greenhouse:workato"
+   ],
+   "careers": "https://www.workato.com/careers"
+  },
+  "Project44": {
+   "ats": [
+    "greenhouse:project44"
+   ],
+   "careers": "https://www.project44.com/careers"
+  },
+  "Striim": {
+   "ats": [
+    "greenhouse:striiminc"
+   ],
+   "careers": "https://www.striim.com/careers"
+  },
+  "Toast": {
+   "ats": [
+    "greenhouse:toast"
+   ],
+   "careers": "https://careers.toasttab.com"
+  },
+  "Zuora": {
+   "ats": [
+    "greenhouse:zuora"
+   ],
+   "careers": "https://www.zuora.com/careers/"
+  },
+  "CommerceIQ": {
+   "ats": [
+    "greenhouse:commerceiq"
+   ],
+   "careers": "https://www.commerceiq.ai/careers"
+  },
+  "Cloudflare": {
+   "ats": [
+    "greenhouse:cloudflare"
+   ],
+   "careers": "https://www.cloudflare.com/careers/"
+  },
+  "Sigmoid": {
+   "ats": [
+    "greenhouse:sigmoid"
+   ],
+   "careers": "https://www.sigmoid.com/careers/"
+  },
+  "Definitive Healthcare": {
+   "ats": [
+    "greenhouse:definitivehcindia"
+   ],
+   "careers": "https://www.definitivehc.com/careers"
+  },
+  "Prodigal": {
+   "ats": [
+    "greenhouse:prodigal"
+   ],
+   "careers": "https://www.prodigaltech.com/careers"
+  },
+  "EarnIn": {
+   "ats": [
+    "greenhouse:earnin"
+   ],
+   "careers": "https://www.earnin.com/careers"
+  },
+  "Guidepoint": {
+   "ats": [
+    "greenhouse:guidepoint"
+   ],
+   "careers": "https://www.guidepoint.com/careers/"
+  },
+  "Cohere Health": {
+   "ats": [
+    "greenhouse:coherehealth"
+   ],
+   "careers": "https://coherehealth.com/careers/"
+  },
+  "Zenoti": {
+   "ats": [
+    "greenhouse:zenoti"
+   ],
+   "careers": "https://www.zenoti.com/careers"
+  },
+  "Redwood Software": {
+   "ats": [
+    "greenhouse:redwoodsoftware"
+   ],
+   "careers": "https://www.redwood.com/careers/"
+  },
+  "SolarWinds": {
+   "ats": [
+    "greenhouse:solarwinds"
+   ],
+   "careers": "https://www.solarwinds.com/company/careers"
+  },
+  "ValGenesis": {
+   "ats": [
+    "lever:valgenesis"
+   ],
+   "careers": "https://www.valgenesis.com/careers"
+  },
+  "PDI Technologies": {
+   "ats": [
+    "lever:pditechnologies"
+   ],
+   "careers": "https://pditechnologies.com/careers"
+  },
+  "Meesho": {
+   "ats": [
+    "lever:meesho"
+   ],
+   "careers": "https://www.meesho.io/jobs"
+  },
+  "CRED": {
+   "ats": [
+    "lever:cred"
+   ],
+   "careers": "https://careers.cred.club"
+  },
+  "Zeta": {
+   "ats": [
+    "lever:zeta"
+   ],
+   "careers": "https://www.zeta.tech/in/careers/"
+  },
+  "Fam": {
+   "ats": [
+    "lever:fampay"
+   ],
+   "careers": "https://famapp.in/careers"
+  },
+  "Brillio": {
+   "ats": [
+    "lever:brillio-2"
+   ],
+   "careers": "https://www.brillio.com/careers/"
+  },
+  "Neuron7": {
+   "ats": [
+    "lever:neuron7"
+   ],
+   "careers": "https://www.neuron7.ai/careers"
+  },
+  "Outreach": {
+   "ats": [
+    "lever:outreach"
+   ],
+   "careers": "https://www.outreach.io/company/careers"
+  },
+  "AiPrise": {
+   "ats": [
+    "ashby:aiprise"
+   ],
+   "careers": "https://www.aiprise.com/careers"
+  },
+  "Bolna": {
+   "ats": [
+    "ashby:bolna"
+   ],
+   "careers": "https://www.bolna.ai"
+  },
+  "Wisdom AI": {
+   "ats": [
+    "ashby:wisdom-ai"
+   ],
+   "careers": "https://www.wisdom.ai"
+  },
+  "Freshworks": {
+   "ats": [
+    "smartrecruiters:Freshworks"
+   ],
+   "careers": "https://careers.smartrecruiters.com/Freshworks?location={city}"
+  },
+  "Visa": {
+   "careers": "https://corporate.visa.com/en/jobs/?cities={city}"
+  },
+  "Bosch": {
+   "ats": [
+    "smartrecruiters:BoschGroup"
+   ],
+   "careers": "https://www.bosch.in/careers/"
+  },
+  "Cognizant": {
+   "careers": "https://careers.cognizant.com/global-en/jobs/?location={city}"
+  },
+  "TCS": {
+   "careers": "https://ibegin.tcs.com/iBegin/jobs/search"
+  },
+  "Infosys": {
+   "careers": "https://career.infosys.com/joblist"
+  },
+  "Wipro": {
+   "careers": "https://careers.wipro.com/careers-home/jobs?location={city}"
+  },
+  "HCLTech": {
+   "careers": "https://careers.hcltech.com/go/{city}/"
+  },
+  "Accenture": {
+   "careers": "https://www.accenture.com/in-en/careers/jobsearch?jk=data&ct={city}"
+  },
+  "Capgemini": {
+   "careers": "https://www.capgemini.com/in-en/careers/join-capgemini/job-search/?country_code=in-en&location={city}"
+  },
+  "Tech Mahindra": {
+   "careers": "https://careers.techmahindra.com/"
+  },
+  "LTIMindtree": {
+   "careers": "https://www.ltimindtree.com/careers/"
+  },
+  "IBM": {
+   "careers": "https://www.ibm.com/careers/search?field_keyword_05[0]=India&q=data%20{city}"
+  },
+  "Deloitte": {
+   "careers": "https://www2.deloitte.com/in/en/careers/students.html"
+  },
+  "Zoho": {
+   "careers": "https://www.zoho.com/careers/"
+  },
+  "Citi": {
+   "careers": "https://jobs.citi.com/search-jobs/{city}"
+  },
+  "JPMorgan Chase": {
+   "careers": "https://careers.jpmorgan.com/in/en/home"
+  },
+  "Goldman Sachs": {
+   "careers": "https://higher.gs.com/results?LOCATION={city}"
+  },
+  "Morgan Stanley": {
+   "careers": "https://www.morganstanley.com/careers/career-opportunities-search?opportunity=sg&location={city}"
+  },
+  "Deutsche Bank": {
+   "careers": "https://careers.db.com/professionals/search-roles/#/professional/results/?searchText=data&location={city}"
+  },
+  "HSBC": {
+   "careers": "https://mycareer.hsbc.com/en_GB/external/SearchJobs/?location={city}"
+  },
+  "Google": {
+   "careers": "https://www.google.com/about/careers/applications/jobs/results/?location={city}%2C%20India"
+  },
+  "Microsoft": {
+   "careers": "https://jobs.careers.microsoft.com/global/en/search?lc={city}%2C%20India"
+  },
+  "Oracle": {
+   "careers": "https://careers.oracle.com/jobs/#en/sites/jobsearch/requisitions?location={city}%2C+India"
+  },
+  "SAP": {
+   "careers": "https://jobs.sap.com/search/?q=&locationsearch={city}"
+  },
+  "Flipkart": {
+   "careers": "https://www.flipkartcareers.com/"
+  },
+  "Swiggy": {
+   "careers": "https://careers.swiggy.com/"
+  },
+  "Ford": {
+   "careers": "https://efds.fa.em5.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/requisitions?location={city}"
+  },
+  "Verizon": {
+   "careers": "https://mycareer.verizon.com/jobs/?location={city}"
+  },
+  "Hexaware": {
+   "careers": "https://jobs.hexaware.com/"
+  },
+  "LatentView": {
+   "careers": "https://www.latentview.com/careers/"
+  },
+  "Tiger Analytics": {
+   "careers": "https://www.tigeranalytics.com/careers/"
+  },
+  "Virtusa": {
+   "careers": "https://www.virtusa.com/careers"
+  },
+  "Mphasis": {
+   "careers": "https://careers.mphasis.com/"
+  },
+  "Persistent Systems": {
+   "careers": "https://careers.persistent.com/"
+  },
+  "Cybage": {
+   "careers": "https://www.cybage.com/careers"
+  },
+  "ZS Associates": {
+   "careers": "https://jobs.zs.com/"
+  },
+  "Amdocs": {
+   "careers": "https://jobs.amdocs.com/"
+  },
+  "Genpact": {
+   "careers": "https://www.genpact.com/careers"
+  },
+  "Ericsson": {
+   "careers": "https://www.ericsson.com/en/careers/job-opportunities"
+  },
+  "BNY": {
+   "careers": "https://www.bny.com/corporate/global/en/careers.html"
+  },
+  "Uniphore": {
+   "careers": "https://www.uniphore.com/careers/"
+  },
+  "Kissflow": {
+   "careers": "https://kissflow.com/careers/"
+  },
+  "Chargebee": {
+   "careers": "https://www.chargebee.com/careers/"
+  },
+  "Ideas2IT": {
+   "careers": "https://www.ideas2it.com/careers"
+  },
+  "Rocketlane": {
+   "careers": "https://www.rocketlane.com/careers"
+  },
+  "SuperOps": {
+   "careers": "https://superops.com/careers"
+  },
+  "Facilio": {
+   "careers": "https://facilio.com/careers/"
+  },
+  "M2P Fintech": {
+   "careers": "https://m2pfintech.com/careers/"
+  },
+  "Databricks": {
+   "ats": [
+    "greenhouse:databricks"
+   ],
+   "careers": "https://www.databricks.com/company/careers"
+  },
+  "Stripe": {
+   "ats": [
+    "greenhouse:stripe"
+   ],
+   "careers": "https://stripe.com/jobs"
+  },
+  "Rubrik": {
+   "ats": [
+    "greenhouse:rubrik"
+   ],
+   "careers": "https://www.rubrik.com/company/careers"
+  },
+  "PubMatic": {
+   "ats": [
+    "greenhouse:pubmatic"
+   ],
+   "careers": "https://pubmatic.com/careers/"
+  },
+  "InMobi": {
+   "ats": [
+    "greenhouse:inmobi"
+   ],
+   "careers": "https://www.inmobi.com/company/careers"
+  },
+  "Glance": {
+   "ats": [
+    "greenhouse:glance"
+   ],
+   "careers": "https://glance.com/careers"
+  },
+  "Turing": {
+   "ats": [
+    "greenhouse:turing"
+   ],
+   "careers": "https://www.turing.com/careers"
+  },
+  "Paytm": {
+   "ats": [
+    "lever:paytm"
+   ],
+   "careers": "https://paytm.com/careers/"
+  },
+  "YipitData": {
+   "ats": [
+    "greenhouse:yipitdata"
+   ],
+   "careers": "https://www.yipitdata.com/careers"
+  },
+  "Onit": {
+   "ats": [
+    "lever:onit"
+   ],
+   "careers": "https://www.onit.com/careers/"
+  },
+  "Level AI": {
+   "ats": [
+    "lever:levelai"
+   ],
+   "careers": "https://thelevel.ai/careers/"
+  },
+  "Orion Innovation": {
+   "ats": [
+    "greenhouse:orioninnovationnaukri"
+   ],
+   "careers": "https://www.orioninc.com/careers/"
+  },
+  "OpenAI": {
+   "ats": [
+    "ashby:openai"
+   ],
+   "careers": "https://openai.com/careers/"
+  }
+ },
+ "probe": [
+  "razorpay",
+  "groww",
+  "phonepe",
+  "swiggy",
+  "zomato",
+  "sharechat",
+  "dreamsports",
+  "postman",
+  "browserstack",
+  "rippling",
+  "nutanix",
+  "confluent",
+  "harness",
+  "druva",
+  "icertis",
+  "mindtickle",
+  "eightfold",
+  "sprinklr",
+  "atlan",
+  "sliceit",
+  "jupiter",
+  "unacademy",
+  "upgrad",
+  "myntra",
+  "urbancompany",
+  "zepto",
+  "nykaa",
+  "cars24",
+  "smallcase",
+  "tredence",
+  "tigeranalytics",
+  "latentview",
+  "course5",
+  "zs",
+  "games24x7",
+  "khatabook",
+  "licious",
+  "spinny",
+  "rapido",
+  "porter",
+  "delhivery",
+  "shiprocket",
+  "chargebee",
+  "kissflow",
+  "uniphore",
+  "facilio",
+  "rocketlane",
+  "superops",
+  "ideas2it",
+  "m2pfintech",
+  "zifo",
+  "saama",
+  "agilisium",
+  "gupshup",
+  "yellowai",
+  "haptik",
+  "observeai",
+  "sarvam",
+  "krutrim",
+  "simpl",
+  "navi",
+  "policybazaar",
+  "acko",
+  "coinswitch",
+  "coindcx",
+  "niyo",
+  "jar",
+  "perfios",
+  "setu",
+  "hyperverge",
+  "signzy",
+  "mrcooper",
+  "temenos",
+  "zafin",
+  "sirionlabs",
+  "servicenow",
+  "atlassian",
+  "ninjacart",
+  "thoughtspot",
+  "hevodata",
+  "sysdig",
+  "mitsogoinc",
+  "banyansoftware",
+  "neysanetwork",
+  "nium",
+  "equativ",
+  "lumilens",
+  "flagright",
+  "freshworks",
+  "boschgroup",
+  "visa",
+  "cred",
+  "zeta"
+ ]
+}
