@@ -51,7 +51,7 @@ SCAM_PATTERNS = [r"registration fee", r"security deposit", r"pay (?:a|the) fee",
 CLOSED_MARKERS = [r"no longer (?:accepting|available|open)", r"position has been filled", r"job (?:is )?(?:not found|closed|expired)",
                   r"this job (?:has )?expired", r"posting (?:has been )?closed", r"page (?:you are looking for )?(?:could not be|cannot be|not) found",
                   r"the job you are looking for", r"this position is closed", r"job has been removed"]
-ROLE_SEARCH_TERMS = ["data", "machine learning", "AI", "analyst", "intern", "graduate"]   # where a job system needs a search term
+ROLE_SEARCH_TERMS = ["data", "machine learning", "AI", "analyst", "software", "developer", "intern", "graduate"]   # where a job system needs a search term
 
 
 def today():
@@ -757,12 +757,12 @@ def _clauses(line):
                 last = m.end()
         out.append(part[last:])
     return out
-_SENIOR_T = re.compile(r"\b(?:senior|sr|lead|leader|staff|principal|manager|mgr|director|head|vp|vice president|architect|"
+_SENIOR_T = re.compile(r"\b(?:senior|sr|lead|leader|(?<!technical )staff|smts|lmts|pmts|principal|manager|mgr|director|head|vp|vice president|architect|"
                        r"chief|distinguished|fellow)\b|\b(?:III|IV|V)\b|(?<![\w-])(?:3|4|5)$|\bL[5-9]\b", re.I)
 _LEVEL2_T = re.compile(r"\bII\b|(?<![\w-])2(?:$|\s*[,(-])")
 _EARLY_T = re.compile(r"\b(?:intern|interns|internship|trainee|apprentice\w*|fresher|freshers|graduate|grad|new grad|campus|"
                       r"entry[- ]level|junior|jr|early[- ]career|university|student|co-?op|summer analyst)\b", re.I)
-_LEVEL1_T = re.compile(r"(?<=[a-z] )I\b(?=\s*(?:$|[,(\-–]))")
+_LEVEL1_T = re.compile(r"(?<=[a-z] )I\b(?=\s*(?:$|[,(\-–]))|(?<![\w-])1(?=\s*(?:$|[,(\-–]))")
 _ASSOC_T = re.compile(r"\bassociate\b(?!\s+(?:director|manager|principal|vice|vp|partner|architect|lead))", re.I)
 _EARLY_D = re.compile(r"\b(?:freshers?|fresh graduates?|recent graduates?|new grads?|new graduates?|entry[- ]level|early[- ]career|"
                       r"no (?:prior |previous )?(?:work )?experience (?:is )?(?:required|needed)|campus (?:hire|hiring|recruitment|drive)|"
@@ -854,7 +854,7 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     have = float(p.get("experience_years", 0))
     grad = int(p.get("graduation_year", 2027))
     own_level = p.get("degree_level", "bachelor")
-    t = title or ""
+    t = re.sub(r"\b(sde|swe|mts)\s*[-–]\s*", r"\1 ", title or "", flags=re.I)  # "SDE-2" reads like "SDE 2"
     desc = desc or ""
     out = dict(exp_text="not stated", degree="not stated", batch="", evidence="")
 
@@ -1129,7 +1129,8 @@ def board_links(cities, batch=None):
     ish = {"Bengaluru": "bangalore"}  # Internshala's spelling
     for city in cities:
         c_ish, c_un = ish.get(city, city.lower()), city.lower()
-        for cat, label in (("data-science", "Data Science"), ("machine-learning", "Machine Learning")):
+        for cat, label in (("data-science", "Data Science"), ("machine-learning", "Machine Learning"),
+                           ("software-development", "Software Development")):
             fresher += [
                 dict(city=city, what=f"Internships: {label}", site="Internshala",
                      url=f"https://internshala.com/internships/{cat}-internship-in-{c_ish}/"),
@@ -1145,9 +1146,12 @@ def board_links(cities, batch=None):
                  url=f"https://www.linkedin.com/jobs/search/?keywords={quote(f'{batch} batch')}&location={quote(city + ', India')}&f_TPR=r2592000"),
             dict(city=city, what="Data Analyst, 0 yrs experience", site="Naukri",
                  url=f"https://www.naukri.com/data-analyst-jobs-in-{city.lower()}?experience=0"),
+            dict(city=city, what="Software Engineer, 0 yrs experience", site="Naukri",
+                 url=f"https://www.naukri.com/software-engineer-jobs-in-{city.lower()}?experience=0"),
         ]
     for city in cities:
-        for q in ["AI Engineer", "Machine Learning Engineer", "Data Scientist", "Data Analyst", "Product Analyst"]:
+        for q in ["AI Engineer", "Machine Learning Engineer", "Data Scientist", "Data Analyst", "Product Analyst",
+                  "Data Engineer", "Software Engineer"]:
             slug, enc = q.lower().replace(" ", "-"), quote(q)
             boards += [
                 dict(city=city, search=q, board="Naukri", url=f"https://www.naukri.com/{slug}-jobs-in-{city.lower()}?experience=0"),
