@@ -1,7 +1,8 @@
 # Job Finder: verified openings in Bengaluru, Hyderabad, Chennai, Mumbai and Pune
 
-A small app that finds live openings for **AI Engineer, Data Scientist and
-Data / Product Analyst** roles, checks that every apply link works, reads each
+A small app that finds live openings for **AI Engineer, Data Scientist,
+Data / Product Analyst, Data Engineer and Software Engineer** roles, checks
+that every apply link works, reads each
 posting's required qualifications to tell you whether **you** can apply
 (based on the degree, graduation year and experience you enter), and gives you a list
 you can apply from (plus an Excel file).
