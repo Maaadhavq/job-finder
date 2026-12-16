@@ -109,8 +109,8 @@ m[2].metric("Worth a try", int((is_live & (jobs["fit"] == "Stretch")).sum()),
 m[3].metric("New today", int((jobs["first_seen"] == today).sum()))
 m[4].metric("You applied", int(jobs["Applied"].sum()))
 
-tab_open, tab_comp, tab_parks, tab_careers, tab_boards, tab_log = st.tabs(
-    ["📋 Openings", "🏙️ All companies", "🏢 Tech parks", "🔗 Careers pages", "🔍 Job boards", "🧾 Run log"])
+tab_open, tab_drives, tab_comp, tab_parks, tab_careers, tab_boards, tab_log = st.tabs(
+    ["📋 Openings", "🎓 Fresher drives", "🏙️ All companies", "🏢 Tech parks", "🔗 Careers pages", "🔍 Job boards", "🧾 Run log"])
 
 # ----------------------------------------------------------------- openings
 with tab_open:
@@ -121,7 +121,11 @@ with tab_open:
     f_fit = f[2].multiselect("Can you apply?", jf.VERDICTS, default=["Apply", "Stretch", "Maybe"], placeholder="All")
     f_status = f[3].multiselect("Link status", ALL_STATES, default=LIVE_STATES)
     f_text = f[4].text_input("Search company or title", "")
-    hide_applied = st.toggle("Hide jobs I've applied to", value=False)
+    tg = st.columns(2)
+    hide_applied = tg[0].toggle("Hide jobs I've applied to", value=False)
+    only_intern = tg[1].toggle("Internships and trainee roles only", value=False,
+                               help="Titles with intern, internship, trainee or apprentice. Most internships are on "
+                                    "Internshala and LinkedIn: see the links in the Job boards tab.")
 
     view = jobs.copy()
     if f_city:
@@ -137,6 +141,8 @@ with tab_open:
         view = view[view["company"].str.lower().str.contains(t, regex=False) | view["title"].str.lower().str.contains(t, regex=False)]
     if hide_applied:
         view = view[~view["Applied"]]
+    if only_intern:
+        view = view[view["title"].str.contains(r"(?i)\b(?:intern(?:ship)?s?|trainee|apprentice(?:ship)?)\b", na=False)]
 
     table = view.rename(columns={"company": "Company", "title": "Role", "city": "City", "fit": "Can you apply?",
                                  "why": "Why", "exp_text": "Experience asked", "degree": "Degree asked", "batch": "Batch",
@@ -288,14 +294,46 @@ with tab_careers:
             hide_index=True, width="stretch",
             column_config={"Careers page": st.column_config.LinkColumn("Careers page", display_text="Open ↗")})
 
+# ----------------------------------------------------------------- fresher drives
+with tab_drives:
+    pr = pd.DataFrame(result.get("programmes") or [])
+    if pr.empty:
+        st.info("Press **Find jobs now** to check the big companies' fresher programmes "
+                "(TCS NQT, Infosys, Wipro Elite, Cognizant GenC and others).")
+    else:
+        st.caption("Big companies' graduate programmes, read on every run. **What the page says** looks for the batch "
+                   "years each official page names; when a page's wording about batches changes, it moves to the top. "
+                   "Always confirm dates on the official page before you apply.")
+        moved = pr[pr["changed"]]
+        if not moved.empty:
+            st.success("Changed since the last run: " + "; ".join(f"{r.company}, {r.programme}" for r in moved.itertuples()))
+        st.dataframe(pr[["company", "programme", "status", "evidence", "notes", "since", "url"]].rename(columns={
+            "company": "Company", "programme": "Programme", "status": "What the page says",
+            "evidence": "Line about the batch", "notes": "Notes (date checked)", "since": "Last change seen",
+            "url": "Official page"}),
+            hide_index=True, width="stretch",
+            column_config={"Official page": st.column_config.LinkColumn("Official page", display_text="Open ↗"),
+                           "What the page says": st.column_config.TextColumn(width="medium"),
+                           "Line about the batch": st.column_config.TextColumn(width="large"),
+                           "Notes (date checked)": st.column_config.TextColumn(width="large")})
+
 # ----------------------------------------------------------------- job boards
 with tab_boards:
     st.caption("Ready-made searches on job boards. These open in your browser; the app doesn't scrape them because their terms forbid bots.")
     fb = pd.DataFrame(result.get("fresher_boards") or [])
     if not fb.empty:
         st.subheader(f"For {dict(jf.DEFAULT_PROFILE, **(result.get('profile') or cfg.get('profile') or {}))['graduation_year']} graduates and freshers")
-        fc = st.selectbox("City", result["cities"], key="fresh_city")
-        st.dataframe(fb[fb["city"] == fc][["what", "site", "url"]].rename(columns={"what": "What", "site": "Site", "url": "Link"}),
+        fcol = st.columns([2, 3])
+        fc = fcol[0].selectbox("City", result["cities"], key="fresh_city")
+        sel = fb[fb["city"] == fc]
+        if "kind" in sel:  # results saved before 16 Dec 2026 have no Type or Role
+            kinds = fcol[1].multiselect("Show", ["Internship", "Job"], default=["Internship", "Job"], key="fresh_kind",
+                                        placeholder="Internships and jobs")
+            if kinds:
+                sel = sel[sel["kind"].isin(kinds)]
+            sel = sel.assign(role=sel["role"].replace("", "All roles"))
+        cols = [c for c in ("kind", "role", "what", "site", "url") if c in sel]
+        st.dataframe(sel[cols].rename(columns={"kind": "Type", "role": "Role", "what": "What", "site": "Site", "url": "Link"}),
                      hide_index=True, width="stretch",
                      column_config={"Link": st.column_config.LinkColumn("Link", display_text="Open ↗")})
         st.subheader("Role searches (last 7 days, entry level where the site supports it)")

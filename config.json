@@ -217,6 +217,96 @@
   "plc ",
   "diploma"
  ],
+ "_help_fresher_programmes": "Graduate programmes of big employers, checked on every run (Fresher drives tab). url = the official page; check: false = link only (page needs a sign-in or a browser); notes = what you know, with a date.",
+ "fresher_programmes": [
+  {
+   "company": "TCS",
+   "programme": "All India NQT hiring (Ninja, Digital, Prime)",
+   "url": "https://www.tcs.com/careers/india/tcs-all-india-nqt-hiring",
+   "notes": "TCS's main off-campus fresher drive. Checked 16 Dec 2026: the last drive was for the 2024, 2025 and 2026 batches and is closed."
+  },
+  {
+   "company": "TCS",
+   "programme": "iON National Qualifier Test (paid test)",
+   "url": "https://www.tcsion.com/hub/national-qualifier-test/",
+   "notes": "Paid test held every 2-4 weeks, open to passing years 2021-2027. A score doesn't apply you anywhere by itself: you still apply to each employer. Later test dates listed for 25 Jan and 19 Feb 2027 (PapersAdda tracker, 2 Dec 2026)."
+  },
+  {
+   "company": "TCS",
+   "programme": "CodeVita coding contest",
+   "url": "https://codevita.tcsapps.com",
+   "notes": "Season 14 is for students finishing in 2027-2030; its Zone 2 round ran 11-12 Dec 2026 for registered contestants (PapersAdda tracker, 2 Dec 2026)."
+  },
+  {
+   "company": "Infosys",
+   "programme": "HackWithInfy coding contest",
+   "url": "https://infosys.com/careers/hackwithinfy.html",
+   "notes": "Finalists can get pre-placement interviews for Specialist Programmer and other roles. The 2026 edition was for 2027 graduates: registration opened 6 Feb 2026 through colleges and the finale was in Nov 2026, so its page may still invite your batch."
+  },
+  {
+   "company": "Infosys",
+   "programme": "Systems Engineer registration for the 2027 batch",
+   "url": "https://surveys.infosysapps.com/r/a/SEcampusregistration2027batch",
+   "check": false,
+   "notes": "Infosys's campus registration form for the 2027 batch; off-campus eligibility is unconfirmed, so ask your placement office (PapersAdda tracker, 2 Dec 2026)."
+  },
+  {
+   "company": "Wipro",
+   "programme": "Elite National Talent Hunt (NTH)",
+   "url": "https://careers.wipro.com/elite",
+   "notes": "No 2027-batch form found on checks from 30 Aug to 1 Dec 2026; the page's Register buttons join a talent network (PapersAdda tracker)."
+  },
+  {
+   "company": "Cognizant",
+   "programme": "GenC programme",
+   "url": "https://careers.cognizant.com/india-en/pathways-to-cognizant/genc-program/",
+   "notes": "When last read (Oct 2026) the page invited the 2025 and 2026 batches."
+  },
+  {
+   "company": "Accenture",
+   "programme": "Associate Software Engineer (campus portal)",
+   "url": "https://indiacampus.accenture.com",
+   "check": false,
+   "notes": "Campus portal; it opened a sign-in page in Nov 2026. Also search 'Associate Software Engineer' on Accenture's careers site."
+  },
+  {
+   "company": "Capgemini",
+   "programme": "Students and graduates",
+   "url": "https://www.capgemini.com/in-en/careers/career-paths/students-and-graduates/",
+   "notes": "No 2027 opening named on the page (Dec 2026)."
+  },
+  {
+   "company": "HCLTech",
+   "programme": "Graduate Engineer Trainee",
+   "url": "https://www.hcltech.com/en-us/careers/campus-hiring",
+   "notes": "Applications go through freshers.hcltech.com; the page names B.E./B.Tech but no passing year (Dec 2026)."
+  },
+  {
+   "company": "LTM (LTIMindtree)",
+   "programme": "Careers",
+   "url": "https://www.ltm.com/careers",
+   "notes": "No dated fresher drive found (PapersAdda tracker, 10 Nov 2026)."
+  },
+  {
+   "company": "Tech Mahindra",
+   "programme": "Fresher registration",
+   "url": "https://registration.techmahindra.com",
+   "notes": "Registration was closed in both sections (engineering/MCA and science/diploma) on 2 Dec 2026 (PapersAdda tracker)."
+  },
+  {
+   "company": "IBM",
+   "programme": "India entry-level careers",
+   "url": "https://www.ibm.com/in-en/careers/career-opportunities",
+   "notes": "No batch named (PapersAdda tracker, 10 Nov 2026)."
+  },
+  {
+   "company": "ZS",
+   "programme": "Business Technology Solutions Associate (fresher role)",
+   "url": "https://jobs.zs.com/",
+   "check": false,
+   "notes": "ZS's usual entry-level tech role in India: search the title on ZS's job site."
+  }
+ ],
  "_help_tech_parks": "Tech parks per city, biggest first (top20 = among the city's 20 main parks). 'list' says how complete the tenant list is: an official SEZ unit list names every company registered in the SEZ part of the park; public pages name only some tenants. 'sources' are where each list comes from.",
  "tech_parks": {
   "Chennai": [

@@ -69,11 +69,12 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 
 | Tab | What it has |
 |---|---|
-| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default). Tick **Applied** and add notes; they're saved. **Download Excel** gives the same list as a spreadsheet. |
+| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. Tick **Applied** and add notes; they're saved. **Download Excel** gives the same list as a spreadsheet. |
+| Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. |
 | All companies | Every company the app knows in a city (about 1,900 across the five cities): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
 | Tech parks | Pick a city: its IT parks (the 20 main ones first), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
 | Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
-| Job boards | **For your graduating batch and freshers**: Internshala internships and fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
+| Job boards | **For your graduating batch and freshers**: internship searches for each of your roles (Internshala categories and LinkedIn internships, last 30 days), Internshala fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches; **Show** picks internships, jobs or both. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
 | Run log | Which company feeds worked, how many jobs each had, errors, and time per stage. |
 
 ## How it finds and checks jobs
@@ -137,7 +138,11 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
    company job boards, keeping only companies whose own board has openings in
    your cities (staffing agencies, job-ad sites and test boards are left out);
    and a directory of global capability centres (GCCs) in each city.
-9. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
+9. **Watches fresher programmes.** Each run reads the official pages in
+   `fresher_programmes` and looks for the graduation years they name next to
+   words like batch, passing out or eligible, so a page that starts naming
+   your batch stands out. Dates and steps still need checking on the page.
+10. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
    fails one day doesn't drop its openings while their links stay live.
 
 Run it from your own internet connection: Workday sites (Walmart, Comcast,
@@ -159,6 +164,9 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
   `{"degree": "B.Tech CSE", "degree_level": "bachelor", "graduation_year": 2027, "graduation_month": 5, "experience_years": 0}`
 - `cities`: city → locality keywords. Add a city by adding a line.
 - `roles`: title keywords for each role family. `exclude_title_words`: titles to skip.
+- `fresher_programmes`: graduate-programme pages to watch: `company`, `programme`,
+  `url` (the official page), `notes` (what you know, with a date) and
+  `check: false` for pages that need a sign-in or a browser (link only).
 - `tech_parks`: per city, each park, its area and companies, `top20` (one of
   the city's 20 main parks), `list` (how complete the list is) and `sources`
   (where the list comes from).
