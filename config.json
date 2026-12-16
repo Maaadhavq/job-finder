@@ -6,7 +6,10 @@
   "degree_level": "bachelor",
   "graduation_year": 2026,
   "graduation_month": 6,
-  "experience_years": 0
+  "experience_years": 0,
+  "college": "",
+  "weekly_target": 10,
+  "skip_companies": []
  },
  "cities": {
   "Bengaluru": [
@@ -83,6 +86,23 @@
    "chinchwad",
    "talawade",
    "balewadi"
+  ],
+  "Delhi NCR": [
+   "delhi",
+   "new delhi",
+   "delhi ncr",
+   "ncr",
+   "gurugram",
+   "gurgaon",
+   "noida",
+   "greater noida",
+   "ghaziabad",
+   "faridabad"
+  ],
+  "Coimbatore": [
+   "coimbatore",
+   "saravanampatti",
+   "peelamedu"
   ]
  },
  "accept_remote_india": true,

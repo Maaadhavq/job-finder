@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import webbrowser
 
 import pandas as pd
 import streamlit as st
@@ -48,9 +49,17 @@ with st.sidebar:
         p_year = c1.number_input("Graduation year", 2020, 2035, int(prof.get("graduation_year", 2027)))
         p_month = c2.number_input("Month", 1, 12, int(prof.get("graduation_month", 5)))
         p_exp = st.number_input("Years of work experience", 0.0, 30.0, float(prof.get("experience_years", 0.5)), step=0.5)
+        p_college = st.text_input("College", prof.get("college", ""),
+                                  help="For the Referral column: a LinkedIn search for people from your college at each company.")
+        p_target = st.number_input("Applications per week (your target)", 1, 100, int(prof.get("weekly_target", 10)))
+        p_skip = st.text_area("Companies to skip", ", ".join(prof.get("skip_companies") or []),
+                              help="Separate names with commas. Their openings, careers pages and fresher programmes are "
+                                   "left out; the park and company lists still name them, marked as skipped.")
         if st.button("Save profile", width="stretch"):
             cfg["profile"] = dict(cfg.get("profile", {}), degree=p_deg, degree_level=p_level, graduation_year=int(p_year),
-                                  graduation_month=int(p_month), experience_years=float(p_exp))
+                                  graduation_month=int(p_month), experience_years=float(p_exp),
+                                  college=p_college.strip(), weekly_target=int(p_target),
+                                  skip_companies=[s.strip() for s in p_skip.replace("\n", ",").split(",") if s.strip()])
             jf.save_profile(cfg["profile"])
             st.success("Saved. Press Find jobs now to re-check openings against it.")
 
@@ -75,6 +84,8 @@ if not result:
     st.header("Welcome 👋")
     st.info("No results yet. Pick your cities and roles on the left, then press **Find jobs now**.")
     st.stop()
+SKIP = (cfg.get("profile") or {}).get("skip_companies") or []
+result = jf.apply_skip(result, SKIP)  # so a change to the skip list shows without a new run
 
 applied = jf.load_applied()
 jobs = pd.DataFrame(result["jobs"])
@@ -96,10 +107,13 @@ if old_format:
 jobs["key"] = jobs["apply_url"].where(jobs["apply_url"].astype(bool), jobs["url"])
 jobs["Applied"] = jobs["key"].map(lambda k: bool(applied.get(k, {}).get("applied")))
 jobs["Notes"] = jobs["key"].map(lambda k: applied.get(k, {}).get("notes", ""))
+COLLEGE = (cfg.get("profile") or {}).get("college") or ""
+jobs["referral"] = jobs["company"].map(lambda c: jf.referral_search(c, COLLEGE))
 is_live = jobs["link_status"].isin(LIVE_STATES)
 today = dt.date.today().isoformat()
 
-st.caption(f"'Can you apply?' is checked against: {jf.profile_text(result.get('profile') or cfg.get('profile'))}")
+st.caption(f"'Can you apply?' is checked against: {jf.profile_text(result.get('profile') or cfg.get('profile'))}"
+           + (f" · Skipping {', '.join(SKIP)} (change under Your profile)" if SKIP else ""))
 m = st.columns(5)
 m[0].metric("Live openings", int(is_live.sum()))
 m[1].metric("You can apply", int((is_live & (jobs["fit"] == "Apply")).sum()),
@@ -144,13 +158,42 @@ with tab_open:
     if only_intern:
         view = view[view["title"].str.contains(r"(?i)\b(?:intern(?:ship)?s?|trainee|apprentice(?:ship)?)\b", na=False)]
 
+    # ---- weekly target and "open the next 5"
+    if st.session_state.pop("_saved", False):
+        st.toast("Saved")
+    target = int((cfg.get("profile") or {}).get("weekly_target") or 10)
+    week_start = (dt.date.today() - dt.timedelta(days=dt.date.today().weekday())).isoformat()
+    done_week = sum(1 for v in applied.values() if v.get("applied") and (v.get("applied_on") or v.get("updated") or "") >= week_start)
+    wk = st.columns([3, 2])
+    wk[0].progress(min(done_week / target, 1.0),
+                   text=f"This week: {done_week} of {target} applications (change the target under Your profile)")
+    week_ago = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+    queue = view[view["link_status"].isin(LIVE_STATES) & ~view["Applied"]
+                 & view["key"].map(lambda k: (applied.get(k, {}).get("opened") or "") < week_ago)]
+    # best verdict first, then the newest postings
+    queue = queue.assign(_r=queue["fit"].map({v: i for i, v in enumerate(jf.VERDICTS)})) \
+                 .sort_values(["_r", "posted"], ascending=[True, False], kind="stable")
+    label = f"Open the next {min(5, len(queue))} to apply" if len(queue) else "Nothing left to open in this list"
+    if wk[1].button(label, disabled=queue.empty, width="stretch",
+                    help="Opens the next 5 live openings in this list that you haven't applied to (Apply first, then "
+                         "Stretch, then Maybe; newest first) in new browser tabs. Tick Applied once you've sent each one; "
+                         "opened ones are skipped for a week."):
+        nxt = queue.head(5)
+        for k in nxt["key"]:
+            webbrowser.open_new_tab(k)
+            applied[k] = dict(applied.get(k, {}), opened=today)
+        jf.save_applied(applied)
+        st.markdown("Opened in your browser (or open them here):\n" + "\n".join(
+            f"- [{r.company}: {r.title}]({r.key})" for r in nxt.itertuples()))
+
     table = view.rename(columns={"company": "Company", "title": "Role", "city": "City", "fit": "Can you apply?",
                                  "why": "Why", "exp_text": "Experience asked", "degree": "Degree asked", "batch": "Batch",
                                  "evidence": "From the posting", "key": "Apply", "link_status": "Link status",
                                  "legit": "Legit check", "posted": "Posted", "first_seen": "First seen",
-                                 "parks": "Tech park", "source": "Source", "location": "Location"})
+                                 "parks": "Tech park", "source": "Source", "location": "Location",
+                                 "referral": "Referral"})
     cols = ["Applied", "Company", "Role", "City", "Can you apply?", "Why", "Experience asked", "Degree asked", "Apply",
-            "Link status", "From the posting", "Batch", "Legit check", "Posted", "First seen", "Tech park", "Location",
+            "Referral", "Link status", "From the posting", "Batch", "Legit check", "Posted", "First seen", "Tech park", "Location",
             "Source", "Notes"]
     hidden = int((jobs["link_status"].isin(f_status or ALL_STATES) & ~jobs["fit"].isin(f_fit or jf.VERDICTS)).sum())
     st.caption(f"{len(table)} openings shown" + (f" ({hidden} hidden by 'Can you apply?')" if hidden else "")
@@ -161,6 +204,11 @@ with tab_open:
         column_config={
             "Applied": st.column_config.CheckboxColumn("Applied", width="small"),
             "Apply": st.column_config.LinkColumn("Apply", display_text="Apply ↗", width="small"),
+            "Referral": st.column_config.LinkColumn(
+                "Referral", display_text="Find alumni ↗" if COLLEGE else "Find people ↗", width="small",
+                help=("LinkedIn people from your college who mention this company: ask one of them for a referral"
+                      if COLLEGE else "Your 1st and 2nd LinkedIn connections who mention this company. Add your "
+                      "college under Your profile to search for alumni instead.")),
             "Role": st.column_config.TextColumn("Role", width="large"),
             "Why": st.column_config.TextColumn("Why", width="medium"),
             "From the posting": st.column_config.TextColumn("From the posting", width="large"),
@@ -172,17 +220,22 @@ with tab_open:
     for _, row in edited.iterrows():
         k = row["Apply"]
         cur = applied.get(k, {})
-        new = {"applied": bool(row["Applied"]), "notes": row["Notes"] or ""}
+        new = dict(cur, applied=bool(row["Applied"]), notes=row["Notes"] or "")
         if bool(cur.get("applied")) != new["applied"] or (cur.get("notes") or "") != new["notes"]:
             new["updated"] = today
+            if new["applied"] and not cur.get("applied"):
+                new["applied_on"] = today  # counts toward this week's target
+            elif not new["applied"]:
+                new.pop("applied_on", None)
             applied[k] = new
             changed = True
     if changed:
         jf.save_applied(applied)
-        st.toast("Saved")
+        st.session_state["_saved"] = True
+        st.rerun()  # so this week's count and the next-5 list include the change straight away
 
     buf = io.BytesIO()
-    jf.write_xlsx(buf, result, applied)
+    jf.write_xlsx(buf, result, applied, college=COLLEGE)
     st.download_button("⬇️ Download Excel", buf.getvalue(), file_name=f"Job_Openings_{result['date']}.xlsx",
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     with st.expander("What the columns mean"):
@@ -211,7 +264,8 @@ with tab_comp:
         c1, c2, c3 = st.columns([1, 1, 2])
         cc = c1.selectbox("City", ["All cities"] + result["cities"], key="comp_city")
         how = c2.selectbox("How it's checked", ["Any", "Live job feed (auto)", "Careers page (open the link)",
-                                                 "LinkedIn search (open the link)"], key="comp_how")
+                                                 "LinkedIn search (open the link)"] + ([jf.SKIPPED] if SKIP else []),
+                           key="comp_how")
         q = c3.text_input("Search company", key="comp_q")
         v = comp
         if cc != "All cities":
@@ -239,7 +293,12 @@ with tab_parks:
     if parks.empty:
         st.info("No tech parks for these cities in config.json.")
     else:
-        pc = st.selectbox("City", result["cities"], key="park_city")
+        park_cities = [c for c in result["cities"] if c in set(parks["city"])]
+        pc = st.selectbox("City", park_cities, key="park_city")
+        no_parks = [c for c in result["cities"] if c not in park_cities]
+        if no_parks:
+            st.caption(f"No tech park lists yet for {', '.join(no_parks)}: their companies with openings are in "
+                       "the All companies tab.")
         p = parks[parks["city"] == pc]
         for col, default in (("list", ""), ("top20", False)):
             if col not in p:  # results from before the park survey
@@ -284,7 +343,8 @@ with tab_parks:
 # ----------------------------------------------------------------- careers pages
 with tab_careers:
     car = pd.DataFrame(result["careers"])
-    st.caption("Big employers that don't publish a public job feed. Each link opens their careers search, filtered to the city where the site allows it.")
+    st.caption("Big employers that don't publish a public job feed. Each link opens their careers search, filtered to the city where the site allows it."
+               + (" Companies on your skip list are left out." if SKIP else ""))
     if not car.empty:
         cc = st.multiselect("City", result["cities"], placeholder="All cities", key="car_city")
         if cc:
@@ -298,12 +358,13 @@ with tab_careers:
 with tab_drives:
     pr = pd.DataFrame(result.get("programmes") or [])
     if pr.empty:
-        st.info("Press **Find jobs now** to check the big companies' fresher programmes "
-                "(TCS NQT, Infosys, Wipro Elite, Cognizant GenC and others).")
+        st.info("Press **Find jobs now** to check the fresher programme pages listed in config.json"
+                + (" (companies on your skip list are left out)." if SKIP else "."))
     else:
         st.caption("Big companies' graduate programmes, read on every run. **What the page says** looks for the batch "
                    "years each official page names; when a page's wording about batches changes, it moves to the top. "
-                   "Always confirm dates on the official page before you apply.")
+                   "Always confirm dates on the official page before you apply."
+                   + (" Companies on your skip list are left out." if SKIP else ""))
         moved = pr[pr["changed"]]
         if not moved.empty:
             st.success("Changed since the last run: " + "; ".join(f"{r.company}, {r.programme}" for r in moved.itertuples()))

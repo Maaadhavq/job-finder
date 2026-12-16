@@ -1,4 +1,4 @@
-# Job Finder: verified openings in Bengaluru, Hyderabad, Chennai, Mumbai and Pune
+# Job Finder: verified openings in Bengaluru, Hyderabad, Chennai, Mumbai, Pune, Delhi NCR and Coimbatore
 
 A small app that finds live openings for **AI Engineer, Data Scientist,
 Data / Product Analyst, Data Engineer and Software Engineer** roles, checks
@@ -69,12 +69,12 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 
 | Tab | What it has |
 |---|---|
-| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. Tick **Applied** and add notes; they're saved. **Download Excel** gives the same list as a spreadsheet. |
-| Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. |
-| All companies | Every company the app knows in a city (about 1,900 across the five cities): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
-| Tech parks | Pick a city: its IT parks (the 20 main ones first), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
+| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. **Referral** opens a LinkedIn search for people from your college at that company (or your own 1st and 2nd connections there if no college is set). Tick **Applied** and add notes; they're saved. A bar shows this week's applications against your weekly target, and **Open the next 5** opens the five best openings you haven't applied to or opened this week (Apply first, then Stretch, then Maybe) in new browser tabs. **Download Excel** gives the same list as a spreadsheet. |
+| Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. Companies on your skip list are left out. |
+| All companies | Every company the app knows in a city (about 1,900 across Bengaluru, Hyderabad, Chennai, Mumbai and Pune, plus any company whose job feed has openings in a city; Delhi NCR and Coimbatore have no park or office lists yet, so they show only those): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
+| Tech parks | Pick a city (Bengaluru, Hyderabad, Chennai, Mumbai or Pune): its IT parks (the 20 main ones first), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
 | Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
-| Job boards | **For your graduating batch and freshers**: internship searches for each of your roles (Internshala categories and LinkedIn internships, last 30 days), Internshala fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches; **Show** picks internships, jobs or both. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
+| Job boards | **For your graduating batch and freshers**: internship searches for each of your roles (Internshala categories and LinkedIn internships, last 30 days), Internshala fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches; **Show** picks internships, jobs or both. Delhi NCR gets separate Delhi, Gurugram and Noida searches where a site lists them apart. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
 | Run log | Which company feeds worked, how many jobs each had, errors, and time per stage. |
 
 ## How it finds and checks jobs
@@ -84,7 +84,10 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
    SmartRecruiters, Workable, Workday and Amazon Jobs, plus the Indian job
    systems Keka, Freshteam, Zoho Recruit and Darwinbox (about 900 companies
    with a feed in `config.json`, including 46 large employers on Workday). A
-   job only appears while the company is actively publishing it.
+   job only appears while the company is actively publishing it. Each
+   posting's full text is read, including the experience and education that
+   Workable boards list; Workday postings are read one at a time per site,
+   and if a site starts refusing, the rest wait for the next run.
 2. **Auto-detects more companies.** Every name in `probe` is tried on each
    supported job system, and any board it finds is searched too. If you add a
    `board_candidates` list (Keka, Freshteam, Zoho Recruit and Darwinbox job
@@ -142,7 +145,10 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
    `fresher_programmes` and looks for the graduation years they name next to
    words like batch, passing out or eligible, so a page that starts naming
    your batch stands out. Dates and steps still need checking on the page.
-10. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
+10. **Referral searches.** Each opening gets a LinkedIn people search for
+   people from your college (`profile.college`) at that company, so you can
+   ask for a referral; the Excel file has the same link.
+11. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
    fails one day doesn't drop its openings while their links stay live.
 
 Run it from your own internet connection: Workday sites (Walmart, Comcast,
@@ -158,11 +164,19 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
 
 ## Customise `config.json`
 
-- `profile`: an example profile used until you save your own in the app's
-  sidebar. Your own goes to `profile.json` (git-ignored), which overrides it.
-  You can also create `profile.json` by hand, for example:
-  `{"degree": "B.Tech CSE", "degree_level": "bachelor", "graduation_year": 2027, "graduation_month": 5, "experience_years": 0}`
-- `cities`: city → locality keywords. Add a city by adding a line.
+- `profile`: your degree, graduation year and month, and years of experience,
+  used for *Can you apply?*; `college` for the referral searches; and
+  `weekly_target`, how many applications a week you aim for; and
+  `skip_companies`, companies to leave out (their openings, careers pages and
+  fresher programmes; the park and company lists mark them as skipped).
+  The one in `config.json` is only an example: set your own in the app's
+  sidebar and press **Save profile**. It goes to `profile.json`
+  (git-ignored), which overrides it. You can also write `profile.json` by
+  hand, for example:
+  `{"degree": "B.Tech CSE", "degree_level": "bachelor", "graduation_year": 2027, "graduation_month": 5, "experience_years": 0, "college": "", "weekly_target": 10, "skip_companies": []}`
+- `cities`: city → locality keywords. Add a city by adding a line. If job
+  boards name the city differently (Delhi NCR is Delhi, Gurugram and Noida),
+  add it to `CITY_SITE_NAMES` in `jobfinder.py`.
 - `roles`: title keywords for each role family. `exclude_title_words`: titles to skip.
 - `fresher_programmes`: graduate-programme pages to watch: `company`, `programme`,
   `url` (the official page), `notes` (what you know, with a date) and

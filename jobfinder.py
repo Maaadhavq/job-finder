@@ -76,6 +76,36 @@ def save_profile(profile):
         json.dump({k: v for k, v in profile.items() if not k.startswith("_")}, f, indent=1, ensure_ascii=False)
 
 
+# ----------------------------------------------------------------- companies you chose to skip
+SKIPPED = "Skipped (on your skip list)"
+
+
+def skip_match(name, skip):
+    """True when a company is on your skip list (profile `skip_companies`): the same name, a longer name that starts
+    with it ("Infosys BPM"), or one that names it in brackets ("LTM (LTIMindtree)"). Case is ignored."""
+    n = " ".join((name or "").lower().split())
+    for s in skip or []:
+        s = " ".join(str(s).lower().split())
+        if s and (n == s or n.startswith(s + " ") or n.startswith(s + "(") or f"({s})" in n):
+            return True
+    return False
+
+
+def apply_skip(result, skip):
+    """Leaves out the companies on your skip list: their openings, careers pages and fresher programmes. The park and
+    company lists still name them, marked as skipped. Works on saved results too, so a change shows straight away."""
+    skip = [s for s in (skip or []) if str(s).strip()]
+    if not result or not skip:
+        return result
+    out = dict(result)
+    for key in ("jobs", "careers", "programmes"):
+        out[key] = [r for r in result.get(key) or [] if not skip_match(r.get("company"), skip)]
+    for key in ("companies", "parks"):
+        out[key] = [dict(r, how=SKIPPED, openings=0) if skip_match(r.get("company"), skip) else r
+                    for r in result.get(key) or []]
+    return out
+
+
 # ----------------------------------------------------------------- http helpers
 def get(url, **kw):
     """GET with retries on 429/5xx. A host blocked by the network fails at once."""
@@ -225,7 +255,8 @@ def fetch_smartrecruiters(slug):
 
 
 def fetch_workable(slug):
-    r = get(f"https://apply.workable.com/api/v1/widget/accounts/{slug}")
+    """Workable's public job widget; details=true brings each posting's full text in the same request."""
+    r = get(f"https://apply.workable.com/api/v1/widget/accounts/{slug}", params={"details": "true"})
     if r.status_code != 200:
         return None
     out = []
@@ -236,7 +267,9 @@ def fetch_workable(slug):
         out.append(dict(title=j.get("title", ""), location=loc, url=j.get("url") or j.get("shortlink"),
                         apply_url=j.get("application_url") or j.get("url"),
                         posted=parse_date(j.get("published_on") or j.get("created_at")),
-                        description="", source="Workable"))
+                        description="".join(f"{k}: {v}\n" for k, v in (("Experience", j.get("experience")),
+                                                                       ("Education", j.get("education"))) if v)
+                        + strip_html(j.get("description") or ""), source="Workable"))
     return out
 
 
@@ -1138,48 +1171,89 @@ LINKEDIN_INTERN_TOPIC = {"AI Engineer": "Artificial Intelligence", "Data Scienti
                          "Data / Product Analyst": "Data Analyst"}  # other roles are searched under their own name
 
 
+def referral_search(company, college=None):
+    """LinkedIn people search for someone who could refer you: people from your college who mention that company
+    (with no college set: people there among your 1st and 2nd connections). A link only."""
+    name = re.sub(r"\s*\(.*?\)", "", company or "").strip() or company or ""
+    if college:
+        return "https://www.linkedin.com/search/results/people/?keywords=" + quote(f'"{college}" "{name}"')
+    return ("https://www.linkedin.com/search/results/people/?keywords=" + quote(f'"{name}"')
+            + "&network=" + quote('["F","S"]'))
+
+
+# How job sites spell a city where that differs from its own name; a list = one search per place
+CITY_SITE_NAMES = {
+    "Bengaluru": {"internshala": ["bangalore"]},
+    "Delhi NCR": {"internshala": ["delhi", "gurgaon", "noida"], "unstop": ["delhi", "gurgaon", "noida"],
+                  "naukri": ["delhi-ncr"], "wellfound": ["gurgaon"], "place": ["Delhi", "Gurugram", "Noida"],
+                  "amazon": ["Gurugram", "Gurgaon", "Noida", "Delhi"]},
+}
+
+
+def site_names(city, site):
+    """The names a job site uses for one of our cities (most cities: just their own name)."""
+    names = CITY_SITE_NAMES.get(city, {}).get(site)
+    if names:
+        return names
+    return [city] if site in ("place", "amazon") else [city.lower().replace(" ", "-")]
+
+
 def board_links(cities, batch=None, roles=None):
     """Ready-made job-board searches (links only: these sites forbid bots). Returns (role searches, fresher searches).
     Each fresher search has kind ("Internship" or "Job") and role ("" when it covers every role)."""
     boards, fresher = [], []
     roles = list(roles) if roles else list(INTERNSHALA_CATS)
-    ish = {"Bengaluru": "bangalore"}  # Internshala's spelling
+
+    def tag(names, n):  # "(Gurgaon)" when a city is searched as several places
+        return f" ({n.replace('-', ' ').title()})" if len(names) > 1 else ""
+
     for city in cities:
-        c_ish, c_un, loc = ish.get(city, city.lower()), city.lower(), quote(city + ", India")
+        ish, uns, places = site_names(city, "internshala"), site_names(city, "unstop"), site_names(city, "place")
         for role in roles:
             for cat, label in INTERNSHALA_CATS.get(role, []):
-                fresher.append(dict(city=city, kind="Internship", role=role, what=f"Internships: {label}", site="Internshala",
-                                    url=f"https://internshala.com/internships/{cat}-internship-in-{c_ish}/"))
-                if cat in INTERNSHALA_JOB_CATS:
-                    fresher.append(dict(city=city, kind="Job", role=role, what=f"Fresher jobs: {label}", site="Internshala",
-                                        url=f"https://internshala.com/jobs/{cat}-jobs-in-{c_ish}/"))
+                for n in ish:
+                    fresher.append(dict(city=city, kind="Internship", role=role, what=f"Internships: {label}{tag(ish, n)}",
+                                        site="Internshala", url=f"https://internshala.com/internships/{cat}-internship-in-{n}/"))
+                    if cat in INTERNSHALA_JOB_CATS:
+                        fresher.append(dict(city=city, kind="Job", role=role, what=f"Fresher jobs: {label}{tag(ish, n)}",
+                                            site="Internshala", url=f"https://internshala.com/jobs/{cat}-jobs-in-{n}/"))
             topic = LINKEDIN_INTERN_TOPIC.get(role, role)
-            fresher.append(dict(city=city, kind="Internship", role=role, what=f"Internships: {topic} (last 30 days)",
-                                site="LinkedIn",
-                                url=f"https://www.linkedin.com/jobs/search/?keywords={quote(topic)}&location={loc}&f_E=1&f_TPR=r2592000"))
-        fresher += [
-            dict(city=city, kind="Internship", role="", what="All internships in the city", site="Unstop",
-                 url=f"https://unstop.com/internship/internship-in-{c_un}"),
-            dict(city=city, kind="Job", role="", what="All jobs in the city (filter by batch on the site)", site="Unstop",
-                 url=f"https://unstop.com/job/jobs-in-{c_un}"),
-            dict(city=city, kind="Job", role="", what=f"Posts that mention the {batch} batch (last 30 days)", site="LinkedIn",
-                 url=f"https://www.linkedin.com/jobs/search/?keywords={quote(f'{batch} batch')}&location={loc}&f_TPR=r2592000"),
-            dict(city=city, kind="Job", role="Data / Product Analyst", what="Data Analyst, 0 yrs experience", site="Naukri",
-                 url=f"https://www.naukri.com/data-analyst-jobs-in-{city.lower()}?experience=0"),
-            dict(city=city, kind="Job", role="Software Engineer", what="Software Engineer, 0 yrs experience", site="Naukri",
-                 url=f"https://www.naukri.com/software-engineer-jobs-in-{city.lower()}?experience=0"),
-        ]
+            for pl in places:
+                fresher.append(dict(city=city, kind="Internship", role=role, site="LinkedIn",
+                                    what=f"Internships: {topic}, last 30 days{tag(places, pl)}",
+                                    url=f"https://www.linkedin.com/jobs/search/?keywords={quote(topic)}"
+                                        f"&location={quote(pl + ', India')}&f_E=1&f_TPR=r2592000"))
+        for n in uns:
+            fresher += [
+                dict(city=city, kind="Internship", role="", what=f"All internships in the city{tag(uns, n)}", site="Unstop",
+                     url=f"https://unstop.com/internship/internship-in-{n}"),
+                dict(city=city, kind="Job", role="", what=f"All jobs in the city (filter by batch on the site){tag(uns, n)}",
+                     site="Unstop", url=f"https://unstop.com/job/jobs-in-{n}"),
+            ]
+        for pl in places:
+            fresher.append(dict(city=city, kind="Job", role="", site="LinkedIn",
+                                what=f"Posts that mention the {batch} batch, last 30 days{tag(places, pl)}",
+                                url=f"https://www.linkedin.com/jobs/search/?keywords={quote(f'{batch} batch')}"
+                                    f"&location={quote(pl + ', India')}&f_TPR=r2592000"))
+        for nk in site_names(city, "naukri"):
+            fresher += [
+                dict(city=city, kind="Job", role="Data / Product Analyst", what="Data Analyst, 0 yrs experience", site="Naukri",
+                     url=f"https://www.naukri.com/data-analyst-jobs-in-{nk}?experience=0"),
+                dict(city=city, kind="Job", role="Software Engineer", what="Software Engineer, 0 yrs experience", site="Naukri",
+                     url=f"https://www.naukri.com/software-engineer-jobs-in-{nk}?experience=0"),
+            ]
     fresher = [f for f in fresher if not f["role"] or f["role"] in roles]
     for city in cities:
+        nk, pl, wf = site_names(city, "naukri")[0], site_names(city, "place")[0], site_names(city, "wellfound")[0]
         for q in ["AI Engineer", "Machine Learning Engineer", "Data Scientist", "Data Analyst", "Product Analyst",
                   "Data Engineer", "Software Engineer"]:
             slug, enc = q.lower().replace(" ", "-"), quote(q)
             boards += [
-                dict(city=city, search=q, board="Naukri", url=f"https://www.naukri.com/{slug}-jobs-in-{city.lower()}?experience=0"),
-                dict(city=city, search=q, board="LinkedIn", url=f"https://www.linkedin.com/jobs/search/?keywords={enc}&location={quote(city + ', India')}&f_TPR=r604800&f_E=1%2C2"),
-                dict(city=city, search=q, board="Foundit", url=f"https://www.foundit.in/srp/results?query={enc}&locations={quote(city)}&experienceRanges=0~2"),
-                dict(city=city, search=q, board="Indeed", url=f"https://in.indeed.com/jobs?q={quote(q)}&l={quote(city)}&fromage=7"),
-                dict(city=city, search=q, board="Wellfound", url=f"https://wellfound.com/role/l/{slug}/{city.lower()}"),
+                dict(city=city, search=q, board="Naukri", url=f"https://www.naukri.com/{slug}-jobs-in-{nk}?experience=0"),
+                dict(city=city, search=q, board="LinkedIn", url=f"https://www.linkedin.com/jobs/search/?keywords={enc}&location={quote(pl + ', India')}&f_TPR=r604800&f_E=1%2C2"),
+                dict(city=city, search=q, board="Foundit", url=f"https://www.foundit.in/srp/results?query={enc}&locations={quote(pl)}&experienceRanges=0~2"),
+                dict(city=city, search=q, board="Indeed", url=f"https://in.indeed.com/jobs?q={quote(q)}&l={quote(pl)}&fromage=7"),
+                dict(city=city, search=q, board="Wellfound", url=f"https://wellfound.com/role/l/{slug}/{wf}"),
             ]
     return boards, fresher
 
@@ -1223,6 +1297,8 @@ def check_programme(p, batch):
         return "Not checked: the network this ran on blocked the site. Open the link", "", "", ""
     except requests.RequestException as e:
         return f"Couldn't open the page ({type(e).__name__})", "", "", ""
+    if r.status_code in (401, 403):
+        return "The site turns away automated checks: open the link", "", "", ""
     if r.status_code >= 400:
         return f"Couldn't open the page (HTTP {r.status_code})", "", "", ""
     text = strip_html(re.sub(r"(?is)<(script|style|noscript|template)\b.*?</\1\s*>", " ", r.text[:800000]))
@@ -1244,7 +1320,8 @@ def check_programme(p, batch):
 def check_programmes(cfg, batch, data_dir=DATA_DIR, progress=None):
     """Fresher programme watch: reads each big company's graduate-programme page (config `fresher_programmes`) and
     notes when what it says about batches changes. `progress(done, total)` is called from this thread."""
-    progs = cfg.get("fresher_programmes") or []
+    skip = (cfg.get("profile") or {}).get("skip_companies") or []
+    progs = [p for p in cfg.get("fresher_programmes") or [] if not skip_match(p.get("company"), skip)]
     try:
         batch = int(str(batch)[:4])
     except (TypeError, ValueError):
@@ -1294,6 +1371,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     excludes = [x.lower() for x in cfg["exclude_title_words"]]
     parks_of = company_parks(cfg)
     profile = cfg.get("profile") or {}
+    skip = profile.get("skip_companies") or []
     prog = progress or (lambda *a: None)
 
     # ---- fetch tasks
@@ -1341,7 +1419,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             if kind == "workday":
                 jobs = fetch_workday(arg, cities_kw)
             elif kind == "amazon":
-                jobs = fetch_amazon(cities)
+                jobs = fetch_amazon([n for c in cities for n in site_names(c, "amazon")])
             else:
                 jobs = FETCHERS[kind](arg)
             return task, jobs, None
@@ -1469,6 +1547,9 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         key = j["apply_url"] or j["url"]
         j["first_seen"] = (cache.get(key) or {}).get("first_seen") or j.get("first_seen") or today().isoformat()
 
+    if skip:  # companies you chose to skip
+        jobs = [j for j in jobs if not skip_match(j["company"], skip)]
+
     # ---- details (description, real location) where the feed lists jobs without them
     log(f"{len(jobs)} matching openings. Reading details and checking links...")
     need = [j for j in jobs if j.get("wd_detail") or j.get("_sr_ref") or j.get("_detail")]
@@ -1494,9 +1575,31 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                 pass
         return j
 
+    def workday_site(js):
+        """Workday rate-limits bursts, so each Workday site is read one posting at a time. After two
+        rate-limited answers in a row the rest wait for the next run (their link check then trusts the feed)."""
+        limited = 0
+        for j in js:
+            if limited >= 2:
+                j["_wd_resp"] = (429, {})
+                continue
+            workday_detail(j)
+            limited = limited + 1 if j["_wd_resp"][0] == 429 else 0
+            time.sleep(0.5)
+        return js
+
+    by_site = {}
+    for j in need:
+        if j.get("wd_detail"):
+            by_site.setdefault(urlparse(j["wd_detail"]).netloc, []).append(j)
+    done = 0
     with ThreadPoolExecutor(max_workers=8) as ex:
-        for i, _ in enumerate(as_completed([ex.submit(detail, j) for j in need]), 1):
-            prog("Reading job details", i, len(need))
+        futs = [ex.submit(detail, j) for j in need if not j.get("wd_detail")] + \
+               [ex.submit(workday_site, js) for js in by_site.values()]
+        for fut in as_completed(futs):
+            r = fut.result()
+            done += len(r) if isinstance(r, list) else 1
+            prog("Reading job details", done, len(need))
 
     timings["Reading job details"] = round(time.monotonic() - t_stage)
     t_stage = time.monotonic()
@@ -1585,7 +1688,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     # ---- careers pages for companies without a public feed
     careers_rows = []
     for name, c in cfg["companies"].items():
-        if c.get("ats") or not c.get("careers"):
+        if c.get("ats") or not c.get("careers") or skip_match(name, skip):
             continue
         present = [ct for ct in cities if ct in parks_of.get(name, {})]
         if not present:
@@ -1611,7 +1714,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
 
     # ---- fresher programme watch: big companies' graduate drives
     t_stage = time.monotonic()
-    n_prog = len(cfg.get("fresher_programmes") or [])
+    n_prog = sum(1 for p in cfg.get("fresher_programmes") or [] if not skip_match(p.get("company"), skip))
     prog("Checking fresher programmes", 0, max(n_prog, 1))
     programmes = check_programmes(cfg, dict(DEFAULT_PROFILE, **profile).get("graduation_year"), data_dir,
                                   lambda i, n: prog("Checking fresher programmes", i, n))
@@ -1661,6 +1764,16 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             company_rows.append(dict(company=name, city=city, parks=", ".join(by_city[city]), how=how,
                                      link=link or linkedin_search(name, city), openings=live_count.get((name, city), 0),
                                      found_via="; ".join(via) or "Office list"))
+    # companies with live openings in a city where no list names them (Delhi NCR and Coimbatore have no lists yet)
+    listed = {(r["company"], r["city"]) for r in company_rows}
+    for (name, city), n in sorted(live_count.items(), key=lambda x: (x[0][0].lower(), x[0][1])):
+        if (name, city) in listed or city not in cities:
+            continue
+        cc = cfg["companies"].get(name, {})
+        link = (cc.get("careers") or "").replace("{city}", quote(city))
+        company_rows.append(dict(company=name, city=city, parks="", how="Live job feed (auto)",
+                                 link=link or linkedin_search(name, city), openings=n,
+                                 found_via="; ".join(["Has openings here (job feed)"] + list(cc.get("found_via") or []))))
 
     # ---- job board searches (links only: these sites forbid bots)
     boards, fresher = board_links(cities, dict(DEFAULT_PROFILE, **profile).get("graduation_year"), list(role_cfg))
@@ -1680,6 +1793,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                   companies=company_rows, programmes=programmes,
                   boards=boards, fresher_boards=fresher, seconds=int((dt.datetime.now() - started).total_seconds()), timings=timings,
                   probes_skipped=probes_skipped, profile={k: v for k, v in profile.items() if not k.startswith("_")})
+    result = apply_skip(result, skip)  # marks them in the park and company lists
     with open(os.path.join(data_dir, "latest_results.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, indent=1)
     live = sum(1 for j in out_jobs if j["link_status"].startswith("LIVE"))
@@ -1754,8 +1868,9 @@ def _sheet(wb, title, headers, rows, widths, link_cols=()):
     return ws
 
 
-def write_xlsx(path, result, applied=None):
+def write_xlsx(path, result, applied=None, college=None):
     applied = applied or {}
+    college = college if college is not None else (result.get("profile") or {}).get("college")
     wb = Workbook()
     wb.remove(wb.active)
     ws = wb.create_sheet("How to use")
@@ -1771,6 +1886,8 @@ def write_xlsx(path, result, applied=None):
         "Stretch = slightly above you (asks 1 yr, Master's/PhD preferred, level II, published research): apply if the rest fits. "
         "Maybe = the posting states no years or degree: read it. Not eligible = senior, asks 2+ yrs, needs a Master's or PhD, or only other batches.",
         "Why / From the posting: the reason and the exact line from the posting's required qualifications ('preferred' and 'nice to have' lines are ignored).",
+        "Referral search: a LinkedIn search for people from your college (set under Your profile in the app) who mention that "
+        "company, to ask for a referral; with no college set, people there among your 1st and 2nd connections.",
         "Openings: pulled from each company's own job system, so every row is a posting the company is publishing.",
         "Link status: LIVE = the apply page (or the company's Workday job API) confirms the posting is open. LIVE (in feed) = the site rate-limited the check, but the job is in the company's live feed now. LIKELY LIVE = found on a run in the last 7 days and today's re-check was blocked. CLOSED / BROKEN = skip.",
         "Legit check: Verified = official company job system, no scam phrases (fees, deposits, WhatsApp-only, personal emails).",
@@ -1796,7 +1913,8 @@ def write_xlsx(path, result, applied=None):
 
     headers = ["#", "Applied?", "Company", "Role", "City", "Role family", "Can you apply?", "Why", "Experience asked",
                "Degree asked", "Batch", "From the posting", "Apply link", "Link status", "Legit check", "Location",
-               "Tech park", "Notes on link / legit", "Posted", "Date checked", "First seen", "Source", "Your notes"]
+               "Tech park", "Notes on link / legit", "Posted", "Date checked", "First seen", "Source", "Your notes",
+               "Referral search"]
     rows = []
     for i, j in enumerate(jobs, 1):
         key = j.get("apply_url") or j.get("url")
@@ -1805,9 +1923,11 @@ def write_xlsx(path, result, applied=None):
                      j.get("fit", ""), j.get("why", ""), j.get("exp_text", ""), j.get("degree", ""), j.get("batch", ""),
                      j.get("evidence", ""), key, j["link_status"], j["legit"], j["location"], j.get("parks", ""),
                      "; ".join(x for x in [j.get("legit_note"), j.get("link_note")] if x), j["posted"],
-                     j.get("date_checked") or result["date"], j.get("first_seen", ""), j["source"], a.get("notes", "")])
+                     j.get("date_checked") or result["date"], j.get("first_seen", ""), j["source"], a.get("notes", ""),
+                     referral_search(j["company"], college)])
     ws = _sheet(wb, "Openings", headers, rows,
-                [4, 9, 20, 44, 16, 18, 13, 44, 13, 18, 10, 60, 50, 14, 12, 30, 30, 40, 11, 12, 11, 18, 24], link_cols=(13,))
+                [4, 9, 20, 44, 16, 18, 13, 44, 13, 18, 10, 60, 50, 14, 12, 30, 30, 40, 11, 12, 11, 18, 24, 40],
+                link_cols=(13, 24))
     for r in range(2, len(rows) + 2):
         st = ws.cell(r, 14).value or ""
         for k in sorted(FILLS, key=len, reverse=True):
