@@ -17,6 +17,7 @@ Edit config.json to change cities, roles, tech parks or companies.
 """
 import argparse
 import datetime as dt
+import hashlib
 import html
 import json
 import os
@@ -1123,32 +1124,52 @@ def linkedin_search(company, city):
             f"&location={quote(city + ', India')}&f_E=1%2C2")
 
 
-def board_links(cities, batch=None):
-    """Ready-made job-board searches (links only: these sites forbid bots). Returns (role searches, fresher searches)."""
+# Internshala category pages per role family; a role not listed here gets LinkedIn internship links only
+INTERNSHALA_CATS = {
+    "AI Engineer": [("artificial-intelligence-ai", "Artificial Intelligence (AI)"), ("machine-learning", "Machine Learning")],
+    "Data Scientist": [("data-science", "Data Science")],
+    "Data / Product Analyst": [("data-analytics", "Data Analytics")],
+    "Data Engineer": [("big-data", "Big Data")],
+    "Software Engineer": [("software-development", "Software Development"),
+                          ("full-stack-development", "Full Stack Development"), ("web-development", "Web Development")],
+}
+INTERNSHALA_JOB_CATS = {"data-science", "machine-learning", "software-development"}  # categories that also list fresher jobs
+LINKEDIN_INTERN_TOPIC = {"AI Engineer": "Artificial Intelligence", "Data Scientist": "Data Science",
+                         "Data / Product Analyst": "Data Analyst"}  # other roles are searched under their own name
+
+
+def board_links(cities, batch=None, roles=None):
+    """Ready-made job-board searches (links only: these sites forbid bots). Returns (role searches, fresher searches).
+    Each fresher search has kind ("Internship" or "Job") and role ("" when it covers every role)."""
     boards, fresher = [], []
+    roles = list(roles) if roles else list(INTERNSHALA_CATS)
     ish = {"Bengaluru": "bangalore"}  # Internshala's spelling
     for city in cities:
-        c_ish, c_un = ish.get(city, city.lower()), city.lower()
-        for cat, label in (("data-science", "Data Science"), ("machine-learning", "Machine Learning"),
-                           ("software-development", "Software Development")):
-            fresher += [
-                dict(city=city, what=f"Internships: {label}", site="Internshala",
-                     url=f"https://internshala.com/internships/{cat}-internship-in-{c_ish}/"),
-                dict(city=city, what=f"Fresher jobs: {label}", site="Internshala",
-                     url=f"https://internshala.com/jobs/{cat}-jobs-in-{c_ish}/"),
-            ]
+        c_ish, c_un, loc = ish.get(city, city.lower()), city.lower(), quote(city + ", India")
+        for role in roles:
+            for cat, label in INTERNSHALA_CATS.get(role, []):
+                fresher.append(dict(city=city, kind="Internship", role=role, what=f"Internships: {label}", site="Internshala",
+                                    url=f"https://internshala.com/internships/{cat}-internship-in-{c_ish}/"))
+                if cat in INTERNSHALA_JOB_CATS:
+                    fresher.append(dict(city=city, kind="Job", role=role, what=f"Fresher jobs: {label}", site="Internshala",
+                                        url=f"https://internshala.com/jobs/{cat}-jobs-in-{c_ish}/"))
+            topic = LINKEDIN_INTERN_TOPIC.get(role, role)
+            fresher.append(dict(city=city, kind="Internship", role=role, what=f"Internships: {topic} (last 30 days)",
+                                site="LinkedIn",
+                                url=f"https://www.linkedin.com/jobs/search/?keywords={quote(topic)}&location={loc}&f_E=1&f_TPR=r2592000"))
         fresher += [
-            dict(city=city, what="All jobs in the city (filter by batch on the site)", site="Unstop",
-                 url=f"https://unstop.com/job/jobs-in-{c_un}"),
-            dict(city=city, what="All internships in the city", site="Unstop",
+            dict(city=city, kind="Internship", role="", what="All internships in the city", site="Unstop",
                  url=f"https://unstop.com/internship/internship-in-{c_un}"),
-            dict(city=city, what=f"Posts that mention the {batch} batch (last 30 days)", site="LinkedIn",
-                 url=f"https://www.linkedin.com/jobs/search/?keywords={quote(f'{batch} batch')}&location={quote(city + ', India')}&f_TPR=r2592000"),
-            dict(city=city, what="Data Analyst, 0 yrs experience", site="Naukri",
+            dict(city=city, kind="Job", role="", what="All jobs in the city (filter by batch on the site)", site="Unstop",
+                 url=f"https://unstop.com/job/jobs-in-{c_un}"),
+            dict(city=city, kind="Job", role="", what=f"Posts that mention the {batch} batch (last 30 days)", site="LinkedIn",
+                 url=f"https://www.linkedin.com/jobs/search/?keywords={quote(f'{batch} batch')}&location={loc}&f_TPR=r2592000"),
+            dict(city=city, kind="Job", role="Data / Product Analyst", what="Data Analyst, 0 yrs experience", site="Naukri",
                  url=f"https://www.naukri.com/data-analyst-jobs-in-{city.lower()}?experience=0"),
-            dict(city=city, what="Software Engineer, 0 yrs experience", site="Naukri",
+            dict(city=city, kind="Job", role="Software Engineer", what="Software Engineer, 0 yrs experience", site="Naukri",
                  url=f"https://www.naukri.com/software-engineer-jobs-in-{city.lower()}?experience=0"),
         ]
+    fresher = [f for f in fresher if not f["role"] or f["role"] in roles]
     for city in cities:
         for q in ["AI Engineer", "Machine Learning Engineer", "Data Scientist", "Data Analyst", "Product Analyst",
                   "Data Engineer", "Software Engineer"]:
@@ -1161,6 +1182,95 @@ def board_links(cities, batch=None):
                 dict(city=city, search=q, board="Wellfound", url=f"https://wellfound.com/role/l/{slug}/{city.lower()}"),
             ]
     return boards, fresher
+
+
+# ----------------------------------------------------------------- fresher programme watch
+_BATCH_CTX = re.compile(r"batch|passing|pass(?:ed|ing)?[ -]?out|graduat|year of passing|\byop\b|eligib|class of|"
+                        r"\bstudents?\b|\bfreshers?\b", re.I)
+_YEAR_SPAN = re.compile(r"\b(20[2-4]\d)(?:\s*(?:-|–|to)\s*(20[2-4]\d))?\b")
+_OPEN_WORDS = re.compile(r"apply now|register now|registrations? (?:are |is )?(?:now )?open|applications? (?:are |is )?(?:now )?open|"
+                         r"apply (?:before|by)\b|last date|apply for drive", re.I)
+_SHUT_WORDS = re.compile(r"(?:registrations?|applications?)(?: status)?\s*:?\s*(?:are |is |has been |have been )?closed|"
+                         r"opening soon|coming soon", re.I)
+
+
+def batch_years(text):
+    """Graduation years a page ties to a batch, passing out, eligibility and the like: {year: the line that says so}."""
+    found = {}
+    for line in text.splitlines():
+        if not _BATCH_CTX.search(line):
+            continue
+        for m in _YEAR_SPAN.finditer(line):
+            a = int(m.group(1))
+            b = int(m.group(2) or a)
+            if not a <= b <= a + 10:
+                b = a
+            if not _BATCH_CTX.search(line[max(0, m.start() - 90):m.end() + 90]):
+                continue  # a year far from any batch wording: an event date, a copyright line
+            for y in range(a, b + 1):
+                found.setdefault(y, _clip(line[max(0, m.start() - 120):m.end() + 120], 220))
+    return found
+
+
+def check_programme(p, batch):
+    """Reads one programme page. Returns (status, batch years it names, the line about your batch, a signature of
+    its batch wording so a later run can tell when that changes)."""
+    if p.get("check") is False:
+        return "Open the link to check (the page needs a sign-in or a browser)", "", "", ""
+    try:
+        r = get(p["url"], allow_redirects=True)
+    except requests.exceptions.ProxyError:
+        return "Not checked: the network this ran on blocked the site. Open the link", "", "", ""
+    except requests.RequestException as e:
+        return f"Couldn't open the page ({type(e).__name__})", "", "", ""
+    if r.status_code >= 400:
+        return f"Couldn't open the page (HTTP {r.status_code})", "", "", ""
+    text = strip_html(re.sub(r"(?is)<(script|style|noscript|template)\b.*?</\1\s*>", " ", r.text[:800000]))
+    years = batch_years(text)
+    opened, shut = bool(_OPEN_WORDS.search(text)), bool(_SHUT_WORDS.search(text))
+    sig = hashlib.sha1("\n".join(sorted(set(years.values())) + [str(opened), str(shut)]).encode()).hexdigest()[:12]
+    named = ", ".join(str(y) for y in sorted(years))
+    if batch in years:
+        status = ("Names your batch, but says closed or opening soon" if shut else
+                  "Names your batch and has an apply button: check now" if opened else "Names your batch: read the page")
+        return status, named, years[batch], sig
+    if years:
+        return f"Other batches only ({named})", named, years[max(years)], sig
+    if len(text) < 500:
+        return "The page shows its text only in a browser: open the link", "", "", sig
+    return "No batch year on the page yet", "", "", sig
+
+
+def check_programmes(cfg, batch, data_dir=DATA_DIR, progress=None):
+    """Fresher programme watch: reads each big company's graduate-programme page (config `fresher_programmes`) and
+    notes when what it says about batches changes. `progress(done, total)` is called from this thread."""
+    progs = cfg.get("fresher_programmes") or []
+    try:
+        batch = int(str(batch)[:4])
+    except (TypeError, ValueError):
+        batch = None
+    path = os.path.join(data_dir, "programme_watch.json")
+    seen = _read_json(path, {})
+    now, rows = today().isoformat(), []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = {ex.submit(check_programme, p, batch): p for p in progs}
+        for i, fut in enumerate(as_completed(futs), 1):
+            p = futs[fut]
+            status, named, line, sig = fut.result()
+            old = seen.get(p["url"]) or {}
+            changed = bool(sig and old.get("sig") and old["sig"] != sig)
+            if sig and (changed or not old.get("sig")):
+                seen[p["url"]] = dict(sig=sig, since=now)
+            rows.append(dict(company=p["company"], programme=p["programme"], status=status, years=named, evidence=line,
+                             changed=changed, since=(seen.get(p["url"]) or {}).get("since", ""), notes=p.get("notes", ""),
+                             url=p["url"]))
+            if progress:
+                progress(i, len(progs))
+    if progs:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(seen, f, indent=1)
+    order = {p["url"]: i for i, p in enumerate(progs)}
+    return sorted(rows, key=lambda r: (not r["changed"], not r["status"].startswith("Names your batch"), order[r["url"]]))
 
 
 PROBE_RECHECK_DAYS = 14  # a probed name that had no job board is skipped for this long
@@ -1499,6 +1609,15 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     careers_rows.sort(key=lambda r: (r["city"], r["company"]))
     timings["Checking careers pages"] = round(time.monotonic() - t_stage)
 
+    # ---- fresher programme watch: big companies' graduate drives
+    t_stage = time.monotonic()
+    n_prog = len(cfg.get("fresher_programmes") or [])
+    prog("Checking fresher programmes", 0, max(n_prog, 1))
+    programmes = check_programmes(cfg, dict(DEFAULT_PROFILE, **profile).get("graduation_year"), data_dir,
+                                  lambda i, n: prog("Checking fresher programmes", i, n))
+    if n_prog:
+        timings["Checking fresher programmes"] = round(time.monotonic() - t_stage)
+
     # ---- tech parks table
     live_count = {}
     for j in jobs:
@@ -1544,7 +1663,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                                      found_via="; ".join(via) or "Office list"))
 
     # ---- job board searches (links only: these sites forbid bots)
-    boards, fresher = board_links(cities, dict(DEFAULT_PROFILE, **profile).get("graduation_year"))
+    boards, fresher = board_links(cities, dict(DEFAULT_PROFILE, **profile).get("graduation_year"), list(role_cfg))
 
     # ---- serialisable result
     out_jobs = []
@@ -1558,7 +1677,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                                  rank.get(d["fit"], 2), d["city"], d["role_family"], d["posted"] or ""))
     result = dict(ran_at=started.isoformat(timespec="minutes"), date=today().isoformat(), cities=cities,
                   roles=list(role_cfg), jobs=out_jobs, runlog=runlog, careers=careers_rows, parks=park_rows, park_lists=park_lists,
-                  companies=company_rows,
+                  companies=company_rows, programmes=programmes,
                   boards=boards, fresher_boards=fresher, seconds=int((dt.datetime.now() - started).total_seconds()), timings=timings,
                   probes_skipped=probes_skipped, profile={k: v for k, v in profile.items() if not k.startswith("_")})
     with open(os.path.join(data_dir, "latest_results.json"), "w", encoding="utf-8") as f:
@@ -1663,7 +1782,8 @@ def write_xlsx(path, result, applied=None):
         "All Companies: every company the app knows in each city (tech park lists, other offices, companies whose public job "
         "boards list openings in your cities, and global capability centre (GCC) lists), with how each is checked and its live openings.",
         "Careers Pages: big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft...). Open the filtered link.",
-        "Fresher Boards: Internshala, Unstop, LinkedIn and Naukri searches for internships and fresher roles (links only; those sites forbid bots).",
+        "Fresher Drives: big companies' graduate programmes (TCS NQT, Infosys, Wipro Elite, Cognizant GenC...), what each official page says about batches today, and when that last changed. Confirm dates on the official page.",
+        "Fresher Boards: internship and fresher-job searches for each of your roles on Internshala, LinkedIn, Unstop and Naukri; filter the Type column for internships (links only; those sites forbid bots).",
         "Job Board Searches: ready-made Naukri / LinkedIn / Foundit / Indeed / Wellfound searches for each role.",
         "Refresh: open the Job Finder app (python start_app.py) and press Find jobs, or run python jobfinder.py.",
     ]
@@ -1718,9 +1838,14 @@ def write_xlsx(path, result, applied=None):
     _sheet(wb, "Careers Pages", ["Company", "City", "Tech park(s)", "Careers search page", "Page status", "Note"],
            [[c["company"], c["city"], c["parks"], c["url"], c.get("status", ""), c.get("note", "")] for c in result["careers"]],
            [22, 14, 40, 70, 14, 30], link_cols=(4,))
-    _sheet(wb, "Fresher Boards", ["City", "What", "Site", "Link"],
-           [[b["city"], b["what"], b["site"], b["url"]] for b in result.get("fresher_boards", [])], [12, 48, 12, 100],
-           link_cols=(4,))
+    if result.get("programmes"):
+        _sheet(wb, "Fresher Drives", ["Company", "Programme", "What the page says", "Batch years on the page",
+                                      "Line about the batch", "Notes (date checked)", "Last change seen", "Official page"],
+               [[x["company"], x["programme"], x["status"], x["years"], x["evidence"], x["notes"], x["since"], x["url"]]
+                for x in result["programmes"]], [16, 34, 40, 18, 60, 70, 14, 60], link_cols=(8,))
+    _sheet(wb, "Fresher Boards", ["City", "Type", "Role", "What", "Site", "Link"],
+           [[b["city"], b.get("kind", ""), b.get("role", "") or "All roles", b["what"], b["site"], b["url"]]
+            for b in result.get("fresher_boards", [])], [12, 11, 22, 44, 12, 100], link_cols=(6,))
     _sheet(wb, "Job Board Searches", ["City", "Search", "Board", "Link"],
            [[b["city"], b["search"], b["board"], b["url"]] for b in result["boards"]], [12, 26, 12, 110], link_cols=(4,))
     _sheet(wb, "Run Log", ["Company", "Job system", "Feed id", "Status", "Jobs in feed", "Matched you", "Note"],
