@@ -1,0 +1,80 @@
+"""Checks for the public website: nothing personal can be published, and refused link checks don't hide open jobs.
+
+    python -m unittest discover tests
+"""
+import json
+import os
+import sys
+import tempfile
+import types
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "web")]
+import build_site  # noqa: E402
+import jobfinder as jf  # noqa: E402
+
+
+def results(**profile):
+    job = dict(company="Acme", title="Data Analyst", city="Chennai", role_family="Data / Product Analyst", fit="Stretch",
+               why="asks 1+ yrs; you have about 0 yr plus internships", exp_text="1+ yrs", degree="Bachelor's", batch="", evidence="",
+               apply_url="https://example.com/1", url="https://example.com/1", link_status="LIVE", link_note="", legit="Verified", legit_note="",
+               posted="2026-12-01", first_seen="2026-12-18", parks="", source="Lever", location="Chennai", my_private_field="secret")
+    return dict(ran_at="2026-12-18T07:20", date="2026-12-18", cities=["Chennai"], roles=["Data / Product Analyst"], jobs=[job],
+                runlog=[dict(company="Acme", source="lever", status="error", jobs_total=0, matched=0, note="RuntimeError: Workday HTTP 429")],
+                careers=[], parks=[], park_lists=[], programmes=[], boards=[], fresher_boards=[], seconds=60, timings={},
+                companies=[dict(company="Acme", city="Chennai", parks="", how="Live job feed (auto)", link="", openings=1, found_via="")],
+                profile=dict(dict(degree_level="bachelor", graduation_year=2027, experience_years=0, college="", skip_companies=[]), **profile))
+
+
+class Website(unittest.TestCase):
+    def build(self, result):
+        out = os.path.join(tempfile.mkdtemp(), "_site")
+        build_site.build(result, out)
+        return {n: json.load(open(os.path.join(out, "data", n), encoding="utf-8")) for n in os.listdir(os.path.join(out, "data"))}
+
+    def test_personal_results_are_refused(self):
+        for personal in (dict(college="Some College"), dict(skip_companies=["Acme"])):
+            with self.assertRaises(SystemExit):
+                self.build(results(**personal))
+        skipped = results()
+        skipped["companies"][0]["how"] = jf.SKIPPED
+        with self.assertRaises(SystemExit):
+            self.build(skipped)
+
+    def test_only_listed_fields_are_published(self):
+        files = self.build(results())
+        self.assertNotIn("secret", json.dumps(files))
+        self.assertEqual(set(files["meta.json"]["profile"]), {"degree_level", "graduation_year", "experience_years"})
+
+    def test_wording_suits_any_visitor(self):
+        files = self.build(results())
+        self.assertEqual(files["jobs.json"][0]["why"], "asks 1+ yrs, a little more than a fresher has")
+        self.assertNotIn("Error", files["runlog.json"][0]["note"])
+
+    def test_old_postings_are_not_called_new(self):
+        self.assertEqual(self.build(results())["jobs.json"][0]["seen"], "2026-12-01")
+
+    def test_site_profile_is_neutral(self):
+        with open(os.path.join(ROOT, "web", "site_profile.json"), encoding="utf-8") as f:
+            p = json.load(f)
+        self.assertEqual((p["college"], p["skip_companies"]), ("", []))
+
+
+class LinkCheck(unittest.TestCase):
+    def status(self, code):
+        page = types.SimpleNamespace(status_code=code, url="https://example.com/1", text="", headers={})
+        with mock.patch.object(jf, "get", return_value=page):
+            return jf.check_link("https://example.com/1")[0]
+
+    def test_a_refused_check_is_not_a_broken_link(self):
+        self.assertEqual([self.status(c) for c in (401, 403, 406)], ["NOT CHECKED"] * 3)
+
+    def test_other_answers_are_unchanged(self):
+        self.assertEqual([self.status(c) for c in (200, 404, 410, 429, 500)],
+                         ["LIVE", "BROKEN / CLOSED", "BROKEN / CLOSED", "LIVE (in feed)", "BROKEN"])
+
+
+if __name__ == "__main__":
+    unittest.main()

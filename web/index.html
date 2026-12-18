@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Finder: fresher AI, data and software jobs in India</title>
+<meta name="description" content="Live openings for fresh graduates in AI, data and software across seven Indian cities, read from companies' own job systems every morning. Each one is checked for a working apply link and for whether a fresher can apply.">
+<meta property="og:title" content="Job Finder: fresher AI, data and software jobs in India">
+<meta property="og:description" content="Live openings from companies' own job systems, checked every morning for working links and fresher eligibility.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b8f5d0'/%3E%3Ccircle cx='14' cy='14' r='6.5' fill='none' stroke='%230b0b0b' stroke-width='3'/%3E%3Cpath d='M19 19l6 6' stroke='%230b0b0b' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--soft:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#e3e3e3,#262626);--mint:#b8f5d0;--mintink:#0b0b0b;--field:light-dark(#b8f5d0,#0b0b0b);--fieldink:light-dark(#0b0b0b,#b8f5d0);--chip:light-dark(#f3f3f3,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}h3{font-size:19px;margin:22px 0 8px}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--field);color:var(--fieldink)}
+header p{margin:10px 0 0;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 28px;margin-top:26px}
+.fig b{display:block;font:700 clamp(34px,5vw,56px)/1 "Space Grotesk",Inter,sans-serif}
+.fig span{font-size:15px}
+.week{margin-top:22px;max-width:560px}
+.bar{height:12px;border:2px solid currentColor;border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:currentColor}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px)}
+nav a{flex:none;text-decoration:none;padding:10px 14px;border-radius:99px;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+main.band{padding-top:24px}
+[hidden]{display:none!important}
+.lead{color:var(--soft);margin:0 0 14px;max-width:80ch}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--soft)}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=text],input[type=search],input[type=number],select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+textarea{min-height:90px}
+button{min-height:44px;padding:8px 16px;border-radius:99px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+:focus-visible{outline:3px solid #1f9d5c;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500;padding:6px 14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toggles{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:10px}
+.toggles label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:#1f9d5c;cursor:pointer}
+.count{font-size:15px;color:var(--soft);margin:6px 0 10px}
+.tw{overflow-x:auto;border-top:2px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--soft);padding:10px 10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td small,.muted{color:var(--soft);font-size:13px}
+.co{font-weight:600}
+.v{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid var(--ink)}
+.v.Apply{background:var(--mint);color:var(--mintink);border-color:var(--mint)}
+.v.Maybe{border-style:dashed}
+.v.Not{opacity:.55}
+.new{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600}
+.links a{display:inline-block;margin:0 12px 6px 0;font-weight:600;white-space:nowrap}
+td input[type=text]{min-height:40px;font-size:15px}
+.more{margin:16px 0}
+.next{border:2px solid var(--ink);border-radius:16px;padding:16px 18px;margin:0 0 18px}
+.next ol{margin:8px 0 0;padding-left:22px}
+.next li{margin:6px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 40px}
+.empty{padding:28px 0;color:var(--soft)}
+.status{font-size:14px}
+.saved{color:#1f9d5c;font-weight:600;margin-left:10px}
+.late{margin-top:14px;font-weight:600}
+footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>/* on phones, tables become cards: each cell gets its column name */new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Job Finder</h1>
+  <p id="sub">Loading the latest openings…</p>
+  <div class="figs" id="figs"></div>
+  <p class="late" id="late" hidden></p>
+  <div class="week" id="week" hidden></div>
+</div></header>
+<nav><div class="scroll" id="tabs">
+  <a href="#openings">Openings</a><a href="#drives">Fresher drives</a><a href="#companies">All companies</a><a href="#parks">Tech parks</a><a href="#careers">Careers pages</a><a href="#boards">Job boards</a><a href="#profile">Your profile</a><a href="#log">Run log</a>
+</div></nav>
+<main class="band"><div class="wrap">
+
+<section class="view" id="v-openings">
+  <div class="next" id="next" hidden></div>
+  <div class="filters">
+    <label class="f">Search company or role<input type="search" id="q" placeholder="e.g. analyst, Bosch"></label>
+    <label class="f">City<select id="fcity"><option value="">All cities</option></select></label>
+    <label class="f">Role<select id="frole"><option value="">All roles</option></select></label>
+    <label class="f">Link status<select id="fstat"><option value="live">Live links only</option><option value="">Any status</option></select></label>
+    <label class="f">Sort<select id="fsort"><option value="best">Best match first</option><option value="new">Newest posted first</option><option value="co">Company A to Z</option></select></label>
+  </div>
+  <div class="chips" id="fit" aria-label="Can you apply?"></div>
+  <div class="toggles">
+    <label><input type="checkbox" id="fintern"> Internships and trainee roles only</label>
+    <label><input type="checkbox" id="fhide"> Hide ones I've applied to</label>
+  </div>
+  <p class="count" id="ocount"></p>
+  <div class="tw"><table class="stack"><thead id="ohead"></thead><tbody id="orows"></tbody></table></div>
+  <button class="ghost more" id="omore" hidden>Show 100 more</button>
+  <details><summary>What the verdicts and link statuses mean</summary>
+    <p class="lead"><b>Apply</b>: fresher, intern or 0 years asked, open to 2027 graduates, and no Master's or PhD required. <b>Stretch</b>: slightly above you, such as about 1 year asked or a Master's preferred. <b>Maybe</b>: the posting states no years or degree, so read it. <b>Not eligible</b>: senior title, 2 or more years, a Master's or PhD required, or other batches only. The line under each verdict is quoted from the posting. The check is automatic and can be wrong, so read the posting before you apply.</p>
+    <p class="lead"><b>LIVE</b>: the apply page or the company's job system confirms the opening. <b>LIVE (in feed)</b>: the site blocked the check, but the opening is in the company's live feed. <b>LIKELY LIVE</b>: seen in the last 7 days, not re-checked today.</p>
+  </details>
+</section>
+
+<section class="view" id="v-drives" hidden>
+  <h2>Fresher drives</h2>
+  <p class="lead">Graduate programmes, read on every run. "What the page says" looks for the batch years each official page names. Always confirm dates on the official page.</p>
+  <div class="tw"><table class="stack"><thead><tr><th>Company</th><th>Programme</th><th>What the page says</th><th>Notes</th><th>Link</th></tr></thead><tbody id="drows"></tbody></table></div>
+</section>
+
+<section class="view" id="v-companies" hidden>
+  <h2>All companies</h2>
+  <p class="lead">Every company the finder knows in each city, how it is checked, and its live openings for your roles.</p>
+  <div class="filters">
+    <label class="f">Search company<input type="search" id="cq"></label>
+    <label class="f">City<select id="ccity"><option value="">All cities</option></select></label>
+    <label class="f">How it's checked<select id="chow"><option value="">Any</option></select></label>
+  </div>
+  <div class="toggles"><label><input type="checkbox" id="copen"> Only companies with live openings</label></div>
+  <p class="count" id="ccount"></p>
+  <div class="tw"><table class="stack"><thead><tr><th>Company</th><th>City</th><th>Tech park</th><th>How it's checked</th><th>Openings</th><th>Link</th></tr></thead><tbody id="crows"></tbody></table></div>
+  <button class="ghost more" id="cmore" hidden>Show 100 more</button>
+</section>
+
+<section class="view" id="v-parks" hidden>
+  <h2>Tech parks</h2>
+  <div class="filters"><label class="f">City<select id="pcity"></select></label><label class="f">Tech park<select id="ppark"><option value="">All parks</option></select></label></div>
+  <p class="lead" id="plead"></p>
+  <div class="tw"><table class="stack"><thead><tr><th>Tech park</th><th>Area</th><th>Companies found</th><th>Openings</th><th>List</th></tr></thead><tbody id="psum"></tbody></table></div>
+  <h3>Companies in each park</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>Tech park</th><th>Company</th><th>How it's checked</th><th>Openings</th><th>Link</th></tr></thead><tbody id="prows"></tbody></table></div>
+  <button class="ghost more" id="pmore" hidden>Show 100 more</button>
+  <details><summary>Where each park's list comes from</summary><div class="tw"><table class="stack"><thead><tr><th>Tech park</th><th>List</th><th>Source</th></tr></thead><tbody id="psrc"></tbody></table></div></details>
+</section>
+
+<section class="view" id="v-careers" hidden>
+  <h2>Careers pages</h2>
+  <p class="lead">Big employers without a public job feed. Each link opens their careers search, filtered to the city where the site allows it.</p>
+  <div class="filters"><label class="f">City<select id="kcity"><option value="">All cities</option></select></label></div>
+  <div class="tw"><table class="stack"><thead><tr><th>Company</th><th>City</th><th>Tech park</th><th>Page</th></tr></thead><tbody id="krows"></tbody></table></div>
+</section>
+
+<section class="view" id="v-boards" hidden>
+  <h2>Job boards</h2>
+  <p class="lead">Ready-made searches. They open on the job sites themselves, which don't allow automated reading.</p>
+  <div class="filters"><label class="f">City<select id="bcity"></select></label><label class="f">Show<select id="bkind"><option value="">Internships and jobs</option><option value="Internship">Internships</option><option value="Job">Jobs</option></select></label></div>
+  <h3>For freshers</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>What</th><th>Role</th><th>Site</th><th>Link</th></tr></thead><tbody id="brows1"></tbody></table></div>
+  <h3>Searches by role</h3>
+  <div class="tw"><table class="stack"><thead><tr><th>Search</th><th>Board</th><th>Link</th></tr></thead><tbody id="brows2"></tbody></table></div>
+</section>
+
+<section class="view" id="v-profile" hidden>
+  <h2>Your profile</h2>
+  <p class="lead" id="pfline"></p>
+  <div class="cols">
+    <label class="f">Your college, for the "Find alumni" links<input type="text" id="scollege" autocomplete="off"></label>
+    <label class="f">Applications per week (your target)<input type="number" id="starget" min="1" max="100"></label>
+  </div>
+  <label class="f" style="margin-top:12px">Companies to skip, separated by commas<textarea id="sskip"></textarea></label>
+  <p class="muted">Openings, careers pages and fresher drives from these companies are hidden for you.</p>
+  <button id="ssave">Save</button> <button id="sclear" class="ghost">Delete everything saved here</button><span class="saved" id="ssaved" role="status" hidden>Saved</span>
+  <p class="muted">Your ticks, notes and settings are saved in this browser only. They are not sent to this website, and they won't show on your other devices.</p>
+</section>
+
+<section class="view" id="v-log" hidden>
+  <h2>Run log</h2>
+  <p class="lead" id="llead"></p>
+  <div class="tw"><table class="stack"><thead><tr><th>Company</th><th>Job system</th><th>Result</th><th>Openings</th><th>Matching</th></tr></thead><tbody id="lrows"></tbody></table></div>
+  <button class="ghost more" id="lmore" hidden>Show 100 more</button>
+</section>
+
+</div></main>
+<footer class="band"><div class="wrap">
+  <p id="foot" role="status"></p>
+  <p>Openings come from companies' own job systems and are refreshed every morning. This site isn't run by or linked to the companies listed. Never pay anyone to apply for a job.</p>
+  <p>Your ticks and notes stay in your browser. Some park names and offices: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <a href="https://github.com/Maaadhavq/job-finder" target="_blank" rel="noopener">Code and sources on GitHub ↗</a></p>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const href = u => /^https:\/\//.test(u || '') ? esc(u) : '';
+const ext = (u, t) => href(u) ? `<a href="${href(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>` : '';
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = dstr(new Date());
+const monday = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dstr(d); })();
+const weekAgo = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return dstr(d); })();
+const VERDICTS = ['Apply', 'Stretch', 'Maybe', 'Not eligible'];
+const LIVE = ['LIVE', 'LIVE (in feed)', 'LIKELY LIVE'];
+const INTERN = /\b(?:intern(?:ship)?s?|trainee|apprentice(?:ship)?)\b/i;
+const S = {meta: null, jobs: [], companies: null, parks: null, sources: null, runlog: null,
+           track: {}, settings: {college: '', skip_companies: [], weekly_target: 10},
+           fit: new Set(['Apply', 'Stretch', 'Maybe']), shown: {o: 100, c: 100, p: 100, l: 100}};
+
+// ---------- helpers shared with the desktop app
+const skipMatch = name => {
+  const n = String(name || '').toLowerCase().split(/\s+/).join(' ');
+  return (S.settings.skip_companies || []).some(raw => {
+    const s = String(raw || '').toLowerCase().trim().split(/\s+/).join(' ');
+    return s && (n === s || n.startsWith(s + ' ') || n.startsWith(s + '(') || n.includes('(' + s + ')'));
+  });
+};
+const referral = company => {
+  const name = String(company || '').replace(/\s*\(.*?\)/g, '').trim() || company;
+  const base = 'https://www.linkedin.com/search/results/people/?keywords=';
+  return S.settings.college ? base + encodeURIComponent(`"${S.settings.college}" "${name}"`)
+                            : base + encodeURIComponent(`"${name}"`) + '&network=' + encodeURIComponent('["F","S"]');
+};
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-IN', {day: 'numeric', month: 'short'}); };
+const opts = (sel, vals, keepFirst = true) => { const first = keepFirst ? sel.options[0]?.outerHTML || '' : ''; sel.innerHTML = first + vals.map(v => `<option>${esc(v)}</option>`).join(''); };
+
+// ---------- loading, with real progress
+async function load(name, label) {
+  const res = await fetch('data/' + name);
+  if (!res.ok) throw new Error(name + ' ' + res.status);
+  if (!res.body || !label) return res.json();
+  const reader = res.body.getReader(); const parts = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; $('sub').textContent = `${label}… ${Math.round(got / 1024)} KB`; }
+  const all = new Uint8Array(got); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
+  return JSON.parse(new TextDecoder().decode(all));
+}
+
+// ---------- header: the key figures and this week's progress
+const when = d => new Date(d).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata'});
+function header() {
+  const m = S.meta; if (!m) return;
+  $('sub').textContent = `Live openings for fresh graduates: ${m.roles.join(', ')} roles in ${m.cities.join(', ')}. Checked ${when(m.ran_at)} India time; refreshed every morning.`;
+  const days = Math.floor((Date.now() - new Date(m.ran_at)) / 864e5);
+  $('late').hidden = days < 2; $('late').textContent = `The daily refresh hasn't run for ${days} days, so some of these may have closed.`;
+  const live = visibleJobs().filter(j => LIVE.includes(j.status));
+  const n = f => live.filter(j => j.fit === f).length;
+  const fresh = live.filter(j => j.seen === m.date && j.fit !== 'Not eligible').length;
+  $('figs').innerHTML = [[n('Apply'), 'a fresher can apply to'], [n('Stretch'), 'worth a try'], [n('Maybe'), 'to read first'], [fresh, 'new on ' + fmtDate(m.date)]]
+    .map(([v, t]) => `<div class="fig"><b>${v}</b><span>${t}</span></div>`).join('');
+  const target = Math.max(1, +S.settings.weekly_target || 10);
+  const done = Object.values(S.track).filter(t => t.applied && (t.applied_on || '') >= monday).length;
+  $('week').hidden = !Object.keys(S.track).length && !S.settings.updated;  // shown once you tick, note or save something
+  $('week').innerHTML = `<b>This week: ${done} of ${target} applications</b><div class="bar"><i style="width:${Math.min(100, done / target * 100)}%"></i></div>`;
+}
+
+// ---------- openings
+const visibleJobs = () => S.jobs.filter(j => !skipMatch(j.company));
+function filtered() {
+  const q = $('q').value.trim().toLowerCase(), city = $('fcity').value, role = $('frole').value, stat = $('fstat').value;
+  let v = visibleJobs().filter(j => (!S.fit.size || S.fit.has(j.fit)) && (!city || j.city.split(', ').includes(city)) && (!role || j.role === role)
+    && (!stat || LIVE.includes(j.status)) && (!q || (j.company + ' ' + j.title).toLowerCase().includes(q))
+    && (!$('fintern').checked || INTERN.test(j.title)) && (!$('fhide').checked || !S.track[j.id]?.applied));
+  const sort = $('fsort').value;
+  if (sort === 'new') v = v.slice().sort((a, b) => (b.posted || b.seen).localeCompare(a.posted || a.seen));
+  if (sort === 'co') v = v.slice().sort((a, b) => a.company.localeCompare(b.company));
+  return v;
+}
+function jobRow(j) {
+  const t = S.track[j.id] || {};
+  const vcls = j.fit === 'Not eligible' ? 'Not' : j.fit;
+  const asked = [j.exp && `Experience: ${j.exp}`, j.degree && `Degree: ${j.degree}`, j.batch && `Batch: ${j.batch}`].filter(Boolean).join(' · ');
+  return `<tr data-id="${esc(j.id)}">` +
+    `<td><input type="checkbox" class="app" aria-label="Applied to ${esc(j.title)} at ${esc(j.company)}" ${t.applied ? 'checked' : ''}></td>` +
+    `<td><span class="co">${esc(j.company)}</span>${j.seen === S.meta.date ? '<span class="new">New</span>' : ''}<br>${esc(j.title)}<br><small>${esc(j.city)}${j.posted ? ' · posted ' + esc(fmtDate(j.posted)) : ''}${j.parks ? ' · ' + esc(j.parks) : ''}</small></td>` +
+    `<td><span class="v ${vcls}">${esc(j.fit)}</span><br>${esc(j.why)}${asked ? `<br><small>${esc(asked)}</small>` : ''}${j.evidence ? `<br><small>“${esc(j.evidence)}”</small>` : ''}</td>` +
+    `<td class="links">${ext(j.link, 'Apply')}${ext(referral(j.company), S.settings.college ? 'Find alumni' : 'Find people')}</td>` +
+    `<td class="status">${esc(j.status)}${j.note ? `<br><small>${esc(j.note)}</small>` : ''}${j.legit && j.legit !== 'Verified' ? `<br><small>Check this one yourself before applying: ${esc(j.legit_note)}</small>` : ''}</td>` +
+    `<td><input type="text" class="note" aria-label="Notes on ${esc(j.title)} at ${esc(j.company)}" value="${esc(t.notes || '')}" placeholder="Notes"></td></tr>`;
+}
+function renderOpenings() {
+  const v = filtered();
+  const all = visibleJobs(), hidden = all.filter(j => !S.fit.has(j.fit)).length;
+  $('ocount').textContent = `${v.length} openings shown` + (hidden && S.fit.size ? ` (${hidden} with other verdicts are hidden)` : '');
+  $('ohead').innerHTML = '<tr>' + ['Applied', 'Opening', 'Can you apply?', 'Links', 'Link status', 'Notes']
+    .map(h => `<th>${h}</th>`).join('') + '</tr>';
+  $('orows').innerHTML = v.slice(0, S.shown.o).map(jobRow).join('') || `<tr><td colspan="6" class="empty">No openings match these filters.</td></tr>`;
+  $('omore').hidden = v.length <= S.shown.o;
+  renderNext(v);
+  header();
+}
+function renderNext(v) {
+  const rank = Object.fromEntries(VERDICTS.map((x, i) => [x, i]));
+  const q = v.filter(j => LIVE.includes(j.status) && !S.track[j.id]?.applied && (S.track[j.id]?.opened || '') < weekAgo && j.fit !== 'Not eligible')
+    .sort((a, b) => rank[a.fit] - rank[b.fit] || (b.posted || '').localeCompare(a.posted || '')).slice(0, 5);
+  $('next').hidden = false;
+  $('next').innerHTML = q.length
+    ? `<b>Your next ${q.length} to apply</b> <span class="muted">(from this list: Apply first, newest first; opening one moves it off for a week)</span><ol>${q.map(j => `<li><a href="${href(j.link)}" target="_blank" rel="noopener" class="nx" data-id="${esc(j.id)}">${esc(j.company)}: ${esc(j.title)}</a> <span class="muted">${esc(j.fit)} · ${esc(j.city)}</span></li>`).join('')}</ol>`
+    : '<b>Nothing left to open in this list.</b> <span class="muted">Change the filters, or come back after the next daily run.</span>';
+}
+
+// ---------- what you tick and type is kept in this browser (localStorage) and never sent anywhere
+const KEY = 'jobfinder:v1', BLANK = {college: '', skip_companies: [], weekly_target: 10};
+function readSaved() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
+  S.settings = Object.assign({}, BLANK, s && s.settings); S.track = (s && s.track) || {};
+}
+function writeSaved() {
+  try { localStorage.setItem(KEY, JSON.stringify({settings: S.settings, track: S.track})); $('foot').textContent = ''; return true; }
+  catch (e) { $('foot').textContent = "This browser isn't letting the page save, so your ticks and notes will be lost when you close it."; return false; }
+}
+function save(id, patch) {
+  const j = S.jobs.find(x => x.id === id) || {};
+  const cur = S.track[id] || {id, key: j.link || '', company: j.company || '', title: j.title || ''};
+  S.track[id] = Object.assign({}, cur, patch, {updated: today});
+  writeSaved(); header();
+}
+window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { readSaved(); patchRows(); header(); } });  // changed in another tab
+function patchRows() {  // keep rendered rows in step with the tracker without rebuilding a field being typed in
+  for (const tr of document.querySelectorAll('#orows tr[data-id]')) {
+    const t = S.track[tr.dataset.id] || {}, box = tr.querySelector('.app'), note = tr.querySelector('.note');
+    if (box) box.checked = !!t.applied;
+    if (note && note !== document.activeElement) note.value = t.notes || '';
+  }
+}
+document.addEventListener('change', e => {
+  const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+  const id = tr.dataset.id, t = S.track[id] || {};
+  if (e.target.classList.contains('app')) save(id, e.target.checked ? {applied: true, applied_on: t.applied_on || today} : {applied: false, applied_on: ''});
+  if (e.target.classList.contains('note') && (t.notes || '') !== e.target.value) save(id, {notes: e.target.value});
+});
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.nx'); if (a) { save(a.dataset.id, {opened: today}); setTimeout(renderOpenings, 300); }
+});
+// ---------- other views
+function renderDrives() {
+  const rows = (S.meta.programmes || []).filter(p => !skipMatch(p.company));
+  $('drows').innerHTML = rows.map(p => `<tr><td class="co">${esc(p.company)}</td><td>${esc(p.programme)}</td><td>${esc(p.status)}${p.evidence ? `<br><small>“${esc(p.evidence)}”</small>` : ''}${p.changed ? '<br><b>Changed since the last run</b>' : ''}</td><td><small>${esc(p.notes)}</small></td><td class="links">${ext(p.url, 'Official page')}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="empty">No fresher programmes to show.</td></tr>';
+}
+async function renderCompanies() {
+  if (!S.companies) { $('ccount').textContent = 'Loading companies…'; S.companies = await load('companies.json'); opts($('chow'), [...new Set(S.companies.map(c => c.how))].sort()); }
+  const q = $('cq').value.trim().toLowerCase(), city = $('ccity').value, how = $('chow').value;
+  const v = S.companies.map(c => skipMatch(c.company) ? Object.assign({}, c, {how: 'Skipped (on your skip list)', openings: 0}) : c)
+    .filter(c => (!city || c.city === city) && (!how || c.how === how) && (!q || c.company.toLowerCase().includes(q)) && (!$('copen').checked || c.openings > 0))
+    .sort((a, b) => b.openings - a.openings || a.company.localeCompare(b.company));
+  $('ccount').textContent = `${v.length} rows`;
+  $('crows').innerHTML = v.slice(0, S.shown.c).map(c => `<tr><td class="co">${esc(c.company)}</td><td>${esc(c.city)}</td><td>${esc(c.parks)}</td><td>${esc(c.how)}<br><small>${esc(c.found_via)}</small></td><td>${c.openings}</td><td class="links">${ext(c.link, 'Open')}</td></tr>`).join('');
+  $('cmore').hidden = v.length <= S.shown.c;
+}
+async function renderParks() {
+  if (!S.parks) { $('plead').textContent = 'Loading tech parks…'; [S.parks, S.sources] = await Promise.all([load('parks.json'), load('park_sources.json')]); opts($('pcity'), [...new Set(S.parks.map(p => p.city))], false); }
+  const city = $('pcity').value, pk = S.parks.filter(p => p.city === city);
+  const by = new Map(); for (const p of pk) { if (!by.has(p.park)) by.set(p.park, {park: p.park, area: p.area, top20: p.top20, list: p.list, n: 0, open: 0}); const s = by.get(p.park); if (!p.company.startsWith('(')) s.n++; s.open += skipMatch(p.company) ? 0 : p.openings; }
+  const parks = [...by.values()];
+  const sel = $('ppark'), keep = sel.value; opts(sel, parks.map(p => p.park)); if (parks.some(p => p.park === keep)) sel.value = keep;
+  const noParks = (S.meta.cities || []).filter(c => !S.parks.some(p => p.city === c));
+  $('plead').textContent = `${parks.length} IT parks in ${city}, the main 20 first. Openings are live openings for your roles at companies in that park. Lists from government SEZ papers name every registered company; public pages name only some.` + (noParks.length ? ` No park lists yet for ${noParks.join(' and ')}.` : '');
+  $('psum').innerHTML = parks.map(p => `<tr><td class="co">${esc(p.park)}${p.top20 ? ' <span class="muted">· top 20</span>' : ''}</td><td>${esc(p.area)}</td><td>${p.n}</td><td>${p.open}</td><td><small>${esc(p.list)}</small></td></tr>`).join('');
+  const rows = pk.filter(p => (!sel.value || p.park === sel.value) && !p.company.startsWith('('));
+  $('prows').innerHTML = rows.slice(0, S.shown.p).map(p => { const sk = skipMatch(p.company); return `<tr><td>${esc(p.park)}</td><td class="co">${esc(p.company)}</td><td>${esc(sk ? 'Skipped (on your skip list)' : p.how)}</td><td>${sk ? 0 : p.openings}</td><td class="links">${ext(p.link, 'Open')}</td></tr>`; }).join('');
+  $('pmore').hidden = rows.length <= S.shown.p;
+  $('psrc').innerHTML = S.sources.filter(s => s.city === city).map(s => `<tr><td>${esc(s.park)}</td><td>${esc(s.list)}</td><td>${href(s.url) ? ext(s.url, s.source || 'Source') : esc(s.source)}</td></tr>`).join('');
+}
+function renderCareers() {
+  const city = $('kcity').value;
+  $('krows').innerHTML = (S.meta.careers || []).filter(c => !skipMatch(c.company) && (!city || c.city.split(', ').includes(city)))
+    .map(c => `<tr><td class="co">${esc(c.company)}</td><td>${esc(c.city)}</td><td><small>${esc(c.parks)}</small></td><td class="links">${ext(c.url, 'Careers page')}</td></tr>`).join('');
+}
+function renderBoards() {
+  const city = $('bcity').value, kind = $('bkind').value;
+  $('brows1').innerHTML = (S.meta.fresher_boards || []).filter(b => b.city === city && (!kind || b.kind === kind))
+    .map(b => `<tr><td>${esc(b.what)}</td><td>${esc(b.role)}</td><td>${esc(b.site)}</td><td class="links">${ext(b.url, 'Open')}</td></tr>`).join('');
+  $('brows2').innerHTML = (S.meta.boards || []).filter(b => b.city === city)
+    .map(b => `<tr><td>${esc(b.search)}</td><td>${esc(b.board)}</td><td class="links">${ext(b.url, 'Open')}</td></tr>`).join('');
+}
+async function renderLog() {
+  if (!S.runlog) { $('llead').textContent = 'Loading the run log…'; S.runlog = await load('runlog.json'); }
+  const m = S.meta, t = m.timings || {};
+  $('llead').textContent = `Last run ${when(m.ran_at)}, ${Math.round(m.seconds / 60)} minutes: ` + Object.entries(t).map(([k, v]) => `${k.toLowerCase()} ${v} s`).join(', ') + '.';
+  const v = S.runlog.slice().sort((a, b) => (a.status === 'ok') - (b.status === 'ok') || b.matched - a.matched);
+  $('lrows').innerHTML = v.slice(0, S.shown.l).map(x => `<tr><td class="co">${esc(x.company)}</td><td>${esc(x.source)}</td><td>${esc(x.status)}${x.note ? `<br><small>${esc(x.note)}</small>` : ''}</td><td>${x.jobs}</td><td>${x.matched}</td></tr>`).join('');
+  $('lmore').hidden = v.length <= S.shown.l;
+}
+function profileView() {
+  const p = S.meta.profile || {}, yrs = p.experience_years || 0;
+  $('pfline').textContent = `"Can you apply?" is checked for a B.Tech or B.E. student graduating in ${p.graduation_year || 2027} with ${yrs ? yrs + ' years of' : 'no full-time'} work experience. If that isn't you, go by the line quoted under each verdict.`;
+  $('scollege').value = S.settings.college || ''; $('starget').value = S.settings.weekly_target || 10; $('sskip').value = (S.settings.skip_companies || []).join(', ');
+}
+const said = text => { $('ssaved').textContent = text; $('ssaved').hidden = false; setTimeout(() => { $('ssaved').hidden = true; }, 2500); };
+$('ssave').addEventListener('click', () => {
+  S.settings = {college: $('scollege').value.trim(), weekly_target: Math.max(1, Math.min(100, +$('starget').value || 10)),
+    skip_companies: $('sskip').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean), updated: today};
+  const ok = writeSaved(); renderAll(); said(ok ? 'Saved' : 'Not saved: this browser is blocking it');
+});
+$('sclear').addEventListener('click', () => {
+  if (!confirm('Delete your ticks, notes and settings from this browser? This cannot be undone.')) return;
+  try { localStorage.removeItem(KEY); } catch (e) { /* nothing was saved */ }
+  readSaved(); renderAll(); said('Deleted');
+});
+
+// ---------- routing and events
+const VIEWS = {openings: renderOpenings, drives: renderDrives, companies: renderCompanies, parks: renderParks, careers: renderCareers, boards: renderBoards, profile: profileView, log: renderLog};
+function route() {
+  const name = (location.hash || '#openings').slice(1), v = VIEWS[name] ? name : 'openings';
+  for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== 'v-' + v;
+  for (const a of document.querySelectorAll('#tabs a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false');
+  if (S.meta) Promise.resolve(VIEWS[v]()).catch(e => { $('foot').textContent = 'Could not load this part: ' + e.message; });
+}
+function renderAll() { header(); route(); }
+window.addEventListener('hashchange', route);
+for (const id of ['q', 'fcity', 'frole', 'fstat', 'fsort', 'fintern', 'fhide']) $(id).addEventListener(id === 'q' ? 'input' : 'change', () => { S.shown.o = 100; renderOpenings(); });
+for (const id of ['cq', 'ccity', 'chow', 'copen']) $(id).addEventListener(id === 'cq' ? 'input' : 'change', () => { S.shown.c = 100; renderCompanies(); });
+$('pcity').addEventListener('change', () => { $('ppark').value = ''; S.shown.p = 100; renderParks(); });
+$('ppark').addEventListener('change', () => { S.shown.p = 100; renderParks(); });
+$('kcity').addEventListener('change', renderCareers);
+for (const id of ['bcity', 'bkind']) $(id).addEventListener('change', renderBoards);
+$('omore').addEventListener('click', () => { S.shown.o += 100; renderOpenings(); });
+$('cmore').addEventListener('click', () => { S.shown.c += 100; renderCompanies(); });
+$('pmore').addEventListener('click', () => { S.shown.p += 100; renderParks(); });
+$('lmore').addEventListener('click', () => { S.shown.l += 100; renderLog(); });
+$('fit').innerHTML = VERDICTS.map(v => `<button type="button" aria-pressed="${S.fit.has(v)}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+$('fit').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  const v = b.dataset.v; S.fit.has(v) ? S.fit.delete(v) : S.fit.add(v); b.setAttribute('aria-pressed', S.fit.has(v)); S.shown.o = 100; renderOpenings();
+});
+
+// ---------- start
+(async () => {
+  readSaved();
+  try {
+    S.meta = await load('meta.json');
+    S.jobs = await load('jobs.json', 'Loading openings');
+    const cities = S.meta.cities;
+    opts($('fcity'), cities); opts($('frole'), S.meta.roles); opts($('ccity'), cities); opts($('kcity'), cities); opts($('bcity'), cities, false);
+    renderAll(); renderBoards();
+  } catch (e) { $('sub').textContent = 'The openings could not be loaded: ' + e.message; }
+})();
+}
+</script>
+</body>
+</html>

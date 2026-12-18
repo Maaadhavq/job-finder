@@ -17,3 +17,6 @@ CLAUDE.local.md
 
 # Test runs (the results include your profile)
 scratch-data/
+
+# The built website (GitHub builds its own copy every morning)
+_site/

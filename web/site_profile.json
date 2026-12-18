@@ -1,0 +1,11 @@
+{
+ "_help": "Who the public website checks openings for. Keep it general: no college, no skip list, nothing personal. The website workflow copies this to profile.json before it searches.",
+ "degree": "B.Tech / B.E.",
+ "degree_level": "bachelor",
+ "graduation_year": 2027,
+ "graduation_month": 6,
+ "experience_years": 0,
+ "college": "",
+ "weekly_target": 10,
+ "skip_companies": []
+}
