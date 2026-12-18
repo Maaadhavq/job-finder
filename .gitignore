@@ -11,3 +11,9 @@ __pycache__/
 venv/
 .env
 profile.json
+
+# Personal notes for Claude Code
+CLAUDE.local.md
+
+# Test runs (the results include your profile)
+scratch-data/

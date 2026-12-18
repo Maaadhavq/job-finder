@@ -3524,6 +3524,820 @@
     "companies": [],
     "sources": []
    }
+  ],
+  "Delhi NCR": [
+   {
+    "park": "DLF Cyber City",
+    "area": "DLF Phase 2, Gurugram",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Accenture",
+     "Airbnb",
+     "American Express",
+     "Assimilate Solutions",
+     "Avizva",
+     "Axtria",
+     "Bain & Company",
+     "BlackRock",
+     "Boston Consulting Group",
+     "BT Group",
+     "Cargill",
+     "CEVA Logistics",
+     "CNH Industrial",
+     "Cognizant",
+     "Concentrix",
+     "Cvent",
+     "Deloitte",
+     "DSV",
+     "EXL",
+     "Infogain",
+     "Infosys BPM",
+     "Insight Enterprises",
+     "KPMG",
+     "Mercer",
+     "Mphasis",
+     "Optum",
+     "Personiv",
+     "TCS",
+     "Thoughtworks",
+     "UnitedLex"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     },
+     {
+      "name": "KPMG in India: office addresses",
+      "url": "https://kpmg.com/in/en/about/offices.html"
+     },
+     {
+      "name": "AddressAdvisors blog: MNC companies in Gurgaon",
+      "url": "https://addressadvisors.com/blog/list-of-mnc-companies-in-gurgaon"
+     },
+     {
+      "name": "AddressAdvisors blog: tech parks in Delhi",
+      "url": "https://addressadvisors.com/blog/tech-parks-in-delhi-it-hubs-and-office-spaces"
+     },
+     {
+      "name": "News: Airbnb takes space in DLF Cyber City (Jun 2026)",
+      "url": ""
+     },
+     {
+      "name": "OpenStreetMap: offices drawn inside the park (Dec 2026)",
+      "url": "https://www.openstreetmap.org/copyright"
+     }
+    ]
+   },
+   {
+    "park": "Candor TechSpace Sector 48",
+    "area": "Sector 48 (Tikri), Gurugram",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Aon",
+     "Bravura Solutions",
+     "Capgemini",
+     "Cognizant",
+     "Evalueserve",
+     "Fidelity International",
+     "Guardian Life",
+     "InterGlobe Technology Quotient",
+     "Majorel",
+     "Marelli",
+     "Midland Credit Management",
+     "NTT DATA",
+     "QuEST Global",
+     "R1 RCM",
+     "Teleperformance",
+     "TrueBlue",
+     "Wipro",
+     "Xceedance",
+     "Zinnia"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "Candor TechSpace Sector 21",
+    "area": "Sector 21 (Dundahera), Gurugram",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Accenture",
+     "Admiral Group",
+     "Binary Semantics",
+     "Carelon (Elevance Health)",
+     "Clairvolex",
+     "Cognizant",
+     "HCLTech",
+     "Highspring",
+     "Moody's",
+     "NatWest",
+     "Publicis Groupe (TLG India)",
+     "R1 RCM",
+     "Saxo Bank"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "Candor TechSpace Sector 135",
+    "area": "Sector 135, Noida",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Airtel",
+     "Aristocrat",
+     "Axtria",
+     "Cognizant",
+     "Conduent",
+     "Genpact",
+     "Hexaware",
+     "LifeWorks (TELUS Health)",
+     "Marsh McLennan",
+     "NEC Corporation India",
+     "Newgen Software",
+     "Qualcomm",
+     "R1 RCM",
+     "Samsung Electronics",
+     "Straive (SPI Technologies)",
+     "TCS",
+     "Teleperformance",
+     "TELUS Digital"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "DLF Downtown",
+    "area": "DLF Phase 3, Gurugram",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Amazon",
+     "Barclays",
+     "COWI",
+     "HP",
+     "KKR",
+     "LinkedIn",
+     "Microsoft",
+     "National Australia Bank",
+     "PwC",
+     "S&P Global"
+    ],
+    "sources": [
+     {
+      "name": "DLF's own page: DLF Downtown tenants",
+      "url": "https://www.dlf.in/offices/gurugram/dlf-downtown"
+     },
+     {
+      "name": "OpenStreetMap: offices drawn inside the park (Dec 2026)",
+      "url": "https://www.openstreetmap.org/copyright"
+     }
+    ]
+   },
+   {
+    "park": "International Tech Park Gurgaon (ITPG)",
+    "area": "Sector 59 (Behrampur), Gurugram",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Accertify",
+     "Admiral Group",
+     "Allianz",
+     "Anaptyss",
+     "Arise IIP",
+     "Consat",
+     "Optum",
+     "Phonon",
+     "Rastreator",
+     "SoftwareOne",
+     "Stryker",
+     "Thoughtworks",
+     "Toluna"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "DLF World Tech Park",
+    "area": "Sector 30 (Silokhera), Gurugram",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Amadeus",
+     "ApplyBoard",
+     "AXA XL",
+     "Daffodil Software",
+     "Decision Point",
+     "Foundever",
+     "ION Group",
+     "JLL",
+     "LifeWorks (TELUS Health)",
+     "Unthinkable Solutions",
+     "WNS",
+     "ZS Associates"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "ASF Insignia SEZ",
+    "area": "Gwal Pahari, Gurugram",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Ericsson",
+     "EXL",
+     "GlobalLogic",
+     "Impetus",
+     "MRI Software",
+     "TCS",
+     "WM Universal Solutions"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     },
+     {
+      "name": "OpenStreetMap: offices drawn inside the park (Dec 2026)",
+      "url": "https://www.openstreetmap.org/copyright"
+     }
+    ]
+   },
+   {
+    "park": "Artha SEZ",
+    "area": "Techzone 4, Greater Noida",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Anvay IT Solutions",
+     "Cloudscience Labs",
+     "Crayon",
+     "DanCenter",
+     "Etelligens Technologies",
+     "In2IT Technologies",
+     "Inadev",
+     "JK Tech",
+     "Kyndryl",
+     "Netision Technologies",
+     "R Systems",
+     "Vervesemi",
+     "Zimetrics"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "NSL Techzone (Golden Tower SEZ)",
+    "area": "Sector 144, Noida",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Absax Technologies",
+     "Cyient",
+     "EXL",
+     "Gaming Laboratories International",
+     "HCLTech",
+     "IeSmarttech",
+     "S.Emobility Technology",
+     "S.iPay Technology",
+     "SEW (Smart Energy Water)",
+     "TO THE NEW"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "Oxygen Business Park",
+    "area": "Sector 144, Noida",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Arm",
+     "EXL",
+     "GlobalLogic",
+     "Ingenuity Gaming",
+     "MetLife",
+     "NTT DATA",
+     "Optum",
+     "Publicis Groupe (TLG India)"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "Horizon Center",
+    "area": "Golf Course Road, DLF Phase 5, Gurugram",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "American Express",
+     "Apple",
+     "Coca-Cola",
+     "DP World",
+     "GSK",
+     "Hyatt",
+     "Oracle",
+     "Samsung Electronics"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: One Horizon Center",
+      "url": "https://en.wikipedia.org/wiki/One_Horizon_Center"
+     },
+     {
+      "name": "Built In: companies in Gurgaon",
+      "url": "https://builtin.com/articles/companies-in-gurgaon"
+     }
+    ]
+   },
+   {
+    "park": "Mikado SEZ",
+    "area": "Behrampur / Balola, Gurugram",
+    "top20": true,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Calance",
+     "dunnhumby",
+     "GCD Energy Consultants",
+     "IBM",
+     "Johnson Controls",
+     "Straive (SPI Technologies)"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "Infocity and EHTP",
+    "area": "Sectors 33 and 34, Gurugram",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "HCLTech",
+     "Hughes Systique",
+     "Infosys",
+     "Stellar Data Recovery"
+    ],
+    "sources": [
+     {
+      "name": "Housing.com: IT companies in Gurgaon",
+      "url": "https://housing.com/news/it-companies-in-gurgaon"
+     },
+     {
+      "name": "OpenStreetMap: offices drawn inside the park (Dec 2026)",
+      "url": "https://www.openstreetmap.org/copyright"
+     }
+    ]
+   },
+   {
+    "park": "Logix Cyber Park",
+    "area": "Sector 62, Noida",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Barclays",
+     "Concentrix",
+     "Panasonic",
+     "Samsung Electronics"
+    ],
+    "sources": [
+     {
+      "name": "Housing.com listing: Logix Cyber Park (property site, unverified)",
+      "url": "https://housing.com/commercial/logix-cyber-park-in-sector-62-1-noida-cpid-144588"
+     }
+    ]
+   },
+   {
+    "park": "Advant Navis Business Park",
+    "area": "Sector 142, Noida",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "IndiaMART",
+     "KPMG"
+    ],
+    "sources": [
+     {
+      "name": "KPMG in India: office addresses",
+      "url": "https://kpmg.com/in/en/about/offices.html"
+     },
+     {
+      "name": "IndiaMART newsletter: head office address",
+      "url": "https://newsletters.indiamart.com"
+     }
+    ]
+   },
+   {
+    "park": "Atrium Place",
+    "area": "Udyog Vihar Phase 5, Gurugram",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Google"
+    ],
+    "sources": [
+     {
+      "name": "The Tribune: Google leases 6.2 lakh sq ft in Gurugram (2026)",
+      "url": "https://www.tribuneindia.com/news/business/google-leases-6-2-lakh-sq-ft-office-space-in-gurugram-to-pay-rs-671-crore-rent-over-5-years/"
+     }
+    ]
+   },
+   {
+    "park": "Delhi IT Park",
+    "area": "Shastri Park, Delhi",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Genpact"
+    ],
+    "sources": [
+     {
+      "name": "Company registry address: Genpact India",
+      "url": "https://www.instafinancials.com/company/genpact-india/U74899DL1996ULT082960"
+     },
+     {
+      "name": "Wikipedia: Delhi IT Park",
+      "url": "https://en.wikipedia.org/wiki/Delhi_IT_Park"
+     }
+    ]
+   },
+   {
+    "park": "DLF Cyber Park",
+    "area": "Udyog Vihar Phase 3, Gurugram",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": [
+     {
+      "name": "DLF's own page: DLF Cyberpark (names no office tenants)",
+      "url": "https://www.dlf.in/offices/gurugram/dlf-cyberpark"
+     }
+    ]
+   },
+   {
+    "park": "DLF Tech Park Noida",
+    "area": "Sector 143A, Noida",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": [
+     {
+      "name": "DLF's own page: DLF Tech Park (names no tenants)",
+      "url": "https://www.dlf.in/offices/noida/dlf-tech-park"
+     }
+    ]
+   },
+   {
+    "park": "Express Trade Towers",
+    "area": "Sectors 16A and 132, Noida",
+    "top20": false,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Microsoft",
+     "Oracle"
+    ],
+    "sources": [
+     {
+      "name": "Housing.com: IT companies in Noida",
+      "url": "https://housing.com/news/top-it-companies-in-noida"
+     }
+    ]
+   },
+   {
+    "park": "Ansal IT City",
+    "area": "Techzone, Greater Noida",
+    "top20": false,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Agami Technologies",
+     "Insight Enterprises",
+     "Vidya Mantra"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "GTV Tech SEZ",
+    "area": "Sohna Road, Gurugram",
+    "top20": false,
+    "list": "Official SEZ unit list",
+    "companies": [
+     "Defsys Solutions"
+    ],
+    "sources": [
+     {
+      "name": "Noida SEZ office: official list of companies working in private SEZs (read Dec 2026)",
+      "url": "https://nsez.gov.in/PrivateSez.aspx"
+     }
+    ]
+   },
+   {
+    "park": "Stellar IT Park",
+    "area": "Sector 62, Noida",
+    "top20": false,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "Iris Tech Park",
+    "area": "Sector 48, Sohna Road, Gurugram",
+    "top20": false,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   },
+   {
+    "park": "World Trade Centre",
+    "area": "Nauroji Nagar, Delhi",
+    "top20": false,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": []
+   }
+  ],
+  "Coimbatore": [
+   {
+    "park": "KGISL SEZ and IndiaLand Tech Park",
+    "area": "Keeranatham, Saravanampatti",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
+    "companies": [
+     "Accenture",
+     "Amazon",
+     "ATMECS",
+     "Birlasoft",
+     "Bosch",
+     "Cognizant",
+     "Connected Value Health Solutions",
+     "Cotiviti",
+     "Dotts Tech",
+     "EbixCash",
+     "Expleo",
+     "Freespace",
+     "Hexaware",
+     "InfoVision",
+     "KGiSL",
+     "MaxVal",
+     "NTT DATA",
+     "Presidio",
+     "Saama",
+     "State Street",
+     "UST",
+     "Verticurl",
+     "Visteon"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee agendas, Aug 2024 to Apr 2025",
+      "url": "https://mepz.gov.in/agendas/"
+     },
+     {
+      "name": "The Tribune (press release): State Street moves into IndiaLand Tech Park",
+      "url": "https://www.tribuneindia.com/news/business/a-new-chapter-begins-state-street-moves-into-indialand-tech-park-strengthening-coimbatores-rise-as-a-global-tech-hub"
+     },
+     {
+      "name": "RoofandFloor blog: IT parks in Coimbatore",
+      "url": "https://www.roofandfloor.com/coimbatore/blog/it-parks-in-coimbatore"
+     },
+     {
+      "name": "Wikipedia: Economy of Coimbatore",
+      "url": "https://en.wikipedia.org/wiki/Economy_of_Coimbatore"
+     }
+    ]
+   },
+   {
+    "park": "ELCOT SEZ and TIDEL Park",
+    "area": "Vilankurichi, Peelamedu",
+    "top20": true,
+    "list": "Partial (govt approval papers + public pages)",
+    "companies": [
+     "Accenture",
+     "Access Healthcare",
+     "Atom8 IT Solutions",
+     "Bosch",
+     "Fuzionest",
+     "Greenworks Technology Solutions",
+     "HCLTech",
+     "IBM",
+     "Kovai.co",
+     "LTIMindtree",
+     "NEXT Techno Enterprises",
+     "Payoda",
+     "State Street",
+     "Tech Mahindra",
+     "Wipro"
+    ],
+    "sources": [
+     {
+      "name": "MEPZ SEZ office (Tamil Nadu): approval committee agendas, Aug 2024 to Apr 2025",
+      "url": "https://mepz.gov.in/agendas/"
+     },
+     {
+      "name": "Tamil Nadu IT department: Coimbatore IT/ITES SEZ park",
+      "url": "https://it.tn.gov.in/ar/node/328"
+     },
+     {
+      "name": "AddressAdvisors blog: MNC companies in Coimbatore",
+      "url": "https://addressadvisors.com/blog/top-mnc-companies-in-coimbatore"
+     },
+     {
+      "name": "PlacementPreparation blog: product companies in Coimbatore (Apr 2024)",
+      "url": "https://www.placementpreparation.io/blog/top-product-based-companies-in-coimbatore/"
+     },
+     {
+      "name": "Wikipedia: TIDEL Park Coimbatore (older copy)",
+      "url": "https://wiki2.org/en/TIDEL_Park_Coimbatore"
+     },
+     {
+      "name": "OpenStreetMap: offices drawn inside the park (Dec 2026)",
+      "url": "https://www.openstreetmap.org/copyright"
+     }
+    ]
+   },
+   {
+    "park": "KCT Tech Park",
+    "area": "Saravanampatti",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Capgemini",
+     "Cognizant",
+     "Cresc Datasoft",
+     "Ford",
+     "Forge Accelerator",
+     "iGlitz Technologies",
+     "Sakthi Finance",
+     "Spagylo Tech",
+     "State Street",
+     "Thoughtworks",
+     "Ultramain Systems",
+     "Vanenburg Software"
+    ],
+    "sources": [
+     {
+      "name": "Wikipedia: KCT Tech Park",
+      "url": "https://en.wikipedia.org/wiki/KCT_Tech_Park"
+     },
+     {
+      "name": "RoofandFloor blog: IT parks in Coimbatore",
+      "url": "https://www.roofandfloor.com/coimbatore/blog/it-parks-in-coimbatore"
+     },
+     {
+      "name": "OpenStreetMap: offices drawn inside the park (Dec 2026)",
+      "url": "https://www.openstreetmap.org/copyright"
+     }
+    ]
+   },
+   {
+    "park": "Hanudev Infopark",
+    "area": "Udayampalayam",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Aximsoft",
+     "Capgemini",
+     "Cruzze Solutions",
+     "Kovai.co",
+     "Payoda",
+     "QBrainX",
+     "Sparkout Tech Solutions",
+     "SquashApps",
+     "Vaanam Technologies"
+    ],
+    "sources": [
+     {
+      "name": "RoofandFloor blog: IT parks in Coimbatore",
+      "url": "https://www.roofandfloor.com/coimbatore/blog/it-parks-in-coimbatore"
+     },
+     {
+      "name": "AddressAdvisors blog: MNC companies in Coimbatore",
+      "url": "https://addressadvisors.com/blog/top-mnc-companies-in-coimbatore"
+     }
+    ]
+   },
+   {
+    "park": "Rathinam Tech Park (Span Ventures SEZ)",
+    "area": "Eachanari",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "HCLTech",
+     "Ispectra Technologies"
+    ],
+    "sources": [
+     {
+      "name": "AddressAdvisors blog: MNC companies in Coimbatore",
+      "url": "https://addressadvisors.com/blog/top-mnc-companies-in-coimbatore"
+     },
+     {
+      "name": "PlacementPreparation blog: product companies in Coimbatore (Apr 2024)",
+      "url": "https://www.placementpreparation.io/blog/top-product-based-companies-in-coimbatore/"
+     },
+     {
+      "name": "Office Hub listing: Ispectra Technologies",
+      "url": "https://www.office-hub.com/in/properties/2nd-floor-rathinam-techzone-span-ventures-sez-block-a1-pollachi-main-rd-eachanari-coimbatore-tamil-nadu-a0vQg00000NHIo5IAH"
+     }
+    ]
+   },
+   {
+    "park": "SVB Tech Park",
+    "area": "Kalapatti",
+    "top20": true,
+    "list": "Public pages (partial)",
+    "companies": [
+     "Deloitte"
+    ],
+    "sources": [
+     {
+      "name": "Deloitte: Coimbatore office address",
+      "url": "https://www2.deloitte.com/in/en/footerlinks/office-locator/india-offices/Coimbatore.html"
+     }
+    ]
+   },
+   {
+    "park": "Global Techpark",
+    "area": "Kalapatti",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": [
+     {
+      "name": "Wikipedia: Economy of Coimbatore",
+      "url": "https://en.wikipedia.org/wiki/Economy_of_Coimbatore"
+     }
+    ]
+   },
+   {
+    "park": "KPR Tech Park",
+    "area": "Neelambur",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": [
+     {
+      "name": "Wikipedia: Economy of Coimbatore",
+      "url": "https://en.wikipedia.org/wiki/Economy_of_Coimbatore"
+     }
+    ]
+   },
+   {
+    "park": "Aditya Techno Park",
+    "area": "Saravanampatti",
+    "top20": true,
+    "list": "No tenant list found yet",
+    "companies": [],
+    "sources": [
+     {
+      "name": "Wikipedia: Economy of Coimbatore",
+      "url": "https://en.wikipedia.org/wiki/Economy_of_Coimbatore"
+     }
+    ]
+   }
   ]
  },
  "other_offices": {
@@ -6528,6 +7342,9 @@
    ]
   },
   "Genpact": {
+   "ats": [
+    "workday:genpact.wd108.myworkdayjobs.com|genpact|External_Careers"
+   ],
    "careers": "https://www.genpact.com/careers"
   },
   "Ericsson": {
@@ -13205,6 +14022,9 @@
    ]
   },
   "Amadeus": {
+   "ats": [
+    "workday:amadeus.wd502.myworkdayjobs.com|amadeus|jobs"
+   ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -13435,6 +14255,9 @@
    ]
   },
   "Carelon (Elevance Health)": {
+   "ats": [
+    "workday:elevancehealth.wd1.myworkdayjobs.com|elevancehealth|ANT"
+   ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -13550,6 +14373,9 @@
    ]
   },
   "Concentrix": {
+   "ats": [
+    "workday:cnx.wd1.myworkdayjobs.com|cnx|external_global"
+   ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14120,6 +14946,9 @@
    ]
   },
   "Johnson Controls": {
+   "ats": [
+    "workday:jci.wd5.myworkdayjobs.com|jci|JCI"
+   ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14340,6 +15169,9 @@
    ]
   },
   "MRI Software": {
+   "ats": [
+    "workday:mrisoftware.wd501.myworkdayjobs.com|mrisoftware|External_CareerSite"
+   ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14635,6 +15467,9 @@
    ]
   },
   "Samsung Electronics": {
+   "ats": [
+    "workday:sec.wd3.myworkdayjobs.com|sec|Samsung_Careers"
+   ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -15037,6 +15872,41 @@
   "Zurich Insurance": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ]
+  },
+  "Midland Credit Management": {
+   "ats": [
+    "workday:encore.wd1.myworkdayjobs.com|encore|externalnew"
+   ]
+  },
+  "Aristocrat": {
+   "ats": [
+    "workday:aristocrat.wd3.myworkdayjobs.com|aristocrat|AristocratExternalCareersSite"
+   ]
+  },
+  "Coca-Cola": {
+   "ats": [
+    "workday:coke.wd1.myworkdayjobs.com|coke|coca-cola-careers"
+   ]
+  },
+  "Saxo Bank": {
+   "ats": [
+    "workday:saxobank.wd3.myworkdayjobs.com|saxobank|CareeratSaxoBank"
+   ]
+  },
+  "Avizva": {
+   "ats": [
+    "keka:avizva"
+   ]
+  },
+  "Ingenuity Gaming": {
+   "ats": [
+    "zohorecruit:ingenuitygaming"
+   ]
+  },
+  "Accertify": {
+   "ats": [
+    "greenhouse:accertifyinc"
    ]
   }
  },

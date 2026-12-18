@@ -1764,7 +1764,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             company_rows.append(dict(company=name, city=city, parks=", ".join(by_city[city]), how=how,
                                      link=link or linkedin_search(name, city), openings=live_count.get((name, city), 0),
                                      found_via="; ".join(via) or "Office list"))
-    # companies with live openings in a city where no list names them (Delhi NCR and Coimbatore have no lists yet)
+    # companies with live openings in a city where no list names them
     listed = {(r["company"], r["city"]) for r in company_rows}
     for (name, city), n in sorted(live_count.items(), key=lambda x: (x[0][0].lower(), x[0][1])):
         if (name, city) in listed or city not in cities:

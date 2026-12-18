@@ -71,8 +71,8 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 |---|---|
 | Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. **Referral** opens a LinkedIn search for people from your college at that company (or your own 1st and 2nd connections there if no college is set). Tick **Applied** and add notes; they're saved. A bar shows this week's applications against your weekly target, and **Open the next 5** opens the five best openings you haven't applied to or opened this week (Apply first, then Stretch, then Maybe) in new browser tabs. **Download Excel** gives the same list as a spreadsheet. |
 | Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. Companies on your skip list are left out. |
-| All companies | Every company the app knows in a city (about 1,900 across Bengaluru, Hyderabad, Chennai, Mumbai and Pune, plus any company whose job feed has openings in a city; Delhi NCR and Coimbatore have no park or office lists yet, so they show only those): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
-| Tech parks | Pick a city (Bengaluru, Hyderabad, Chennai, Mumbai or Pune): its IT parks (the 20 main ones first), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
+| All companies | Every company the app knows in a city (about 2,000 across the seven cities, plus any company whose job feed has openings in a city): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
+| Tech parks | Pick a city: its IT parks (the main ones first, up to 20), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
 | Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
 | Job boards | **For your graduating batch and freshers**: internship searches for each of your roles (Internshala categories and LinkedIn internships, last 30 days), Internshala fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches; **Show** picks internships, jobs or both. Delhi NCR gets separate Delhi, Gurugram and Noida searches where a site lists them apart. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
 | Run log | Which company feeds worked, how many jobs each had, errors, and time per stage. |
@@ -124,15 +124,17 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 7. **Tech parks.** The 20 main IT parks in each city first (TIDEL, ITPC,
    Olympia, DLF Cybercity, SIPCOT Siruseri, Manyata, Embassy TechVillage,
    Bagmane, ITPB, Mindspace and Cyber Towers in HITEC City, Hinjawadi, EON
-   Kharadi, Magarpatta, Mindspace Airoli, SEEPZ…), with every company found in
+   Kharadi, Magarpatta, Mindspace Airoli, SEEPZ, DLF Cyber City, Candor
+   TechSpace, TIDEL Park Coimbatore…), with every company found in
    each. Each company is checked by its live job feed, its careers page, or a
    LinkedIn search for that company in that city (internship and entry level).
-   Each park says where its list comes from: official SEZ unit lists (Pune and
-   Mumbai: they name every company registered in the park's SEZ part), the SEZ
-   offices' approval-committee papers from 2024 to 2026 (Chennai, a few
-   Hyderabad parks: they name the companies whose approvals came up), park
-   guides, REIT filings, lease news, and office addresses in the companies'
-   own job postings (for example "Embassy TechVillage, Bellandur").
+   Each park says where its list comes from: official SEZ unit lists (Pune,
+   Mumbai and Delhi NCR: they name every company registered in the park's SEZ
+   part), the SEZ offices' approval-committee papers from 2024 to 2026 (Chennai,
+   two Coimbatore parks and a few Hyderabad parks: they name the companies whose
+   approvals came up), park guides, REIT filings, lease news, and office
+   addresses in the companies' own job postings (for example "Embassy
+   TechVillage, Bellandur").
    Bengaluru's and Hyderabad's SEZ offices publish no unit list that can be
    downloaded, and public pages name only some tenants, so big parks without
    an official list can have more companies than shown.
@@ -215,6 +217,11 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
   [resumgiously](https://github.com/nevrohelios/resumgiously) found in Common Crawl.
 - GCC names per city come from Flexiple's global capability centre directory
   pages (December 2026).
+- Companies in Delhi NCR's private SEZs come from the
+  [Noida SEZ office's list](https://nsez.gov.in/PrivateSez.aspx) (December 2026).
+- Some park names and offices in Delhi NCR and Coimbatore come from
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap
+  contributors, ODbL) and Wikipedia (CC BY-SA).
 
 ## Files
 
