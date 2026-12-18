@@ -77,6 +77,17 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 | Job boards | **For your graduating batch and freshers**: internship searches for each of your roles (Internshala categories and LinkedIn internships, last 30 days), Internshala fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches; **Show** picks internships, jobs or both. Delhi NCR gets separate Delhi, Gurugram and Noida searches where a site lists them apart. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
 | Run log | Which company feeds worked, how many jobs each had, errors, and time per stage. |
 
+## The website
+
+**https://maaadhavq.github.io/job-finder/** shows the same openings, companies and tech parks without installing
+anything. It is checked for a B.Tech or B.E. student graduating in 2027 with no full-time experience. Your Applied
+ticks, notes, weekly target and companies to skip are saved in your own browser only.
+
+GitHub refreshes it every morning at about 7:15 India time (`.github/workflows/website.yml`): it runs the search with
+`web/site_profile.json`, then `web/build_site.py` writes the page and its data. To refresh it by hand, open **Actions >
+Website > Run workflow**. GitHub pauses daily runs when a repository has had no commits for 60 days; the same page turns
+them back on. To try it on your computer: `python web/build_site.py`, then `python -m http.server -d _site`.
+
 ## How it finds and checks jobs
 
 1. **Company job systems, not job boards.** It reads the official feeds that
@@ -234,4 +245,6 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
 | `config.json` | Cities, roles, tech parks, companies, example profile |
 | `profile.json` | Your own profile (created when you press Save profile; not committed) |
 | `run_jobfinder.bat` | Command-line run that just writes the Excel file |
+| `web/` | The public website: the page, who it checks openings for, and the script that builds it |
+| `.github/workflows/website.yml` | Refreshes and publishes the website every morning |
 | `data/` | Saved results, your Applied/Notes, and the run memory (created on first run) |

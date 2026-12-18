@@ -35,8 +35,9 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "data")
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+# How the engine introduces itself to job sites. The website's daily run sets its own plain name.
+UA = os.environ.get("JOBFINDER_USER_AGENT") or ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                                                "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 TIMEOUT = 25
 
 session = requests.Session()
@@ -1039,6 +1040,8 @@ def check_link(url):
         return "BROKEN / CLOSED", r.status_code, "page not found"
     if r.status_code == 429:
         return "LIVE (in feed)", r.status_code, "site rate-limited the check; posting is in the company's live feed"
+    if r.status_code in (401, 403, 406):  # the site refuses automated checks, which says nothing about the job itself
+        return "NOT CHECKED", r.status_code, "the site turns away automated checks: open the link"
     if r.status_code >= 400:
         return "BROKEN", r.status_code, f"HTTP {r.status_code}"
     if "greenhouse" in final and "error=true" in final:
@@ -1628,7 +1631,8 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             j["link_status"], j["http"], j["link_note"] = check_link(j["apply_url"] or j["url"])
         if "earlier run" not in j["source"] and j["link_status"] == "NOT CHECKED":
             j["link_status"] = "LIVE (in feed)"
-            j["link_note"] = "in the company's live job feed today; this network couldn't open the page"
+            j["link_note"] = "in the company's live job feed today; " + (
+                "the site turns away automated checks: open the link" if j["http"] else "this network couldn't open the page")
         if "earlier run" in j["source"] and j["link_status"] in ("LIVE (in feed)", "NOT CHECKED"):
             j["link_status"] = "LIKELY LIVE"
             j["link_note"] = f"couldn't re-check today; was in the company's live feed on {j.get('date_checked') or j['first_seen']}"
