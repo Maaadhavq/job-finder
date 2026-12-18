@@ -29,9 +29,9 @@ def results(**profile):
 
 
 class Website(unittest.TestCase):
-    def build(self, result):
+    def build(self, result, read=None):
         out = os.path.join(tempfile.mkdtemp(), "_site")
-        build_site.build(result, out)
+        build_site.build(result, out, read)
         return {n: json.load(open(os.path.join(out, "data", n), encoding="utf-8")) for n in os.listdir(os.path.join(out, "data"))}
 
     def test_personal_results_are_refused(self):
@@ -55,6 +55,12 @@ class Website(unittest.TestCase):
 
     def test_old_postings_are_not_called_new(self):
         self.assertEqual(self.build(results())["jobs.json"][0]["seen"], "2026-12-01")
+
+    def test_unread_postings_are_never_an_apply(self):
+        r = results()
+        r["jobs"][0]["fit"] = "Apply"
+        self.assertEqual(self.build(r, read=set())["jobs.json"][0]["fit"], "Maybe")
+        self.assertEqual(self.build(r, read={"https://example.com/1"})["jobs.json"][0]["fit"], "Apply")
 
     def test_site_profile_is_neutral(self):
         with open(os.path.join(ROOT, "web", "site_profile.json"), encoding="utf-8") as f:

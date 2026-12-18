@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import jobfinder as jf  # noqa: E402
 
 NEW_DAYS = 3  # "New" means first seen today and posted within this many days
+UNREAD = "couldn't read this posting today: open it to check what it asks for"
 
 
 def plain_why(why, year):
@@ -52,7 +53,9 @@ def first_seen(job, date):
     return seen
 
 
-def build(result, out):
+def build(result, out, read=None):
+    """`read` holds the links whose posting text was read. An opening judged by its title alone is never shown as Apply
+    or Stretch: titles like "Associate" and "Intern" often hide years of experience or other batches."""
     profile = result.get("profile") or {}
     personal = [k for k in ("college", "skip_companies") if profile.get(k)]
     if personal or any(r.get("how") == jf.SKIPPED for r in result["companies"]):
@@ -72,6 +75,9 @@ def build(result, out):
             **same("company", "title", "city"), "role": "role_family", "fit": "fit", "exp": "exp_text", **same("degree", "batch", "evidence"),
             "status": "link_status", "note": "link_note", **same("legit", "legit_note", "posted", "parks", "source", "location")}),
             why=plain_why(j.get("why"), year), link=link, seen=first_seen(j, date)))
+        if read is not None and link not in read and j.get("fit") in ("Apply", "Stretch"):
+            jobs[-1].update(fit="Maybe", why=UNREAD)
+    jobs.sort(key=lambda j: (not j["status"].startswith("LIVE"), jf.VERDICTS.index(j["fit"])))  # best first; keeps the order within a verdict
     files = {
         "jobs": jobs,
         "companies": [pick(r, same("company", "city", "parks", "how", "openings", "link", "found_via")) for r in result["companies"]],
@@ -105,4 +111,5 @@ if __name__ == "__main__":
     latest = jf.load_latest(args.data_dir)
     if not latest:
         raise SystemExit(f"No results in {args.data_dir}: run jobfinder.py first.")
-    build(latest, args.out)
+    cache = jf._read_json(os.path.join(args.data_dir, "jobfinder_cache.json"), {})
+    build(latest, args.out, {link for link, j in cache.items() if j.get("description")} if cache else None)
