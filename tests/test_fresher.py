@@ -1,0 +1,223 @@
+"""Checks that fresher roles are found and judged right. The sentences come from real postings.
+
+    python -m unittest discover tests
+"""
+import datetime as dt
+import json
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import jobfinder as jf  # noqa: E402
+
+try:
+    import duckdb
+except (ImportError, OSError):  # not installed, or blocked by Windows
+    duckdb = None
+
+FRESHER = dict(degree_level="bachelor", graduation_year=2027, experience_years=0)
+
+
+def fit(title, text):
+    return jf.assess(title, text, FRESHER)["fit"]
+
+
+class Verdicts(unittest.TestCase):
+    def test_a_ceiling_is_not_a_minimum(self):
+        for text in ("New grad candidates should have no more than 18 months of professional experience.", "Entry-level role with up to 2 years of experience in application engineering.",
+                     "Less than one year of relevant or practical experience."):
+            self.assertEqual(fit("Software Engineer", text), "Apply", text)
+
+    def test_two_years_or_a_recent_graduate(self):
+        self.assertEqual(fit("Junior Software Developer", "At least 2 years of software development experience, or you're a recent graduate with a strong portfolio."), "Apply")
+
+    def test_blurbs_and_buildings_are_not_fresher_hiring(self):
+        for text in ("Professional Development: From entry-level employees to senior leaders, we believe in continuous learning.", "Our event would give work to millions of job-ready interns, freshers and professionals.",
+                     "Whether you are looking for a career change or are a recent graduate, we have opportunities for you."):
+            self.assertEqual(fit("Backend Engineer", text), "Maybe", text)
+        self.assertEqual(fit("Data Analyst - Mumbai (I-Think Techno Campus)", "Join our team."), "Maybe")
+        self.assertEqual(fit("Data Analyst - Campus Hiring", "Join our team."), "Apply")
+
+    def test_years_in_a_skill_table(self):
+        self.assertEqual(fit("Data Engineer", "Technical skills\nSnowflake - Intermediate (4-6 Years)\nPower BI - Entry Level (1-3 Years)"), "Not eligible")
+
+    def test_postings_that_turn_freshers_away(self):
+        for text in ("Requirements\n5+ years of experience in software development, not for freshers.", "Any graduate can apply except Tech-Freshers", "Freshers need not apply.", "Freshers are not eligible for this role."):
+            self.assertEqual(fit("Software Engineer", text), "Not eligible", text)
+        for text in ("Only freshers with no Provident Fund account", "Work Experience: No work experience, freshers only", "A starting point for freshers: you do not need to know every technology listed below"):
+            self.assertEqual(fit("Software Engineer", text), "Apply", text)
+
+    def test_years_under_a_heading_it_does_not_know(self):
+        for text in ("About Us\nWe build software.\nWhat makes you a great match here at Acme for this one\n4+ years of hands-on software development experience",
+                     "About Acme\nWe are great.\n6+ years in software engineering, with evidence you can own a component.", "REQUIREMENTS AND PREFERRED EXPERIENCE\n- 4-6 years of experience in developing cloud applications."):
+            self.assertEqual(fit("Backend Engineer", text), "Not eligible", text)
+
+    def test_how_long_an_internship_lasts_is_not_experience(self):
+        for text in ("Experience: 3-6 Months", "We are looking for a detail-oriented intern to support our analytics work for 3 months.",
+                     "Final-year college students or candidates with up to ~1 year of professional/internship experience in software"):
+            self.assertEqual(fit("Data Analyst Intern", text), "Apply", text)
+
+    def test_months_that_are_not_experience(self):
+        self.assertEqual(jf.assess("Robotics Engineer", "What you will do\n12 months: own the robot fleet.", FRESHER)["exp_text"], "not stated")
+        self.assertEqual(jf.assess("Security Engineer", "Requirements\n0-6+ months of hands-on experience in IT operations", FRESHER)["exp_text"], "0-6 months")
+
+    def test_the_company_s_patents_are_not_asked_of_you(self):
+        for text in ("We’ve created over 200 unique inventions under several patents across AI.", "Engineers here have contributed to hundreds of aviation patents."):
+            self.assertEqual(fit("Java Developer", text), "Maybe", text)
+        self.assertEqual(fit("Applied Scientist", "Requirements\nExperience in patents or publications at top-tier peer-reviewed conferences"), "Stretch")
+
+    def test_an_engineering_degree_is_a_bachelor_s(self):
+        self.assertEqual(fit("Associate Applications Engineer", "Requirements\nEngineering degree, MCA, or equivalent technical qualification"), "Apply")
+
+    def test_company_history_is_not_a_requirement(self):
+        self.assertEqual(fit("Backend Engineer", "About Us\nFor more than 25 years we have built software for banks."), "Maybe")
+
+    def test_years_after_a_list_of_degrees(self):
+        self.assertEqual(fit("Software Engineer", "Qualifications\nBE/ B.Tech, MS or Ph.D. in Computer Science with 5+ years of related work experience"), "Not eligible")
+
+    def test_masters_only_roles_are_out(self):
+        self.assertEqual(fit("Data Scientist", "Preferred Qualifications:\nMust have graduated within the past 12 months, or will be graduating by Spring 2027, with a Master's degree in Computer Science."), "Not eligible")
+
+    def test_senior_words_in_learner_titles(self):
+        self.assertEqual(fit("Product Manager Intern", "Join us for a six month internship."), "Apply")
+        for title in ("Internship Program Manager", "Data Engineer_Principal", "AVP - Data Science"):
+            self.assertEqual(fit(title, "Join us."), "Not eligible", title)
+
+
+class FresherTitles(unittest.TestCase):
+    def test_tech_titles_are_caught(self):
+        for title, role in (("[Backend] Software Engineering Intern", "Software Engineer"), ("Junior AI Analyst", "AI Engineer"), ("Cloud Platform Engineer Intern", jf.OTHER_TECH), ("Data Engeering - Interns", "Data Engineer"),
+                            ("Apprentice Power BI and SQL Associate", "Data / Product Analyst"), ("Graduate Engineer Trainee", "?"), ("Apprentice - Technology", jf.OTHER_TECH)):
+            self.assertEqual(jf.fresher_role(title), role, title)
+
+    def test_other_jobs_are_not(self):
+        for title in ("Human Resources Intern", "Propulsion Intern", "Junior Structural Engineer", "SAP Freshers Training & Project", "Guest Service Associate", "Senior Software Engineer", "FP&A Intern", "Associate Professor"):
+            self.assertIsNone(jf.fresher_role(title), title)
+
+    def test_an_open_title_is_judged_by_its_text(self):
+        self.assertTrue(jf.about_software("Degree in Computer Science. You will write Python and SQL, use Git and learn cloud basics."))
+        self.assertFalse(jf.about_software("Diploma in Mechanical engineering, AutoCAD, welding and shop floor work. Basic software knowledge."))
+
+    def test_bank_associates_are_not_entry_level(self):
+        job = dict(fit="Apply", exp_text="not stated", why="associate / level-I title and no years asked", company="Goldman Sachs", title="Wealth Management-Associate-Software Engineering")
+        self.assertTrue(jf.bank_associate(job))
+        self.assertFalse(jf.bank_associate(dict(job, company="PTC")))
+
+    def test_one_role_under_two_company_names(self):
+        job = lambda company, *cities, **more: dict(company=company, title="Junior Software Engineer", cities=list(cities), **more)  # noqa: E731
+        names = lambda own, listed: [(j["company"], j["cities"]) for j in jf.without_twins(own, listed)]  # noqa: E731
+        self.assertEqual(names([job("Tietoevry", "Pune")], [job("Tieto", "Pune", via="x"), job("Acme", "Pune", via="x")]), [("Acme", ["Pune"])])
+        self.assertEqual(names([], [job("PwC", "Pune", via="x"), job("PwC Acceleration Centers", "Pune", via="x"), job("PwC", "Mumbai", via="x")]), [("PwC", ["Pune"]), ("PwC", ["Mumbai"])])
+
+    def test_a_job_gone_from_a_full_feed_has_closed(self):
+        log = [dict(company="Stripe", source="greenhouse", status="ok"), dict(company="PayPal", source="workday", status="ok"), dict(company="Acme", source="lever", status="error")]
+        self.assertTrue(jf.has_closed(dict(company="Stripe", source="Greenhouse (earlier run)"), log))
+        self.assertFalse(jf.has_closed(dict(company="PayPal", source="Workday"), log))  # searched by keyword: may still be open
+        self.assertFalse(jf.has_closed(dict(company="Acme", source="Lever"), log))  # couldn't be read today
+
+    def test_company_names_match_the_lists(self):
+        known = {jf._plain(n): n for n in ("Birlasoft", "Marvell", "PwC")}
+        self.assertEqual([jf.tidy_company(n, known) for n in ("Birlasoft Limited", "Marvell (MarvellCareers2)", "Tata Consultancy Services", "HSBC Candidate Portal", "Acme Pvt. Ltd.")],
+                         ["Birlasoft", "Marvell", "TCS", "HSBC", "Acme"])
+
+
+@unittest.skipUnless(duckdb, "needs the duckdb package")
+class OpenJobsList(unittest.TestCase):
+    """The reader for Stapply's list, run on a small file made here instead of the real one."""
+    CFG = dict(companies={"Acme": {}}, tech_parks={}, other_offices={}, roles={"Software Engineer": ["software engineer"]}, exclude_title_words=["senior"],
+               cities={"Pune": ["pune"], "Chennai": ["chennai"]}, accept_remote_india=True, accept_india_unspecified=True, open_jobs={"kinds": ["workday"]})
+    NEW, OLD = (dt.date.today() - dt.timedelta(days=5)).isoformat(), (dt.date.today() - dt.timedelta(days=200)).isoformat()
+
+    def read(self, *jobs, parquet=None, stale=None):
+        names = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "description"]
+        base = dict(title="Software Engineer Intern", company="Acme Pvt. Ltd.", location="Pune, India", country_iso="IN", posted_at=self.NEW, uuid=None, url="https://acme.wd1.myworkdayjobs.com/x/job/1", description="Join us for a six month internship.")
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "jobs.parquet").replace("\\", "/")
+            with duckdb.connect() as db:
+                db.execute(f"CREATE TABLE jobs ({', '.join(n + ' VARCHAR' for n in names)})")
+                db.executemany(f"INSERT INTO jobs VALUES ({', '.join('?' * len(names))})", [[dict(base, **j)[n] for n in names] for j in jobs])
+                db.execute(f"COPY jobs TO '{path}' (FORMAT parquet)")
+            answer = mock.Mock(json=lambda: {"by_ats": {"workday": {"parquet": parquet or path, "columns": names}}, "stale_sources": stale or {}})
+            with mock.patch.object(jf, "get", return_value=answer):
+                return jf.read_dataset(self.CFG, log=lambda *a: None)
+
+    def test_a_fresher_role_is_taken(self):
+        jobs, rows = self.read({})
+        self.assertEqual([(j["company"], j["title"], j["cities"], j["via"], j["source"]) for j in jobs], [("Acme", "Software Engineer Intern", ["Pune"], "stapply:workday", "Workday, via Stapply")])
+        self.assertEqual([(r["status"], r["matched"]) for r in rows], [("ok", 1)])
+
+    def test_other_jobs_are_left_out(self):
+        jobs, _ = self.read(dict(title="Software Engineer", description="Requirements\n5+ years of experience in software development, not for freshers."), dict(location="Austin, Texas", country_iso="US"),
+                            dict(company="Bright Staffing Services"), dict(posted_at=self.OLD), dict(description="Internship. Pay a registration fee to confirm your seat."),
+                            dict(title="Marketing Intern"), dict(title="Senior Software Engineer"), dict(url="http://insecure.example/job/1"))
+        self.assertEqual(jobs, [])
+
+    def test_one_role_listed_per_city_is_one_opening(self):
+        jobs, _ = self.read({}, dict(location="Chennai, India", url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
+        self.assertEqual([sorted(j["cities"]) for j in jobs], [["Chennai", "Pune"]])
+
+    def test_a_date_is_never_made_up(self):
+        # the id holds the time the list first had the job: useful for its age, but not the day it was posted
+        day = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=9)
+        stamp = f"{int(day.timestamp() * 1000):012x}"
+        jobs, _ = self.read(dict(posted_at=None, uuid=f"{stamp[:8]}-{stamp[8:]}-7000-8000-000000000000"))
+        self.assertEqual([(j["posted"], j["first_seen"]) for j in jobs], [(None, day.date().isoformat())])
+        self.assertNotIn("first_seen", self.read({})[0][0])
+
+    def test_a_file_that_cannot_be_read_does_not_stop_the_run(self):
+        jobs, rows = self.read({}, parquet="no-such-file.parquet")
+        self.assertEqual((jobs, [r["status"] for r in rows]), ([], ["error"]))
+
+    def test_an_old_copy_is_not_used(self):
+        jobs, rows = self.read({}, stale={"workday": "2026-12-12"})
+        self.assertEqual((jobs, [r["status"] for r in rows]), ([], ["not read"]))
+
+
+class SharedList(unittest.TestCase):
+    """The small file the website's run writes and every other run reads."""
+    TEXT = ("About us\nWe were founded 30 years ago and love our people.\nRequirements\n0-2 years of experience in Java. Write to hr@acme.example or call 98765 43210 about the 2027 batch.\n"
+            "B.Tech in Computer Science\nYou will build great things with a great team.")
+    JOB = dict(title="Software Engineer", company="Acme", location="Pune, India", cities=["Pune", "Chennai"], where="Pune, Chennai", role_family="Software Engineer", url="https://acme.example/1",
+               apply_url="https://acme.example/1", posted=dt.date(2026, 12, 20), description=TEXT, source="Workday, via Stapply", via="stapply:workday")
+
+    def read(self, cities=("Pune",), days_old=0, **profile):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, jf.OPEN_JOBS_FILE)
+            jf.share_open_jobs([self.JOB], [dict(feed="workday", status="ok"), dict(feed="oracle", status="error")], path)
+            with open(path, encoding="utf-8") as f:
+                self.shared = json.load(f)
+        self.shared["date"] = (jf.today() - dt.timedelta(days=days_old)).isoformat()
+        with mock.patch.object(jf, "get", return_value=mock.Mock(json=lambda: self.shared)):
+            return jf.read_open_jobs(dict(open_jobs={"url": "https://site.example/list.json"}), list(cities), lambda t: "Software Engineer", dict(FRESHER, **profile), "", log=lambda *a: None)
+
+    def test_it_reads_what_was_shared(self):
+        jobs, rows, covered = self.read()
+        self.assertEqual([(j["title"], j["cities"], j["where"], j["posted"]) for j in jobs], [("Software Engineer", ["Pune"], "Pune", dt.date(2026, 12, 20))])
+        self.assertEqual(([r["status"] for r in rows], covered), (["ok"], ["workday"]))
+        self.assertEqual(self.read(cities=["Mumbai"])[0], [])
+
+    def test_each_run_judges_for_its_own_profile(self):
+        self.assertEqual(len(self.read()[0]), 1)
+        self.assertEqual(self.read(graduation_year=2025)[0], [])  # the posting is for the 2027 batch
+
+    def test_an_old_or_missing_list_is_not_trusted(self):
+        jobs, rows, covered = self.read(days_old=5)
+        self.assertEqual((jobs, rows[0]["status"], covered), ([], "not read", []))
+        with mock.patch.object(jf, "get", side_effect=OSError("no network")):
+            self.assertEqual(jf.read_shared_list("https://site.example/list.json")[1][0]["status"], "error")
+
+    def test_only_the_deciding_lines_are_shared(self):
+        self.read()
+        text = self.shared["jobs"][0]["description"]
+        for private in ("@", "98765", "great team"):
+            self.assertNotIn(private, text)
+        for year in (2026, 2027):
+            self.assertEqual(jf.assess("Software Engineer", text, dict(FRESHER, graduation_year=year))["fit"], jf.assess("Software Engineer", self.TEXT, dict(FRESHER, graduation_year=year))["fit"])
+        self.assertEqual(jf.assess("Software Engineer Intern", jf.brief("Join our team."), FRESHER)["fit"], "Apply")  # read, and it asks for nothing
+
+
+if __name__ == "__main__":
+    unittest.main()

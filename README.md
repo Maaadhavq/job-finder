@@ -83,8 +83,9 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 anything. It is checked for a B.Tech or B.E. student graduating in 2027 with no full-time experience. Your Applied
 ticks, notes, weekly target and companies to skip are saved in your own browser only.
 
-GitHub refreshes it every morning at about 7:15 India time (`.github/workflows/website.yml`): it runs the search with
-`web/site_profile.json`, then `web/build_site.py` writes the page and its data. To refresh it by hand, open **Actions >
+GitHub refreshes it once a day (`.github/workflows/website.yml`). The run is set for 1:47 AM India time, but GitHub often
+starts it some hours late; the page shows when it was last checked. It runs the search with
+`web/site_profile.json` and `--read-dataset`, then `web/build_site.py` writes the page and its data. To refresh it by hand, open **Actions >
 Website > Run workflow**. GitHub pauses daily runs when a repository has had no commits for 60 days; the same page turns
 them back on. To try it on your computer: `python web/build_site.py`, then `python -m http.server -d _site`.
 
@@ -94,7 +95,7 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    companies publish their own openings through: Greenhouse, Lever, Ashby,
    SmartRecruiters, Workable, Workday and Amazon Jobs, plus the Indian job
    systems Keka, Freshteam, Zoho Recruit and Darwinbox (about 900 companies
-   with a feed in `config.json`, including 46 large employers on Workday). A
+   with a feed in `config.json`, including 52 large employers on Workday). A
    job only appears while the company is actively publishing it. Each
    posting's full text is read, including the experience and education that
    Workable boards list; Workday postings are read one at a time per site,
@@ -106,19 +107,34 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    openings in your cities are searched every run, the rest are skipped for
    14 days, so the first run is a few minutes slower than later ones. Workday
    sites are also searched for "intern" and "graduate".
-3. **Filters** to your roles (title keywords in `roles`) and cities
+3. **Adds fresher roles from an open jobs list.**
+   [Stapply](https://github.com/kalil0321/ats-scrapers) publishes a free list of
+   openings read from companies' own job systems, refreshed every day. It covers
+   systems this app can't read itself (Oracle, SuccessFactors, Phenom,
+   Eightfold and more) and Workday, which limits cloud servers. Its files are
+   large (about 2 GB), so only the website's daily run reads them. It keeps the
+   fresher-level roles of the last 60 days in the seven cities, leaves out
+   staffing agencies and training institutes, and shares the rest as one small
+   file, which the app reads. Each role is then judged for your own profile. If
+   the app also reads the company's own feed, that one is used.
+4. **Filters** to your roles (title keywords in `roles`) and cities
    (`cities`, with locality names like Whitefield, HITEC City, Hinjewadi,
    Powai, Siruseri). Remote-India and "India" postings are kept and labelled.
-   Postings older than `max_posting_age_days` are dropped.
-4. **Checks every apply link.** LIVE = the page (or Workday's own job API)
+   Postings older than `max_posting_age_days` are dropped. Fresher titles that
+   the role words miss are kept too: "Software Engineering Intern", or testing,
+   cloud and security internships (shown as *Other tech roles*). A title that
+   doesn't say what the job is, such as "Graduate Engineer Trainee", counts only
+   if its text is about software or data.
+5. **Checks every apply link.** LIVE = the page (or Workday's own job API)
    confirms the job is open. CLOSED / BROKEN = the page is gone or says the job
    is filled. LIVE (in feed) = the site blocked the automated check but the job
    is in the company's live feed. LIKELY LIVE = seen on a run in the last 7 days
-   and today's re-check was blocked.
-5. **Legit check.** Verified = official company job system, recent posting,
+   and today's re-check was blocked. A job that is gone from the company's own
+   feed is dropped, even if its page still opens.
+6. **Legit check.** Verified = official company job system, recent posting,
    and no scam phrases (fees, deposits, WhatsApp-only, personal Gmail/Yahoo
    contacts). Otherwise *Check manually* or *Suspicious*, with the reason.
-6. **Can you apply?** Reads the posting's *required* qualifications (lines
+7. **Can you apply?** Reads the posting's *required* qualifications (lines
    under "preferred", "nice to have" or "bonus" are ignored) and checks them
    against your profile (`profile.json`, set in the app's sidebar):
    - **Not eligible**: senior title (Senior, Lead, Manager, Principal, Staff,
@@ -127,13 +143,13 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    - **Stretch**: asks about 1 year, a level II title, a Master's/PhD or
      published research preferred for a scientist role, or a Master's
      "or equivalent experience".
-   - **Apply**: asks 0 years, fresher / new grad / intern / trainee, open to
+   - **Apply**: asks 0 years (0 to 2 counts), fresher / new grad / intern / trainee, open to
      your graduation batch, or a current-student role.
    - **Maybe**: the posting states no years or degree, or it couldn't be read
      (when it was read on an earlier run, that verdict is kept); read it yourself.
    The *From the posting* column quotes the line that decided it. Change your
    graduation year or experience under **Your profile** in the app's sidebar.
-7. **Tech parks.** The 20 main IT parks in each city first (TIDEL, ITPC,
+8. **Tech parks.** The 20 main IT parks in each city first (TIDEL, ITPC,
    Olympia, DLF Cybercity, SIPCOT Siruseri, Manyata, Embassy TechVillage,
    Bagmane, ITPB, Mindspace and Cyber Towers in HITEC City, Hinjawadi, EON
    Kharadi, Magarpatta, Mindspace Airoli, SEEPZ, DLF Cyber City, Candor
@@ -150,19 +166,19 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    Bengaluru's and Hyderabad's SEZ offices publish no unit list that can be
    downloaded, and public pages name only some tenants, so big parks without
    an official list can have more companies than shown.
-8. **Where the company names come from** (the *All companies* tab and Excel
+9. **Where the company names come from** (the *All companies* tab and Excel
    sheet show it for each company): the park lists above; public lists of
    company job boards, keeping only companies whose own board has openings in
    your cities (staffing agencies, job-ad sites and test boards are left out);
    and a directory of global capability centres (GCCs) in each city.
-9. **Watches fresher programmes.** Each run reads the official pages in
+10. **Watches fresher programmes.** Each run reads the official pages in
    `fresher_programmes` and looks for the graduation years they name next to
    words like batch, passing out or eligible, so a page that starts naming
    your batch stands out. Dates and steps still need checking on the page.
-10. **Referral searches.** Each opening gets a LinkedIn people search for
+11. **Referral searches.** Each opening gets a LinkedIn people search for
    people from your college (`profile.college`) at that company, so you can
    ask for a referral; the Excel file has the same link.
-11. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
+12. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
    fails one day doesn't drop its openings while their links stay live.
 
 Run it from your own internet connection: Workday sites (Walmart, Comcast,
@@ -199,6 +215,12 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
   the city's 20 main parks), `list` (how complete the list is) and `sources`
   (where the list comes from).
   `other_offices`: companies with an office in the city outside a listed park.
+- `open_jobs`: fresher roles from Stapply's open jobs list. `url` is the small
+  file the website shares every day. Remove the section to turn it off. To make
+  that file yourself, for other cities say: `pip install duckdb`, then
+  `py jobfinder.py --read-dataset` (reads about 2 GB) writes it to
+  `data/fresher_jobs.json`. `max_age_days` is how old a posting may be then, and
+  `kinds` (optional) picks job systems, such as `["workday", "keka"]`.
 - `companies`: one entry per company:
   - `"ats": ["greenhouse:<slug>"]` (or `lever:`, `ashby:`, `smartrecruiters:`,
     `workable:`), the slug from the company's job board URL, such as
@@ -221,6 +243,8 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
 
 ## Credits
 
+- Many fresher roles come from [Stapply's open jobs list](https://github.com/kalil0321/ats-scrapers)
+  (public domain, CC0).
 - Many company job boards in `config.json` were found by checking the
   [StoreSignal ATS job boards directory](https://github.com/storesignalhq/ats-job-boards)
   (CC BY 4.0) for boards with openings in the five cities.
@@ -247,5 +271,6 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
 | `profile.json` | Your own profile (created when you press Save profile; not committed) |
 | `run_jobfinder.bat` | Command-line run that just writes the Excel file |
 | `web/` | The public website: the page, who it checks openings for, and the script that builds it |
-| `.github/workflows/website.yml` | Refreshes and publishes the website every morning |
+| `.github/workflows/website.yml` | Refreshes and publishes the website every day |
+| `tests/` | Checks for the verdicts, the fresher titles and the website (`python -m unittest discover tests`) |
 | `data/` | Saved results, your Applied/Notes, and the run memory (created on first run) |

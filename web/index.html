@@ -64,6 +64,7 @@ td small,.muted{color:var(--soft);font-size:13px}
 .v.Apply{background:var(--mint);color:var(--mintink);border-color:var(--mint)}
 .v.Maybe{border-style:dashed}
 .v.Not{opacity:.55}
+.kind{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:var(--chip);font-size:12px;font-weight:600}
 .new{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600}
 .links a{display:inline-block;margin:0 12px 6px 0;font-weight:600;white-space:nowrap}
 td input[type=text]{min-height:40px;font-size:15px}
@@ -102,11 +103,11 @@ footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
     <label class="f">City<select id="fcity"><option value="">All cities</option></select></label>
     <label class="f">Role<select id="frole"><option value="">All roles</option></select></label>
     <label class="f">Link status<select id="fstat"><option value="live">Live links only</option><option value="">Any status</option></select></label>
-    <label class="f">Sort<select id="fsort"><option value="best">Best match first</option><option value="new">Newest posted first</option><option value="co">Company A to Z</option></select></label>
+    <label class="f">Sort<select id="fsort"><option value="best">Best for freshers, newest first</option><option value="new">Newest posted first</option><option value="co">Company A to Z</option></select></label>
   </div>
-  <div class="chips" id="fit" aria-label="Can you apply?"></div>
+  <div class="chips" id="kind" role="group" aria-label="Kind of role"></div>
+  <div class="chips" id="fit" role="group" aria-label="Can you apply?"></div>
   <div class="toggles">
-    <label><input type="checkbox" id="fintern"> Internships and trainee roles only</label>
     <label><input type="checkbox" id="fhide"> Hide ones I've applied to</label>
   </div>
   <p class="count" id="ocount"></p>
@@ -189,7 +190,7 @@ footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
 </div></main>
 <footer class="band"><div class="wrap">
   <p id="foot" role="status"></p>
-  <p>Openings come from companies' own job systems and are refreshed every morning. This site isn't run by or linked to the companies listed. Never pay anyone to apply for a job.</p>
+  <p>Openings come from companies' own job systems, read directly or through <a href="https://github.com/kalil0321/ats-scrapers" target="_blank" rel="noopener">Stapply's open job dataset</a>, and are refreshed every morning. This site isn't run by or linked to the companies listed. Never pay anyone to apply for a job.</p>
   <p>Your ticks and notes stay in your browser. Some park names and offices: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <a href="https://github.com/Maaadhavq/job-finder" target="_blank" rel="noopener">Code and sources on GitHub ↗</a></p>
 </div></footer>
 
@@ -206,10 +207,10 @@ const monday = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay
 const weekAgo = (() => { const d = new Date(); d.setDate(d.getDate() - 7); return dstr(d); })();
 const VERDICTS = ['Apply', 'Stretch', 'Maybe', 'Not eligible'];
 const LIVE = ['LIVE', 'LIVE (in feed)', 'LIKELY LIVE'];
-const INTERN = /\b(?:intern(?:ship)?s?|trainee|apprentice(?:ship)?)\b/i;
+const KINDS = [['', 'All roles'], ['Internship', 'Internships'], ['Trainee or graduate', 'Trainee and graduate roles'], ['Fresher job', 'Other fresher jobs']];
 const S = {meta: null, jobs: [], companies: null, parks: null, sources: null, runlog: null,
            track: {}, settings: {college: '', skip_companies: [], weekly_target: 10},
-           fit: new Set(['Apply', 'Stretch', 'Maybe']), shown: {o: 100, c: 100, p: 100, l: 100}};
+           fit: new Set(['Apply', 'Stretch', 'Maybe']), kind: '', shown: {o: 100, c: 100, p: 100, l: 100}};
 
 // ---------- helpers shared with the desktop app
 const skipMatch = name => {
@@ -243,13 +244,14 @@ async function load(name, label) {
 const when = d => new Date(d).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata'});
 function header() {
   const m = S.meta; if (!m) return;
-  $('sub').textContent = `Live openings for fresh graduates: ${m.roles.join(', ')} roles in ${m.cities.join(', ')}. Checked ${when(m.ran_at)} India time; refreshed every morning.`;
+  $('sub').textContent = `Live openings for fresh graduates: ${m.roles.join(', ').replace(', Other tech roles', ' and other tech')} roles in ${m.cities.join(', ')}. Checked ${when(m.ran_at)} India time; refreshed every morning.`;
   const days = Math.floor((Date.now() - new Date(m.ran_at)) / 864e5);
   $('late').hidden = days < 2; $('late').textContent = `The daily refresh hasn't run for ${days} days, so some of these may have closed.`;
   const live = visibleJobs().filter(j => LIVE.includes(j.status));
   const n = f => live.filter(j => j.fit === f).length;
   const fresh = live.filter(j => j.seen === m.date && j.fit !== 'Not eligible').length;
-  $('figs').innerHTML = [[n('Apply'), 'a fresher can apply to'], [n('Stretch'), 'worth a try'], [n('Maybe'), 'to read first'], [fresh, 'new on ' + fmtDate(m.date)]]
+  const interns = live.filter(j => j.fit === 'Apply' && j.kind === 'Internship').length;
+  $('figs').innerHTML = [[n('Apply'), 'a fresher can apply to'], [interns, 'of them internships'], [n('Stretch'), 'worth a try'], [fresh, 'new on ' + fmtDate(m.date)]]
     .map(([v, t]) => `<div class="fig"><b>${v}</b><span>${t}</span></div>`).join('');
   const target = Math.max(1, +S.settings.weekly_target || 10);
   const done = Object.values(S.track).filter(t => t.applied && (t.applied_on || '') >= monday).length;
@@ -263,7 +265,7 @@ function filtered() {
   const q = $('q').value.trim().toLowerCase(), city = $('fcity').value, role = $('frole').value, stat = $('fstat').value;
   let v = visibleJobs().filter(j => (!S.fit.size || S.fit.has(j.fit)) && (!city || j.city.split(', ').includes(city)) && (!role || j.role === role)
     && (!stat || LIVE.includes(j.status)) && (!q || (j.company + ' ' + j.title).toLowerCase().includes(q))
-    && (!$('fintern').checked || INTERN.test(j.title)) && (!$('fhide').checked || !S.track[j.id]?.applied));
+    && (!S.kind || j.kind === S.kind) && (!$('fhide').checked || !S.track[j.id]?.applied));
   const sort = $('fsort').value;
   if (sort === 'new') v = v.slice().sort((a, b) => (b.posted || b.seen).localeCompare(a.posted || a.seen));
   if (sort === 'co') v = v.slice().sort((a, b) => a.company.localeCompare(b.company));
@@ -275,7 +277,7 @@ function jobRow(j) {
   const asked = [j.exp && `Experience: ${j.exp}`, j.degree && `Degree: ${j.degree}`, j.batch && `Batch: ${j.batch}`].filter(Boolean).join(' · ');
   return `<tr data-id="${esc(j.id)}">` +
     `<td><input type="checkbox" class="app" aria-label="Applied to ${esc(j.title)} at ${esc(j.company)}" ${t.applied ? 'checked' : ''}></td>` +
-    `<td><span class="co">${esc(j.company)}</span>${j.seen === S.meta.date ? '<span class="new">New</span>' : ''}<br>${esc(j.title)}<br><small>${esc(j.city)}${j.posted ? ' · posted ' + esc(fmtDate(j.posted)) : ''}${j.parks ? ' · ' + esc(j.parks) : ''}</small></td>` +
+    `<td><span class="co">${esc(j.company)}</span>${j.seen === S.meta.date ? '<span class="new">New</span>' : ''}<br>${esc(j.title)}${j.kind && j.kind !== 'Fresher job' ? `<span class="kind">${esc(j.kind)}</span>` : ''}<br><small>${esc(j.city)}${j.posted ? ' · posted ' + esc(fmtDate(j.posted)) : j.seen ? ' · found ' + esc(fmtDate(j.seen)) : ''}${j.parks ? ' · ' + esc(j.parks) : ''}</small></td>` +
     `<td><span class="v ${vcls}">${esc(j.fit)}</span><br>${esc(j.why)}${asked ? `<br><small>${esc(asked)}</small>` : ''}${j.evidence ? `<br><small>“${esc(j.evidence)}”</small>` : ''}</td>` +
     `<td class="links">${ext(j.link, 'Apply')}${ext(referral(j.company), S.settings.college ? 'Find alumni' : 'Find people')}</td>` +
     `<td class="status">${esc(j.status)}${j.note ? `<br><small>${esc(j.note)}</small>` : ''}${j.legit && j.legit !== 'Verified' ? `<br><small>Check this one yourself before applying: ${esc(j.legit_note)}</small>` : ''}</td>` +
@@ -295,7 +297,7 @@ function renderOpenings() {
 function renderNext(v) {
   const rank = Object.fromEntries(VERDICTS.map((x, i) => [x, i]));
   const q = v.filter(j => LIVE.includes(j.status) && !S.track[j.id]?.applied && (S.track[j.id]?.opened || '') < weekAgo && j.fit !== 'Not eligible')
-    .sort((a, b) => rank[a.fit] - rank[b.fit] || (b.posted || '').localeCompare(a.posted || '')).slice(0, 5);
+    .sort((a, b) => rank[a.fit] - rank[b.fit] || (b.posted || b.seen).localeCompare(a.posted || a.seen)).slice(0, 5);
   $('next').hidden = false;
   $('next').innerHTML = q.length
     ? `<b>Your next ${q.length} to apply</b> <span class="muted">(from this list: Apply first, newest first; opening one moves it off for a week)</span><ol>${q.map(j => `<li><a href="${href(j.link)}" target="_blank" rel="noopener" class="nx" data-id="${esc(j.id)}">${esc(j.company)}: ${esc(j.title)}</a> <span class="muted">${esc(j.fit)} · ${esc(j.city)}</span></li>`).join('')}</ol>`
@@ -413,7 +415,7 @@ function route() {
 }
 function renderAll() { header(); route(); }
 window.addEventListener('hashchange', route);
-for (const id of ['q', 'fcity', 'frole', 'fstat', 'fsort', 'fintern', 'fhide']) $(id).addEventListener(id === 'q' ? 'input' : 'change', () => { S.shown.o = 100; renderOpenings(); });
+for (const id of ['q', 'fcity', 'frole', 'fstat', 'fsort', 'fhide']) $(id).addEventListener(id === 'q' ? 'input' : 'change', () => { S.shown.o = 100; renderOpenings(); });
 for (const id of ['cq', 'ccity', 'chow', 'copen']) $(id).addEventListener(id === 'cq' ? 'input' : 'change', () => { S.shown.c = 100; renderCompanies(); });
 $('pcity').addEventListener('change', () => { $('ppark').value = ''; S.shown.p = 100; renderParks(); });
 $('ppark').addEventListener('change', () => { S.shown.p = 100; renderParks(); });
@@ -423,6 +425,9 @@ $('omore').addEventListener('click', () => { S.shown.o += 100; renderOpenings();
 $('cmore').addEventListener('click', () => { S.shown.c += 100; renderCompanies(); });
 $('pmore').addEventListener('click', () => { S.shown.p += 100; renderParks(); });
 $('lmore').addEventListener('click', () => { S.shown.l += 100; renderLog(); });
+const drawKinds = () => { $('kind').innerHTML = KINDS.map(([k, t]) => `<button type="button" aria-pressed="${S.kind === k}" data-k="${esc(k)}">${esc(t)}</button>`).join(''); };
+drawKinds();
+$('kind').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; S.kind = b.dataset.k; drawKinds(); S.shown.o = 100; renderOpenings(); });
 $('fit').innerHTML = VERDICTS.map(v => `<button type="button" aria-pressed="${S.fit.has(v)}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
 $('fit').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]'); if (!b) return;

@@ -45,6 +45,15 @@ def plain_note(note):
     return "Couldn't read the job site" if re.match(r"\w+(?:Error|Exception)\b", note) else note
 
 
+INTERN = re.compile(r"\bintern(?:ship)?s?\b", re.I)
+TRAINEE = re.compile(r"\b(?:trainees?|apprentice\w*|graduate|" + jf._CAMPUS + r"|new grads?|early careers?|freshers?|young graduate)\b|(?-i:\bGET\b)", re.I)
+
+
+def kind_of(title, fit):
+    """What sort of fresher role it is, for the page's quick filter."""
+    return "Internship" if INTERN.search(title) else "Trainee or graduate" if TRAINEE.search(title) else "Fresher job" if fit == "Apply" else ""
+
+
 def first_seen(job, date):
     """The day an opening counts as new. One that was posted a while ago and only just found isn't new."""
     seen, posted = job.get("first_seen") or date, job.get("posted") or ""
@@ -77,7 +86,10 @@ def build(result, out, read=None):
             why=plain_why(j.get("why"), year), link=link, seen=first_seen(j, date)))
         if read is not None and link not in read and j.get("fit") in ("Apply", "Stretch"):
             jobs[-1].update(fit="Maybe", why=UNREAD)
-    jobs.sort(key=lambda j: (not j["status"].startswith("LIVE"), jf.VERDICTS.index(j["fit"])))  # best first; keeps the order within a verdict
+    for j in jobs:
+        j["kind"] = kind_of(j["title"], j["fit"])
+    jobs.sort(key=lambda j: j["posted"] or j["seen"], reverse=True)  # newest first...
+    jobs.sort(key=lambda j: (jf.VERDICTS.index(j["fit"]), not j["status"].startswith("LIVE")))  # ...within each verdict
     files = {
         "jobs": jobs,
         "companies": [pick(r, same("company", "city", "parks", "how", "openings", "link", "found_via")) for r in result["companies"]],
@@ -113,3 +125,6 @@ if __name__ == "__main__":
         raise SystemExit(f"No results in {args.data_dir}: run jobfinder.py first.")
     cache = jf._read_json(os.path.join(args.data_dir, "jobfinder_cache.json"), {})
     build(latest, args.out, {link for link, j in cache.items() if j.get("description")} if cache else None)
+    shared = os.path.join(args.data_dir, jf.OPEN_JOBS_FILE)
+    if os.path.exists(shared):  # the fresher roles the app reads on its own runs (config.json, open_jobs.url)
+        shutil.copy(shared, os.path.join(args.out, "data", jf.OPEN_JOBS_FILE))

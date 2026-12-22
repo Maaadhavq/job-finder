@@ -178,6 +178,7 @@
   ],
   "Software Engineer": [
    "software engineer",
+   "software engineering",
    "software developer",
    "software development engineer",
    "sde",
@@ -327,6 +328,11 @@
    "notes": "ZS's usual entry-level tech role in India: search the title on ZS's job site."
   }
  ],
+ "_help_open_jobs": "Fresher roles from Stapply's free, public-domain list of open jobs. url = the small daily list the website shares. max_age_days (how old a posting may be) and kinds (job systems to read) are used by the website's run, which makes that list. Remove this section to turn it off.",
+ "open_jobs": {
+  "url": "https://maaadhavq.github.io/job-finder/data/fresher_jobs.json",
+  "max_age_days": 60
+ },
  "_help_tech_parks": "Tech parks per city, biggest first (top20 = among the city's 20 main parks). 'list' says how complete the tenant list is: an official SEZ unit list names every company registered in the SEZ part of the park; public pages name only some tenants. 'sources' are where each list comes from.",
  "tech_parks": {
   "Chennai": [
@@ -6589,7 +6595,7 @@
   },
   "Comcast": {
    "ats": [
-    "workday:comcast.wd5.myworkdayjobs.com|comcast|Comcast_Careers"
+    "workday:comcast.wd115.myworkdayjobs.com|comcast|Comcast_Careers"
    ],
    "careers": "https://jobs.comcast.com",
    "found_via": [
@@ -6597,9 +6603,6 @@
    ]
   },
   "Walmart Global Tech": {
-   "ats": [
-    "workday:walmart.wd5.myworkdayjobs.com|walmart|WalmartExternal"
-   ],
    "careers": "https://careers.walmart.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
@@ -6666,9 +6669,6 @@
    ]
   },
   "Qualcomm": {
-   "ats": [
-    "workday:qualcomm.wd5.myworkdayjobs.com|qualcomm|External"
-   ],
    "careers": "https://careers.qualcomm.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
@@ -6676,7 +6676,6 @@
   },
   "Poshmark": {
    "ats": [
-    "workday:poshmark.wd5.myworkdayjobs.com|poshmark|Poshmark_Careers",
     "ashby:poshmark"
    ],
    "careers": "https://poshmark.com/careers",
@@ -6729,7 +6728,7 @@
   },
   "Conde Nast": {
    "ats": [
-    "workday:condenast.wd5.myworkdayjobs.com|condenast|CondeCareers"
+    "workday:condenast.wd115.myworkdayjobs.com|condenast|CondeCareers"
    ],
    "careers": "https://www.condenast.com/careers"
   },
@@ -6744,7 +6743,7 @@
   },
   "GE Aerospace": {
    "ats": [
-    "workday:ge.wd5.myworkdayjobs.com|ge|GE_ExternalSite"
+    "workday:geaerospace.wd5.myworkdayjobs.com|geaerospace|GE_ExternalSite"
    ],
    "careers": "https://careers.geaerospace.com"
   },
@@ -6786,7 +6785,7 @@
   },
   "Zelis": {
    "ats": [
-    "workday:zelis.wd1.myworkdayjobs.com|zelis|zeliscareers"
+    "workday:zelis.wd115.myworkdayjobs.com|zelis|zeliscareers"
    ],
    "careers": "https://www.zelis.com/careers/"
   },
@@ -6939,9 +6938,6 @@
    ]
   },
   "Dell": {
-   "ats": [
-    "workday:dell.wd1.myworkdayjobs.com|dell|External"
-   ],
    "careers": "https://jobs.dell.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"

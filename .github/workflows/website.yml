@@ -3,7 +3,7 @@ name: Website
 
 on:
   schedule:
-    - cron: "47 1 * * *"      # 7:17 AM India time
+    - cron: "17 20 * * *"     # 1:47 AM India time: GitHub often starts these hours late, and the site should be ready by morning
   workflow_dispatch:          # "Run workflow" button on the Actions tab
   push:
     branches: [main]
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: python -m pip install --quiet --disable-pip-version-check "requests>=2.28" "openpyxl>=3.1"
+      - run: python -m pip install --quiet --disable-pip-version-check "requests>=2.28" "openpyxl>=3.1" "duckdb>=1.1"
 
       - name: Check nothing personal can be published
         run: python -m unittest discover tests
@@ -51,7 +51,7 @@ jobs:
         if: github.event_name != 'push' || hashFiles('data/latest_results.json') == ''
         run: |
           cp web/site_profile.json profile.json
-          python jobfinder.py --out "$RUNNER_TEMP/openings.xlsx"
+          python jobfinder.py --read-dataset --out "$RUNNER_TEMP/openings.xlsx"
 
       - name: Remember this run
         if: steps.search.outcome == 'success'

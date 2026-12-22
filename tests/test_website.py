@@ -56,6 +56,17 @@ class Website(unittest.TestCase):
     def test_old_postings_are_not_called_new(self):
         self.assertEqual(self.build(results())["jobs.json"][0]["seen"], "2026-12-01")
 
+    def test_fresher_roles_come_first_newest_first(self):
+        r = results()
+        base = r["jobs"][0]
+        r["jobs"] = [dict(base, title=title, fit=fit, posted=posted, apply_url=f"https://example.com/{n}") for n, (title, fit, posted) in enumerate((
+            ("Data Analyst", "Stretch", "2026-12-17"), ("Data Analyst", "Maybe", "2026-12-18"), ("Junior Data Analyst", "Apply", "2026-12-02"),
+            ("Graduate Engineer Trainee", "Apply", "2026-12-10"), ("Data Analyst Intern", "Apply", "2026-12-16")))]
+        jobs = self.build(r)["jobs.json"]
+        self.assertEqual([(j["title"], j["fit"], j["kind"]) for j in jobs], [
+            ("Data Analyst Intern", "Apply", "Internship"), ("Graduate Engineer Trainee", "Apply", "Trainee or graduate"), ("Junior Data Analyst", "Apply", "Fresher job"),
+            ("Data Analyst", "Stretch", ""), ("Data Analyst", "Maybe", "")])
+
     def test_unread_postings_are_never_an_apply(self):
         r = results()
         r["jobs"][0]["fit"] = "Apply"
