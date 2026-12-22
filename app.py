@@ -98,12 +98,14 @@ if jobs.empty:
     st.stop()
 
 old_format = "why" not in jobs.columns
-for col in ("why", "degree", "batch", "evidence", "exp_text", "closes"):
+for col in ("why", "degree", "batch", "evidence", "exp_text"):
     if col not in jobs.columns:
         jobs[col] = ""
 if old_format:
     jobs["fit"] = "Maybe"
     st.warning("These results were found before the 'Can you apply?' check existed. Press **Find jobs now** to re-check them.")
+jobs["apply_by"] = [jf.last_day(j) for j in jobs.to_dict("records")]
+jobs.loc[[jf.has_ended(j) for j in jobs.to_dict("records")], "link_status"] = "CLOSED"  # its last day passed since the last run
 jobs["key"] = jobs["apply_url"].where(jobs["apply_url"].astype(bool), jobs["url"])
 jobs["Applied"] = jobs["key"].map(lambda k: bool(applied.get(k, {}).get("applied")))
 jobs["Notes"] = jobs["key"].map(lambda k: applied.get(k, {}).get("notes", ""))
@@ -189,11 +191,11 @@ with tab_open:
     table = view.rename(columns={"company": "Company", "title": "Role", "city": "City", "fit": "Can you apply?",
                                  "why": "Why", "exp_text": "Experience asked", "degree": "Degree asked", "batch": "Batch",
                                  "evidence": "From the posting", "key": "Apply", "link_status": "Link status",
-                                 "legit": "Legit check", "posted": "Posted", "closes": "Closes", "first_seen": "First seen",
+                                 "legit": "Legit check", "posted": "Posted", "apply_by": "Apply by", "first_seen": "First seen",
                                  "parks": "Tech park", "source": "Source", "location": "Location",
                                  "referral": "Referral"})
     cols = ["Applied", "Company", "Role", "City", "Can you apply?", "Why", "Experience asked", "Degree asked", "Apply",
-            "Referral", "Link status", "From the posting", "Batch", "Legit check", "Posted", "Closes", "First seen", "Tech park", "Location",
+            "Referral", "Link status", "From the posting", "Batch", "Legit check", "Posted", "Apply by", "First seen", "Tech park", "Location",
             "Source", "Notes"]
     hidden = int((jobs["link_status"].isin(f_status or ALL_STATES) & ~jobs["fit"].isin(f_fit or jf.VERDICTS)).sum())
     st.caption(f"{len(table)} openings shown" + (f" ({hidden} hidden by 'Can you apply?')" if hidden else "")

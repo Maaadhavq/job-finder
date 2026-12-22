@@ -54,6 +54,12 @@ class Website(unittest.TestCase):
         self.assertEqual(files["jobs.json"][0]["why"], "asks 1+ yrs, a little more than a fresher has")
         self.assertNotIn("Error", files["runlog.json"][0]["note"])
 
+    def test_the_last_day_to_apply_is_shown(self):
+        r = results()
+        self.assertEqual(self.build(r)["jobs.json"][0]["apply_by"], "")
+        r["jobs"][0]["closes"] = "2027-01-01"  # the company takes it down as this day begins
+        self.assertEqual(self.build(r)["jobs.json"][0]["apply_by"], "2026-12-31")
+
     def test_old_postings_are_not_called_new(self):
         self.assertEqual(self.build(results())["jobs.json"][0]["seen"], "2026-12-01")
 

@@ -1503,7 +1503,7 @@ def read_dataset(cfg, log=print):
                 continue
             given = parse_date(posted)  # some systems (SuccessFactors) give no date: use the day the list first had the job
             day = given or (dt.datetime.fromtimestamp(int(uid.replace("-", "")[:12], 16) / 1000, dt.timezone.utc).date() if uid and uid[14:15] == "7" else None)
-            if (day and day < oldest) or (closes and closes < today().isoformat()) or scam_flags((title + " " + text).lower()):
+            if (day and day < oldest) or has_ended(dict(closes=closes)) or scam_flags((title + " " + text).lower()):
                 continue
             text = (f"Experience: {_years(exp)}\n" if exp else "") + text
             seen[key] = None
@@ -1573,9 +1573,15 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print):
     return mine, rows, covered
 
 
+def last_day(job):
+    """The last day to apply, or "" when the company gives none. Workday takes a job down as its end date (`closes`)
+    begins, not when that day is over: seven Indian jobs ending 23 Dec 2026 were gone at one minute past midnight."""
+    return (dt.date.fromisoformat(job["closes"]) - dt.timedelta(days=1)).isoformat() if job.get("closes") else ""
+
+
 def has_ended(job):
-    """True when the closing date the company gave has passed."""
-    return bool(job.get("closes")) and job["closes"] < today().isoformat()
+    """True once the last day to apply is over."""
+    return bool(job.get("closes")) and last_day(job) < today().isoformat()
 
 
 def without_twins(own, listed):

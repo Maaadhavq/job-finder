@@ -277,7 +277,7 @@ function jobRow(j) {
   const asked = [j.exp && `Experience: ${j.exp}`, j.degree && `Degree: ${j.degree}`, j.batch && `Batch: ${j.batch}`].filter(Boolean).join(' · ');
   return `<tr data-id="${esc(j.id)}">` +
     `<td><input type="checkbox" class="app" aria-label="Applied to ${esc(j.title)} at ${esc(j.company)}" ${t.applied ? 'checked' : ''}></td>` +
-    `<td><span class="co">${esc(j.company)}</span>${j.seen === S.meta.date ? '<span class="new">New</span>' : ''}<br>${esc(j.title)}${j.kind && j.kind !== 'Fresher job' ? `<span class="kind">${esc(j.kind)}</span>` : ''}<br><small>${esc(j.city)}${j.posted ? ' · posted ' + esc(fmtDate(j.posted)) : j.seen ? ' · found ' + esc(fmtDate(j.seen)) : ''}${j.closes ? ' · <b>closes ' + esc(fmtDate(j.closes)) + '</b>' : ''}${j.parks ? ' · ' + esc(j.parks) : ''}</small></td>` +
+    `<td><span class="co">${esc(j.company)}</span>${j.seen === S.meta.date ? '<span class="new">New</span>' : ''}<br>${esc(j.title)}${j.kind && j.kind !== 'Fresher job' ? `<span class="kind">${esc(j.kind)}</span>` : ''}<br><small>${esc(j.city)}${j.posted ? ' · posted ' + esc(fmtDate(j.posted)) : j.seen ? ' · found ' + esc(fmtDate(j.seen)) : ''}${j.apply_by ? ' · <b>apply by ' + esc(fmtDate(j.apply_by)) + '</b>' : ''}${j.parks ? ' · ' + esc(j.parks) : ''}</small></td>` +
     `<td><span class="v ${vcls}">${esc(j.fit)}</span><br>${esc(j.why)}${asked ? `<br><small>${esc(asked)}</small>` : ''}${j.evidence ? `<br><small>“${esc(j.evidence)}”</small>` : ''}</td>` +
     `<td class="links">${ext(j.link, 'Apply')}${ext(referral(j.company), S.settings.college ? 'Find alumni' : 'Find people')}</td>` +
     `<td class="status">${esc(j.status)}${j.note ? `<br><small>${esc(j.note)}</small>` : ''}${j.legit && j.legit !== 'Verified' ? `<br><small>Check this one yourself before applying: ${esc(j.legit_note)}</small>` : ''}</td>` +
@@ -301,7 +301,7 @@ function renderNext(v) {
     .sort((a, b) => rank[a.fit] - rank[b.fit] || (a.role === OTHER) - (b.role === OTHER) || (b.posted || b.seen).localeCompare(a.posted || a.seen)).slice(0, 5);
   $('next').hidden = false;
   $('next').innerHTML = q.length
-    ? `<b>Your next ${q.length} to apply</b> <span class="muted">(from this list: the best and newest first; opening one moves it off for a week)</span><ol>${q.map(j => `<li><a href="${href(j.link)}" target="_blank" rel="noopener" class="nx" data-id="${esc(j.id)}">${esc(j.company)}: ${esc(j.title)}</a> <span class="muted">${esc(j.fit)} · ${esc(j.city)}${j.closes ? ' · closes ' + esc(fmtDate(j.closes)) : ''}</span></li>`).join('')}</ol>`
+    ? `<b>Your next ${q.length} to apply</b> <span class="muted">(from this list: the best and newest first; opening one moves it off for a week)</span><ol>${q.map(j => `<li><a href="${href(j.link)}" target="_blank" rel="noopener" class="nx" data-id="${esc(j.id)}">${esc(j.company)}: ${esc(j.title)}</a> <span class="muted">${esc(j.fit)} · ${esc(j.city)}${j.apply_by ? ' · apply by ' + esc(fmtDate(j.apply_by)) : ''}</span></li>`).join('')}</ol>`
     : '<b>Nothing left to open in this list.</b> <span class="muted">Change the filters, or come back after the next daily run.</span>';
 }
 
@@ -441,6 +441,7 @@ $('fit').addEventListener('click', e => {
   try {
     S.meta = await load('meta.json');
     S.jobs = await load('jobs.json', 'Loading openings');
+    for (const j of S.jobs) if (j.apply_by && j.apply_by < today) Object.assign(j, {status: 'CLOSED', note: 'The last day to apply has passed'});  // since the last daily run
     const cities = S.meta.cities;
     opts($('fcity'), cities); opts($('frole'), S.meta.roles); opts($('ccity'), cities); opts($('kcity'), cities); opts($('bcity'), cities, false);
     renderAll(); renderBoards();

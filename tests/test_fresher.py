@@ -219,8 +219,11 @@ class WorkdayCheck(unittest.TestCase):
         info = dict(jobDescription="<p>A six month internship.</p>", canApply=True, endDate="2026-12-31", startDate="2026-12-22", location="Pune")
         status, job = self.check(200, json.dumps({"jobPostingInfo": info}))
         self.assertEqual((status, job["closes"], job["posted"]), ("LIVE", "2026-12-31", dt.date(2026, 12, 22)))
-        self.assertTrue(jf.has_ended(dict(closes=(jf.today() - dt.timedelta(days=1)).isoformat())))
-        self.assertFalse(jf.has_ended(dict(closes=jf.today().isoformat())) or jf.has_ended({}))
+
+    def test_a_job_is_gone_as_its_end_date_begins(self):
+        self.assertEqual((jf.last_day(dict(closes="2027-01-01")), jf.last_day(dict(closes="")), jf.last_day({})), ("2026-12-31", "", ""))
+        day = lambda n: dict(closes=(jf.today() + dt.timedelta(days=n)).isoformat())  # noqa: E731
+        self.assertEqual([jf.has_ended(x) for x in (day(-1), day(0), day(1), {}, dict(closes=""))], [True, True, False, False, False])
 
 
 @unittest.skipUnless(duckdb, "needs the duckdb package")
@@ -269,7 +272,7 @@ class OpenJobsList(unittest.TestCase):
 
     def test_a_role_past_its_closing_date_is_left_out(self):
         day = lambda n: (jf.today() + dt.timedelta(days=n)).isoformat()  # noqa: E731
-        jobs, _ = self.read(dict(application_deadline=day(3) + "T00:00:00+00:00"), dict(title="Software Engineer Trainee", application_deadline=day(-1), url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
+        jobs, _ = self.read(dict(application_deadline=day(3) + "T00:00:00+00:00"), dict(title="Software Engineer Trainee", application_deadline=day(0), url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
         self.assertEqual([(j["title"], j["closes"]) for j in jobs], [("Software Engineer Intern", day(3))])
 
     def test_a_file_that_cannot_be_read_does_not_stop_the_run(self):
@@ -318,7 +321,7 @@ class SharedList(unittest.TestCase):
                     self.assertEqual(len(json.load(f)["jobs"]), left)
 
     def test_a_role_past_its_closing_date_is_not_used(self):
-        for days, left in ((0, 1), (-1, 0)):  # the closing day itself still counts
+        for days, left in ((1, 1), (0, 0)):  # today is the last day; it was yesterday
             with mock.patch.dict(self.JOB, closes=(jf.today() + dt.timedelta(days=days)).isoformat()):
                 self.assertEqual(len(self.read()[0]), left)
 
