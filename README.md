@@ -129,7 +129,8 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
      "or equivalent experience".
    - **Apply**: asks 0 years, fresher / new grad / intern / trainee, open to
      your graduation batch, or a current-student role.
-   - **Maybe**: the posting states no years or degree; read it yourself.
+   - **Maybe**: the posting states no years or degree, or it couldn't be read
+     (when it was read on an earlier run, that verdict is kept); read it yourself.
    The *From the posting* column quotes the line that decided it. Change your
    graduation year or experience under **Your profile** in the app's sidebar.
 7. **Tech parks.** The 20 main IT parks in each city first (TIDEL, ITPC,

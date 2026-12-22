@@ -1021,8 +1021,44 @@ def assess(title, desc, profile=None, campus=False, manager=False):
         fit, why = "Stretch", ("Master's/PhD" if pref_adv else "published research") + " preferred for this scientist role (not required)"
     elif pref_adv and fit in ("Apply", "Maybe"):
         why += "; Master's/PhD preferred, not required"
+    if fit == "Apply" and not desc.strip() and not campus and str(grad) not in t:
+        # The posting couldn't be read (a Workday rate limit, say), so the title is all there is, and a title can't
+        # show the years or the batch asked: "Associate Engineer" postings often want 2-3 years.
+        fit, why = "Maybe", ("couldn't read the posting: it's an internship, but check which batch it takes" if intern
+                             else "couldn't read the posting: the title looks entry-level, but check the years asked")
     out.update(fit=fit, why=why)
     return out
+
+
+READ_FIELDS = ("fit", "why", "exp_text", "degree", "batch", "evidence")
+_READ_NOTE = re.compile(r" \(posting as read on [^)]*\)$")
+
+
+def read_fields(d):
+    """The verdict fields a job got from reading its posting, or None. Kept so that a run that can't read the posting
+    (Workday often rate-limits) reuses the last read instead of guessing from the title."""
+    if d.get("last_read"):
+        return d["last_read"]
+    proof = (d.get("exp_text", "not stated") != "not stated" or d.get("degree", "not stated") != "not stated"
+             or d.get("batch") or d.get("evidence") or str(d.get("why", "")).startswith("no years or degree asked"))
+    if d.get("why") and proof:  # saved by an older version, which kept no last_read
+        return dict({k: d.get(k) or "" for k in READ_FIELDS}, why=_READ_NOTE.sub("", d["why"]),
+                    on=d.get("date_checked") or d.get("first_seen") or "")
+    return None
+
+
+def role_key(j):
+    """One role = same company, title and city, whichever posting id it was listed under."""
+    title = re.sub(r"\s+", " ", re.sub(r"\s*-?\s*r\d{5,}$", "", (j.get("title") or "").lower().strip()))
+    return "|".join([(j.get("company") or "").lower(), title, ",".join(j.get("cities") or [j.get("where") or ""])])
+
+
+def _day(iso):
+    try:
+        d = dt.date.fromisoformat(iso[:10])
+    except (TypeError, ValueError):
+        return iso
+    return f"{d.day} {d.strftime('%b')}"
 
 
 # ----------------------------------------------------------------- verification
@@ -1619,12 +1655,26 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     # ---- verify
     def verify(j):
         j.pop("level", None)  # older runs' field
-        if j.get("description") or "why" not in j:  # older runs stored a different fit scale
-            j.update(assess(j["title"], j.get("description", ""), profile, j.get("campus"), j.get("manager")))
-        else:  # kept from a run that didn't save the posting text: re-apply the title rules (senior, PhD...)
+        before = cache.get(j["apply_url"] or j["url"]) or {}
+        if j.get("description"):  # read today, or kept with an earlier run's posting text
+            if "earlier run" not in j["source"]:
+                j["read_on"] = today().isoformat()
+        elif before.get("description"):  # today's read failed (Workday rate-limits, say): use the last read
+            j["description"] = before["description"]
+            j["read_on"] = before.get("read_on") or before.get("date_checked") or before.get("first_seen")
+        if j.get("description"):
+            j.update(assess(j["title"], j["description"], profile, j.get("campus"), j.get("manager")))
+            j["last_read"] = dict({k: j[k] for k in READ_FIELDS}, on=j.get("read_on") or j.get("date_checked") or j["first_seen"])
+        else:  # no posting text: the title rules (senior, PhD...) still count, then the last verdict read from the posting
+            last = read_fields(j) or read_fields(before)
             t_only = assess(j["title"], "", profile, j.get("campus"), j.get("manager"))
-            if t_only["fit"] == "Not eligible":
-                j.update(fit=t_only["fit"], why=t_only["why"], evidence="")
+            if last and t_only["fit"] != "Not eligible":
+                j.update({k: last[k] for k in READ_FIELDS}, last_read=last)
+            else:
+                j.update(t_only)
+        on = (j.get("last_read") or {}).get("on")
+        if on and on != today().isoformat():
+            j["why"] += f" (posting as read on {_day(on)})"
         if j.get("wd_detail"):
             j["link_status"], j["http"], j["link_note"] = check_workday(j)
         else:
@@ -1668,14 +1718,22 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     jobs = [j for j in checked if still_ok(j)]
     groups = {}
     for j in jobs:
-        k = (j["company"].lower(), re.sub(r"\s*-?\s*r\d{5,}$", "", j["title"].lower().strip()), ",".join(j.get("cities") or [j.get("where", "")]))
-        groups.setdefault(k, []).append(j)
+        groups.setdefault(role_key(j), []).append(j)
+    roles_path = os.path.join(data_dir, "first_seen.json")
+    roles_seen = _read_json(roles_path, {})  # role -> [first seen, last seen]: a repeat posting of a role isn't new
     jobs = []
-    for grp in groups.values():
-        grp.sort(key=lambda x: (not x["link_status"].startswith("LIVE"), -(x["posted"].toordinal() if x.get("posted") else 0)))
+    for k, grp in groups.items():
+        # the live, newest posting stands for the role; ties go to the one listed first, so its link stays put
+        grp.sort(key=lambda x: (not x["link_status"].startswith("LIVE"), -(x["posted"].toordinal() if x.get("posted") else 0),
+                                x["first_seen"], x["apply_url"] or x["url"]))
         if len(grp) > 1:
             grp[0]["link_note"] = "; ".join(x for x in [grp[0].get("link_note"), f"{len(grp) - 1} more posting(s) of this role in the same city"] if x)
+        grp[0]["first_seen"] = min([x["first_seen"] for x in grp] + [(roles_seen.get(k) or [today().isoformat()])[0]])
+        roles_seen[k] = [grp[0]["first_seen"], today().isoformat()]
         jobs.append(grp[0])
+    forget = (today() - dt.timedelta(days=60)).isoformat()  # a role back after two months away counts as new again
+    with open(roles_path, "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in roles_seen.items() if v[1] >= forget}, f, indent=0)
 
     # ---- save cache (keeps other cities' openings too)
     new_cache = {k: v for k, v in cache.items() if k not in seen}
@@ -1785,7 +1843,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     # ---- serialisable result
     out_jobs = []
     for j in jobs:
-        d = {k: v for k, v in j.items() if not k.startswith("_") and k != "description"}
+        d = {k: v for k, v in j.items() if not k.startswith("_") and k not in ("description", "last_read", "read_on")}
         d["posted"] = j["posted"].isoformat() if j.get("posted") else ""
         d["city"] = ", ".join(j.get("cities") or []) or j.get("where", "")
         out_jobs.append(d)
@@ -1888,7 +1946,7 @@ def write_xlsx(path, result, applied=None, college=None):
         f"{n['Not eligible']} not for you yet (senior titles, 2+ yrs asked, Master's/PhD needed, or other batches).",
         "Can you apply? Apply = fits your profile above (asks 0 yrs / fresher / intern / your batch, or no more experience than you have). "
         "Stretch = slightly above you (asks 1 yr, Master's/PhD preferred, level II, published research): apply if the rest fits. "
-        "Maybe = the posting states no years or degree: read it. Not eligible = senior, asks 2+ yrs, needs a Master's or PhD, or only other batches.",
+        "Maybe = the posting states no years or degree, or couldn't be read today: read it. Not eligible = senior, asks 2+ yrs, needs a Master's or PhD, or only other batches.",
         "Why / From the posting: the reason and the exact line from the posting's required qualifications ('preferred' and 'nice to have' lines are ignored).",
         "Referral search: a LinkedIn search for people from your college (set under Your profile in the app) who mention that "
         "company, to ask for a referral; with no college set, people there among your 1st and 2nd connections.",
