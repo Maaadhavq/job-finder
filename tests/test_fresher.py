@@ -146,6 +146,12 @@ class Verdicts(unittest.TestCase):
                      "Engineering graduates from premier institutions are preferred.", "B Tech in Computer Science from a reputed college.", "Bachelor's degree from Tier 1 or Tier 2 colleges.", "Used by Tier 1 banks and Fortune 100 companies."):
             self.assertEqual(fit("Software Engineer Intern", text), "Apply", text)
 
+    def test_yearly_intakes_are_for_freshers(self):
+        for title, want in (("Software Developer, 2027 Leadership Development Program", "Apply"), ("Technology Analyst Programme 2027", "Apply"), ("Software Engineer, Full-Stack (Early Careers)", "Apply"),
+                            ("Software Developer, 2026 Leadership Development Program", "Maybe"), ("Software Engineer - Development Program", "Maybe"), ("2027 Technology Program Manager", "Not eligible")):
+            self.assertEqual(fit(title, "You will build software with the team."), want, title)
+        self.assertEqual(fit("Software Developer, 2027 Leadership Development Program", "Requirements\n3+ years of experience"), "Not eligible")
+
     def test_senior_words_in_learner_titles(self):
         self.assertEqual(fit("Product Manager Intern", "Join us for a six month internship."), "Apply")
         for title in ("Internship Program Manager", "Data Engineer_Principal", "AVP - Data Science"):

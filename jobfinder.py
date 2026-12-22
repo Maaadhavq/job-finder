@@ -957,7 +957,10 @@ _SENIOR_T = re.compile(r"\b(?:senior|sr|lead|leader|(?<!technical )staff|smts|lm
                        r"chief|distinguished|fellow)\b|\b(?:III|IV|V)\b|(?<![\w-])(?:3|4|5)$|\bL[5-9]\b", re.I)
 _LEVEL2_T = re.compile(r"\bII\b|(?<![\w-])2(?:$|\s*[,(-])")
 _EARLY_T = re.compile(r"\b(?:intern|interns|internship|trainee|apprentice\w*|fresher|freshers|graduate|grad|new grad|" + _CAMPUS + r"|"
-                      r"entry[- ]level|junior|jr|early[- ]career|university|student|co-?op|summer analyst)\b", re.I)
+                      r"entry[- ]level|junior|jr|early[- ]careers?|university|student|co-?op|summer analyst)\b", re.I)
+# "Software Developer, 2027 Leadership Development Program": a yearly intake, usually for that year's graduates
+_INTAKE_T = re.compile(r"(?=.*\b(20(?:2[4-9]|30))\b).*\b(?:development|leadership|rotation\w*|talent|career|technology|engineering|analyst) program(?:me)?\b"
+                       r"(?! (?:manage\w+|lead|director|coordinator|analyst)\b)", re.I)
 _LEVEL1_T = re.compile(r"(?<=[a-z] )I\b(?=\s*(?:$|[,(\-–]))|(?<![\w-])1(?=\s*(?:$|[,(\-–]))")
 _ASSOC_T = re.compile(r"\bassociate\b(?!\s+(?:director|manager|principal|vice|vp|partner|architect|lead))", re.I)
 _EARLY_D = re.compile(r"\b(?:freshers?|fresh graduates?|recent graduates?|new grads?|new graduates?|entry[- ]level|early[- ]career|"
@@ -1197,7 +1200,9 @@ def assess(title, desc, profile=None, campus=False, manager=False):
             min_years, out["exp_text"], ev = lo, max(ys, key=lambda y: y[0])[2], clause
     ev_years = ev
 
-    early_t = bool(_EARLY_T.search(t) or campus or _ASSOC_T.search(t) or _LEVEL1_T.search(t))
+    intake = _INTAKE_T.search(t)
+    intake = intake and int(intake[1]) >= grad and intake[1]
+    early_t = bool(_EARLY_T.search(t) or campus or intake or _ASSOC_T.search(t) or _LEVEL1_T.search(t))
     intern = bool(re.search(r"\bintern(?:ship)?s?\b", t, re.I))
     refused = _NOT_FRESHER.search(desc)
     invited = None if refused else _early_wording(desc, _INVITES)
@@ -1262,6 +1267,8 @@ def assess(title, desc, profile=None, campus=False, manager=False):
         fit, why = "Apply", "entry-level / new-grad role"
         if early_d and not _EARLY_T.search(t):
             out["evidence"] = _clip(desc[max(0, early_m.start() - 60):early_m.end() + 70])
+    elif intake:
+        fit, why = "Apply", f"{intake} programme: usually for new graduates"
     elif early_t:
         fit, why = "Apply", "associate / level-I title and no years asked"
     elif _LEVEL2_T.search(t):
@@ -1651,7 +1658,7 @@ def last_day(job):
 
 def looks_early(title):
     """A title that may suit a fresher: intern, trainee, graduate, junior, associate, level I..."""
-    return bool(_EARLY_T.search(title) or _ASSOC_T.search(title) or _LEVEL1_T.search(title))
+    return bool(_EARLY_T.search(title) or _INTAKE_T.search(title) or _ASSOC_T.search(title) or _LEVEL1_T.search(title))
 
 
 def has_ended(job):
