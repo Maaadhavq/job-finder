@@ -183,6 +183,11 @@ class FresherTitles(unittest.TestCase):
         self.assertEqual(names([job("Tietoevry", "Pune")], [job("Tieto", "Pune", via="x"), job("Acme", "Pune", via="x")]), [("Acme", ["Pune"])])
         self.assertEqual(names([], [job("PwC", "Pune", via="x"), job("PwC Acceleration Centers", "Pune", via="x"), job("PwC", "Mumbai", via="x")]), [("PwC", ["Pune"]), ("PwC", ["Mumbai"])])
 
+    def test_a_stand_in_for_another_city_is_kept(self):
+        own, there = dict(company="Acme", title="Software Engineer", cities=["Pune"]), dict(company="Acme", title="Software Engineer", via="stapply:workday")
+        kept = lambda **more: len(jf.without_twins([own], [dict(there, **more)]))  # noqa: E731
+        self.assertEqual((kept(cities=["Chennai"], _standin=True), kept(cities=["Pune"], _standin=True), kept(cities=["Chennai"])), (1, 0, 0))
+
     def test_a_job_gone_from_a_full_feed_has_closed(self):
         log = [dict(company="Stripe", source="greenhouse", status="ok"), dict(company="PayPal", source="workday", status="ok"), dict(company="Acme", source="lever", status="error")]
         self.assertTrue(jf.has_closed(dict(company="Stripe", source="Greenhouse (earlier run)"), log))
@@ -276,6 +281,15 @@ class WorkdayCheck(unittest.TestCase):
         self.assertEqual(company(45, refuse=(3, 4)), (20, [("", 0, 1), ("", 0, 20), ("", 20, 20), ("", 20, 20)]))  # twice: keeps what it has
         self.assertEqual(company(45, refuse=(1, 2))[0], "Workday HTTP 429")
 
+    def test_a_list_that_is_refused_part_way_is_not_called_complete(self):
+        def post(url, body, **kw):
+            page = body["offset"] // 20
+            jobs = [dict(title=f"Engineer {page}-{n}", externalPath=f"/job/{page}-{n}", locationsText="Pune", postedOn="Posted Today") for n in range(20)]
+            return mock.Mock(status_code=429 if page == 2 else 200, json=lambda: dict(total=60, jobPostings=jobs[:body["limit"]], facets=[]))
+        with mock.patch.object(jf, "post", side_effect=post), mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
+            jobs = jf.fetch_workday("acme.wd1.myworkdayjobs.com|acme|x", {"Pune": ["pune"]})
+        self.assertEqual((len(jobs), isinstance(jobs, jf.PartOfAList)), (40, True))
+
     def test_the_closing_date_is_kept(self):
         info = dict(jobDescription="<p>A six month internship.</p>", canApply=True, endDate="2026-12-31", startDate="2026-12-22", location="Pune")
         status, job = self.check(200, json.dumps({"jobPostingInfo": info}))
@@ -336,6 +350,14 @@ class OpenJobsList(unittest.TestCase):
         jobs, _ = self.read(dict(application_deadline=day(3) + "T00:00:00+00:00"), dict(title="Software Engineer Trainee", application_deadline=day(0), url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
         self.assertEqual([(j["title"], j["closes"]) for j in jobs], [("Software Engineer Intern", day(3))])
 
+    def test_every_opening_of_our_own_companies_is_brought(self):
+        senior = dict(title="Software Engineer 3", description="Requirements\n8+ years of experience in Java", url="https://acme.wd1.myworkdayjobs.com/careers/job/Pune/Senior_R9/apply")
+        with mock.patch.dict(self.CFG, companies={"Acme Ltd": {"ats": ["workday:acme.wd1.myworkdayjobs.com|acme|Careers"]}}):
+            jobs, rows = self.read(dict(company="Acme Talent"), senior, dict(senior, url="https://other.wd1.myworkdayjobs.com/careers/job/Pune/Senior_R9"), dict(senior, title="Baker", url=senior["url"] + "2"))
+        self.assertEqual([(j["company"], j["title"], j["_fits"], j["_standin"]) for j in jobs], [("Acme Ltd", "Software Engineer Intern", True, True), ("Acme Ltd", "Software Engineer 3", False, True)])
+        self.assertEqual(jobs[1]["apply_url"], "https://acme.wd1.myworkdayjobs.com/en-US/Careers/job/Pune/Senior_R9")  # as the company's own list has it
+        self.assertEqual(rows[0]["matched"], 1)  # the ones for freshers
+
     def test_a_file_that_cannot_be_read_does_not_stop_the_run(self):
         jobs, rows = self.read({}, parquet="no-such-file.parquet")
         self.assertEqual((jobs, [r["status"] for r in rows]), ([], ["error"]))
@@ -391,6 +413,19 @@ class SharedList(unittest.TestCase):
         self.assertEqual((jobs, rows[0]["status"], covered), ([], "not read", []))
         with mock.patch.object(jf, "get", side_effect=OSError("no network")):
             self.assertEqual(jf.read_shared_list("https://site.example/list.json")[1][0]["status"], "error")
+
+    def test_other_openings_are_only_for_runs_that_could_not_read_the_company(self):
+        other = dict(self.JOB, title="Software Engineer 2", description="Requirements\n5+ years of experience in Java", url="https://acme.wd1.myworkdayjobs.com/en-US/x/job/2", _fits=False, _standin=True)
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, jf.OPEN_JOBS_FILE)
+            jf.share_open_jobs([self.JOB, other, dict(other, title="Senior Software Engineer")], [dict(feed="workday", status="ok")], path)
+            with open(path, encoding="utf-8") as f:
+                shared = json.load(f)
+        self.assertEqual(([j["title"] for j in shared["jobs"]], [j["title"] for j in shared["others"]]), (["Software Engineer"], ["Software Engineer 2"]))
+        for refused, titles in (((), ["Software Engineer"]), ({"Acme"}, ["Software Engineer", "Software Engineer 2"])):
+            with mock.patch.object(jf, "get", return_value=mock.Mock(json=lambda: json.loads(json.dumps(shared)))):
+                jobs = jf.read_open_jobs(dict(open_jobs={"url": "https://site.example/list.json"}), ["Pune"], lambda t: "Software Engineer", FRESHER, "", log=lambda *a: None, refused=refused)[0]
+            self.assertEqual([(j["title"], j["_no_check"]) for j in jobs], [(t, t != "Software Engineer") for t in titles])
 
     def test_only_the_deciding_lines_are_shared(self):
         self.read()
@@ -489,6 +524,39 @@ class AWholeRun(unittest.TestCase):
                     jobs, asked = self.run_feeds(feeds, folder, lambda n: 200, ends=days[30].isoformat())
                 self.assertEqual((len(asked), jobs["Software Engineer Intern"]["closes"]), (asks, days[ends].isoformat()))
 
+    def test_the_open_list_stands_in_for_a_company_that_refuses(self):
+        def job(n, text):
+            url = f"https://acme.wd1.myworkdayjobs.com/en-US/x/job/{n}"
+            return dict(title=n, company="acme", location="Pune", cities=["Pune"], where="Pune", role_family="Software Engineer", url=url, apply_url=url, posted=None, description=text, source="Workday, via Stapply", via="stapply:workday")
+        junior, mid = job("Software Engineer Intern", "An internship."), job("Software Engineer", "Requirements\n4+ years of experience in Java")
+        shared, asked = dict(date=jf.today().isoformat(), read=["workday"], jobs=[dict(junior, standin=True)], others=[mid]), []
+
+        def get(url, **kw):
+            if url.endswith("list.json"):
+                return mock.Mock(json=lambda: json.loads(json.dumps(shared)))
+            asked.append(url.rsplit("/", 1)[1])
+            return mock.Mock(status_code=429, text="")
+        cfg = dict(self.CFG, companies={"acme": {"ats": ["workday:acme.wd1.myworkdayjobs.com|acme|x"]}})
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(jf, "today", return_value=jf.today() - jf.dt.timedelta(days=4)):  # the company's own list was read then
+                self.run_feeds({"acme": ["Software Engineer", "Software Engineer Intern", "Software Engineer in Test"]}, folder, lambda n: 200)
+            with mock.patch.object(jf, "get", side_effect=get), mock.patch.object(jf, "fetch_workday", side_effect=RuntimeError("Workday HTTP 429")), \
+                    mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
+                result = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)
+        self.assertEqual(sorted((j["title"], j["fit"], j["link_status"]) for j in result["jobs"]), [("Software Engineer", "Not eligible", "LIVE (in feed)"), ("Software Engineer Intern", "Apply", "LIVE (in feed)")])
+        self.assertEqual(set(asked), {"Software Engineer Intern"})  # the site refused, so only the role worth applying to is checked
+        self.assertEqual([(r["status"], r["matched"]) for r in result["runlog"] if r["source"] == "workday" and r["company"] == "acme"], [("ok", 2)])
+
+    def test_a_list_cut_short_closes_nothing(self):
+        cfg = dict(self.CFG, open_jobs={}, companies={"acme": {"ats": ["workday:acme.wd1.myworkdayjobs.com|acme|x"]}})
+        with tempfile.TemporaryDirectory() as folder:
+            self.run_feeds({"acme": ["Software Engineer A", "Software Engineer B"]}, folder, lambda n: 200)
+            with mock.patch.object(jf, "get", return_value=mock.Mock(status_code=429, text="")), mock.patch.object(jf, "fetch_workday", return_value=jf.PartOfAList()), \
+                    mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
+                result = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)
+        self.assertEqual({(j["title"], j["link_status"]) for j in result["jobs"]}, {("Software Engineer A", "LIKELY LIVE"), ("Software Engineer B", "LIKELY LIVE")})
+        self.assertEqual([r["status"] for r in result["runlog"]], ["partial"])
+
     def test_a_mistyped_company_does_not_stop_the_run(self):
         cfg = dict(self.CFG, open_jobs={}, companies={"Oops": {"ats": ["workday:acme"]}})
         with tempfile.TemporaryDirectory() as folder:
@@ -512,6 +580,59 @@ class YearsInBusiness(unittest.TestCase):
     def test_company_history_does_not(self):
         for line in ("With 30 years in business, our experience is unmatched.", "We have been in business for 25 years and have deep industry experience."):
             self.assertEqual(self.fit(line), "Apply", line)
+
+
+class OnlyPreferred(unittest.TestCase):
+    """"Preferred" takes back its own part of a line, not the years asked in the rest of it."""
+
+    def verdict(self, line, title="Software Engineer"):
+        import jobfinder
+        return jobfinder.assess(title, line if "\n" in line else "Requirements\n" + line, dict(degree_level="bachelor", graduation_year=2027, experience_years=0))
+
+    def test_years_next_to_a_preference_still_count(self):
+        for line in ("2+ years of development experience (PHP is preferred)",
+                     "3+ years experience in programming market research surveys in Qualtrics (strongly preferred) or another online survey platform",
+                     "3-6 years of coding experience in preferred programming language.",
+                     "10+ years shipping full-stack products end-to-end (front-end + back-end + APIs) — startup or 0→1 experience strongly preferred.",
+                     "Minimum of 3+ years experience in developing solutions with at least 2+ years using NLP with Deep Learning preferred.",
+                     "4+ years of relevant working experience, with experience working as an AI / ML Operations Engineer a plus",
+                     "A minimum of three years of demonstrated experience supporting a Manufacturing Execution System, Werum PAS-X would be an advantage.",
+                     "Must have skills : SAP Good to have skills : NA Minimum 5 year(s) of experience is required Educational Qualification : 15 years full time education"):
+            self.assertEqual(self.verdict(line)["fit"], "Not eligible", line)
+
+    def test_years_that_are_only_preferred_do_not_block(self):
+        for line in ("2+ years of experience in Master Data, Data Governance, Service Operations, or a related field preferred.",
+                     "Preferred - 7+ years of software engineering experience", "3+ years of experience in data analytics (preferred)",
+                     "3-5 years of experience in Java, Spring and Hibernate is preferred", "Preferred Qualifications: 4+ years of experience with location-based technologies"):
+            self.assertEqual(self.verdict(line)["fit"], "Maybe", line)
+
+    def test_a_junior_title_that_would_like_years_is_a_stretch(self):
+        v = self.verdict("Requirements\nGood SQL\nPreferred Qualifications\n2-4 years of strong hands-on experience in DevSecOps", "Jr. DevOps Engineer")
+        self.assertEqual((v["fit"], v["why"]), ("Stretch", "would like 2-4 yrs of experience, though it isn't required"))
+        self.assertEqual(self.verdict("Requirements\nFreshers are welcome\nPreferred Qualifications\n2+ years of experience in testing", "Jr. DevOps Engineer")["fit"], "Apply")
+
+    def test_a_posting_in_one_long_line(self):
+        skills = "Strong programming skills in Java, Python, Go or Shell Hands-on work with monitoring and incident tools Clear communication with other teams "
+        ask, wish = "Required Qualifications 10+ years of experience operating production platforms " + skills, "Nice to Have Experience with SRE frameworks and error budgets"
+        self.assertEqual(self.verdict(ask + skills + wish)["fit"], "Not eligible")
+        self.assertEqual(self.verdict("Exp Range 0-1 yr React and .NET development " + skills + skills + "Deployment knowledge on Azure desirable")["fit"], "Apply")
+        self.assertEqual(self.verdict("Good analytical skills " + skills + skills + "Preferred Qualifications: 5+ years of experience in banking")["fit"], "Maybe")
+
+    def test_degrees_next_to_a_preference(self):
+        self.assertEqual(self.verdict("Master's degree in Computer Science required, PhD preferred")["why"], "needs a Master's or PhD")
+        self.assertNotEqual(self.verdict("Bachelor's degree in Computer Science, Master's preferred")["fit"], "Not eligible")
+        self.assertNotEqual(self.verdict("Master's degree in Statistics, Machine Learning is preferred")["fit"], "Not eligible")
+
+    def test_each_degree_has_its_own_years(self):
+        self.assertEqual(self.verdict("Master's Level Degree or work experience of 0 years , Bachelor's Level Degree or work experience of 1 years")["fit"], "Stretch")
+        self.assertEqual(self.verdict("Typically requires a degree and 2-4 years experience; or no degree and 6-8 years combined education and equivalent work experience "
+                                      "(typically 1 year experience = 1 year education).")["exp_text"], "2-4 yrs")
+
+    def test_numbers_that_are_not_experience(self):
+        for line in ("Experience: Less than 1 year 1+ years 3+ years 5+ years 7+ years 10+ years Other", "Educational Qualification : 15 years full time education",
+                     "Bachelor's degree, cumulative 3.0/4.0 GPA or higher (for recent graduates)"):
+            self.assertNotEqual(self.verdict(line)["fit"], "Not eligible", line)
+        self.assertEqual(self.verdict("Bachelor's in Data Science 3+ years of professional experience in data science roles Cumulative 3.0/4.0 GPA or higher (for recent graduates)")["fit"], "Not eligible")
 
 
 if __name__ == "__main__":

@@ -100,8 +100,9 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    posting's full text is read, including the experience and education that
    Workable boards list. Workday limits how fast it can be asked, so requests to
    it are spaced out, postings that look right for a fresher are read first, and
-   one that is still on the company's list isn't read again for two weeks. If
-   Workday starts refusing, the rest wait for the next run.
+   one that is still on the company's list isn't read again for two weeks. When
+   Workday refuses a company's list (it often refuses cloud servers), its
+   openings come from the open jobs list below instead.
 2. **Auto-detects more companies.** Every name in `probe` is tried on each
    supported job system, and any board it finds is searched too. If you add a
    `board_candidates` list (Keka, Freshteam, Zoho Recruit and Darwinbox job
@@ -119,7 +120,9 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    fresher-level roles of the last 60 days in the seven cities, leaves out
    staffing agencies and training institutes, and shares the rest as one small
    file, which the app reads. Each role is then judged for your own profile. If
-   the app also reads the company's own feed, that one is used.
+   the app also reads the company's own feed, that one is used. The file also
+   holds the other openings of the Workday companies in `config.json`, for runs
+   that Workday refuses.
 4. **Filters** to your roles (title keywords in `roles`) and cities
    (`cities`, with locality names like Whitefield, HITEC City, Hinjewadi,
    Powai, Siruseri). Remote-India and "India" postings are kept and labelled.
@@ -135,22 +138,23 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    and today's re-check was blocked. A job that is gone from the company's own
    feed is dropped, even if its page still opens, and so is a job whose last day
    to apply is over. (Workday takes a job down as its end date begins, so "ends
-   23 Dec" is shown as *apply by 22 Dec*.) Workday jobs from the open jobs list
-   are looked up with the company once per run.
+   23 Dec" is shown as *apply by 22 Dec*.) Roles you could apply to that come
+   from the open jobs list are looked up with the company once per run.
 6. **Legit check.** Verified = official company job system, recent posting,
    and no scam phrases (fees, deposits, WhatsApp-only, personal Gmail/Yahoo
    contacts). Otherwise *Check manually* or *Suspicious*, with the reason.
-7. **Can you apply?** Reads the posting's *required* qualifications (lines
-   under "preferred", "nice to have" or "bonus" are ignored) and checks them
-   against your profile (`profile.json`, set in the app's sidebar):
+7. **Can you apply?** Reads the posting's *required* qualifications (what is
+   only "preferred", "nice to have" or "a plus" never rules you out) and checks
+   them against your profile (`profile.json`, set in the app's sidebar):
    - **Not eligible**: senior title (Senior, Lead, Manager, Principal, Staff,
      III…), asks 2+ years (in the title or the text), needs a Master's or PhD
      (an MBA too) with no Bachelor's route, says freshers can't apply, or is only
      for other graduation batches.
    - **Stretch**: asks about 1 year, a level II title, a Master's/PhD or
      published research preferred for a scientist role, a Master's "or
-     equivalent experience", or graduates of top colleges only (IIT, NIT,
-     "Tier 1"), unless your college is one of them.
+     equivalent experience", a junior title that would like 2 or more years, or
+     graduates of top colleges only (IIT, NIT, "Tier 1"), unless your college is
+     one of them.
    - **Apply**: asks 0 years (0 to 2 counts), fresher / new grad / intern /
      trainee, open to your graduation batch, a current-student role, or it
      plainly invites freshers, even if it names a year of experience elsewhere.
