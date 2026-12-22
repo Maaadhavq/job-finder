@@ -309,9 +309,9 @@ class OpenJobsList(unittest.TestCase):
     NEW, OLD = (dt.date.today() - dt.timedelta(days=5)).isoformat(), (dt.date.today() - dt.timedelta(days=200)).isoformat()
 
     def read(self, *jobs, parquet=None, stale=None):
-        names = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "description", "application_deadline"]
+        names = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "description", "application_deadline", "experience"]
         base = dict(title="Software Engineer Intern", company="Acme Pvt. Ltd.", location="Pune, India", country_iso="IN", posted_at=self.NEW, uuid=None, url="https://acme.wd1.myworkdayjobs.com/x/job/1", description="Join us for a six month internship.",
-                    application_deadline=None)
+                    application_deadline=None, experience=None)
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "jobs.parquet").replace("\\", "/")
             with duckdb.connect() as db:
@@ -334,8 +334,9 @@ class OpenJobsList(unittest.TestCase):
         self.assertEqual(jobs, [])
 
     def test_one_role_listed_per_city_is_one_opening(self):
-        jobs, _ = self.read({}, dict(location="Chennai, India", url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
-        self.assertEqual([sorted(j["cities"]) for j in jobs], [["Chennai", "Pune"]])
+        for more in ({}, dict(experience="0-1")):  # some job systems give the years in a field of their own
+            jobs, _ = self.read(more, dict(more, location="Chennai, India", url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
+            self.assertEqual([sorted(j["cities"]) for j in jobs], [["Chennai", "Pune"]])
 
     def test_a_date_is_never_made_up(self):
         # the id holds the time the list first had the job: useful for its age, but not the day it was posted
@@ -357,6 +358,13 @@ class OpenJobsList(unittest.TestCase):
         self.assertEqual([(j["company"], j["title"], j["_fits"], j["_standin"]) for j in jobs], [("Acme Ltd", "Software Engineer Intern", True, True), ("Acme Ltd", "Software Engineer 3", False, True)])
         self.assertEqual(jobs[1]["apply_url"], "https://acme.wd1.myworkdayjobs.com/en-US/Careers/job/Pune/Senior_R9")  # as the company's own list has it
         self.assertEqual(rows[0]["matched"], 1)  # the ones for freshers
+
+    def test_two_jobs_that_open_with_the_same_introduction_are_both_kept(self):
+        about = "Acme makes software for shops. " * 40
+        jobs, _ = self.read(dict(title="Software Engineer", description=about + "\nRequirements\n0-1 years of experience in Java", url="https://acme.wd1.myworkdayjobs.com/x/job/1"),
+                            dict(title="Software Engineer", description=about + "\nRequirements\n1 year of experience in Python", url="https://acme.wd1.myworkdayjobs.com/x/job/2"),
+                            dict(title="Software Engineer", description=about + "\nRequirements\n0-1 years of experience in Java", url="https://acme.wd1.myworkdayjobs.com/x/job/3", location="Chennai, India"))
+        self.assertEqual([(j["url"][-1], j["cities"]) for j in jobs], [("1", ["Pune", "Chennai"]), ("2", ["Pune"])])  # the third is the first one again, in another city
 
     def test_a_file_that_cannot_be_read_does_not_stop_the_run(self):
         jobs, rows = self.read({}, parquet="no-such-file.parquet")
@@ -556,6 +564,15 @@ class AWholeRun(unittest.TestCase):
                 result = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)
         self.assertEqual({(j["title"], j["link_status"]) for j in result["jobs"]}, {("Software Engineer A", "LIKELY LIVE"), ("Software Engineer B", "LIKELY LIVE")})
         self.assertEqual([r["status"] for r in result["runlog"]], ["partial"])
+
+    def test_of_two_postings_with_one_title_the_one_for_freshers_is_shown(self):
+        texts = {"New": "Requirements\n6+ years of experience in Java", "Old": "Requirements\n0-1 years of experience in Java"}
+        feed = [dict(title="Software Engineer", location="Pune", url=f"https://boards.example/{n}", apply_url="", posted=jf.today() - jf.dt.timedelta(days=d), description=texts[n], source="Greenhouse") for n, d in (("New", 1), ("Old", 20))]
+        cfg = dict(self.CFG, open_jobs={}, companies={"Acme": {"ats": ["greenhouse:acme"]}})
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(jf.FETCHERS, greenhouse=lambda slug: feed), mock.patch.object(jf, "check_link", return_value=("LIVE", "", "")):
+            jobs = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)["jobs"]
+        self.assertEqual([(j["url"][-3:], j["fit"]) for j in jobs], [("Old", "Apply")])
+        self.assertIn("1 more posting", jobs[0]["link_note"])
 
     def test_a_mistyped_company_does_not_stop_the_run(self):
         cfg = dict(self.CFG, open_jobs={}, companies={"Oops": {"ats": ["workday:acme"]}})

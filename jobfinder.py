@@ -17,6 +17,7 @@ Edit config.json to change cities, roles, tech parks or companies.
 """
 import argparse
 import datetime as dt
+import functools
 import hashlib
 import html
 import json
@@ -1427,6 +1428,9 @@ def read_fields(d):
     return None
 
 
+FITS = ("Apply", "Stretch", "Maybe", "Not eligible")  # best first
+
+
 def role_key(j):
     """One role = same company, title and city, whichever posting id it was listed under."""
     title = re.sub(r"\s+", " ", re.sub(r"\s*-?\s*r\d{5,}$", "", (j.get("title") or "").lower().strip()))
@@ -1655,7 +1659,7 @@ def read_dataset(cfg, log=print):
     oldest = today() - dt.timedelta(days=opts.get("max_age_days", 60))
     args = [r"(?i)\b(" + "|".join(re.escape(k) for kws in cities_kw.values() for k in kws) + r")\b", rf"(?i)(\b({words})\b|{EARLY_TITLE})", _SENIOR_SQL,
             oldest.isoformat(), "(?i)" + EARLY_TITLE, _ENTRY_TEXT.replace("BATCH_YEARS", f"({today().year}|{today().year + 1})")]
-    jobs, rows, seen = [], [], {}
+    jobs, rows, seen, asks = [], [], {}, functools.lru_cache(None)(brief)
     for kind in opts.get("kinds") or OPEN_JOBS_KINDS:
         meta = files.get(kind)
         if not meta:
@@ -1693,28 +1697,31 @@ def read_dataset(cfg, log=print):
             vague = role == "?" or (not says_software(title) and (not owner or re.search(r"\bassociate engineer\b", title, re.I)))
             if not role or (vague and not about_software(text)):
                 continue
-            key = (_plain(title), hashlib.sha1(_plain(text)[:600].encode()).hexdigest())  # one job on two career sites, or listed per city
-            if key in seen:
-                twin = seen[key]
-                if twin:
-                    twin["cities"] = twin["cities"] + [c for c in hit if c not in twin["cities"]]
-                    twin["where"] = ", ".join(twin["cities"]) or twin["where"]
+            text = (f"Experience: {_years(exp)}\n" if exp else "") + text
+            # one job on two career sites, or listed per city. Many companies open every posting with the same long
+            # introduction, so what it asks for has to match too
+            alike = seen.setdefault((_plain(title), _plain(text)[:600]), {})
+            twin = next((x for x in alike if x == text or asks(x) == asks(text)), None)
+            if twin:
+                job = alike[twin]
+                if job:
+                    job["cities"] = job["cities"] + [c for c in hit if c not in job["cities"]]
+                    job["where"] = ", ".join(job["cities"]) or job["where"]
                 continue
             given = parse_date(posted)  # some systems (SuccessFactors) give no date: use the day the list first had the job
             day = given or (dt.datetime.fromtimestamp(int(uid.replace("-", "")[:12], 16) / 1000, dt.timezone.utc).date() if uid and uid[14:15] == "7" else None)
             if (day and day < (oldest_ours if owner else oldest)) or has_ended(dict(closes=closes)) or scam_flags((title + " " + text).lower()):
                 continue
-            text = (f"Experience: {_years(exp)}\n" if exp else "") + text
-            seen[key] = None
+            alike[text] = None
             fits = not (day and day < oldest) and fits_a_fresher(title, text)
             if not fits and not owner:
                 continue
             n += fits
-            seen[key] = dict(title=title, company=owner or tidy_company(company, known), location=location, cities=hit, where=label, role_family=OTHER_TECH if role == "?" else role,
+            alike[text] = dict(title=title, company=owner or tidy_company(company, known), location=location, cities=hit, where=label, role_family=OTHER_TECH if role == "?" else role,
                              url=url or link, apply_url=link, posted=given, closes=closes, description=text[:12000], source=f"{OPEN_JOBS_KINDS.get(kind, kind)}, via Stapply", via=f"stapply:{kind}", _fits=fits, _standin=bool(owner))
             if day and not given:
-                seen[key]["first_seen"] = day.isoformat()
-            jobs.append(seen[key])
+                alike[text]["first_seen"] = day.isoformat()
+            jobs.append(alike[text])
         rows.append(_open_jobs_row(kind, "ok", len(found), n))
         log(f"  {'Open jobs list':<28} {kind:<15} {len(found):>4} jobs, {n} match")
     return jobs, rows
@@ -1774,9 +1781,9 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print, refused=(
         good = verdict["fit"] in ("Apply", "Stretch") and not bank_associate(dict(verdict, company=j["company"], title=j["title"]))
         j["_standin"] = bool(j.get("_standin")) and j["company"] in refused
         if j["_standin"] or (good and j.get("_fits", True)):
-            j["_no_check"] = not good
+            j["_no_check"], j["_order"] = not good, FITS.index(verdict["fit"])
             mine.append(j)
-    mine.sort(key=lambda j: j["_no_check"])
+    mine.sort(key=lambda j: (j["_no_check"], j["_order"]))
     if not opts.get("read_dataset"):
         rows[0]["matched"] = len(mine)
         log(f"  {'Open jobs list':<28} {'shared list':<15} {len(jobs):>4} jobs, {len(mine)} match")
@@ -2470,8 +2477,9 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     roles_seen = _read_json(roles_path, {})  # role -> [first seen, last seen]: a repeat posting of a role isn't new
     jobs = []
     for k, grp in groups.items():
-        # the live, newest posting stands for the role; ties go to the one listed first, so its link stays put
-        grp.sort(key=lambda x: (not x["link_status"].startswith("LIVE"), -(x["posted"].toordinal() if x.get("posted") else 0),
+        # of the live postings the one that suits best stands for the role, then the newest; ties go to the one listed
+        # first, so its link stays put
+        grp.sort(key=lambda x: (not x["link_status"].startswith("LIVE"), FITS.index(x["fit"]), -(x["posted"].toordinal() if x.get("posted") else 0),
                                 x["first_seen"], x["apply_url"] or x["url"]))
         if len(grp) > 1:
             grp[0]["link_note"] = "; ".join(x for x in [grp[0].get("link_note"), f"{len(grp) - 1} more posting(s) of this role in the same city"] if x)

@@ -316,6 +316,13 @@ function writeSaved() {
   try { localStorage.setItem(KEY, JSON.stringify({settings: S.settings, track: S.track})); $('foot').textContent = ''; return true; }
   catch (e) { $('foot').textContent = "This browser isn't letting the page save, so your ticks and notes will be lost when you close it."; return false; }
 }
+function followMoves() {  // Workday gives one job two addresses, with and without "/en-US": what you ticked goes along
+  const plain = u => (u || '').toLowerCase().replace('.myworkdayjobs.com/en-us/', '.myworkdayjobs.com/'), now = new Map(S.jobs.map(j => [plain(j.link), j.id]));
+  for (const [old, t] of Object.entries(S.track)) {
+    const id = now.get(plain(t.key));
+    if (id && id !== old && !S.track[id]) { S.track[id] = Object.assign({}, t, {id}); delete S.track[old]; }
+  }
+}
 function save(id, patch) {
   const j = S.jobs.find(x => x.id === id) || {};
   const cur = S.track[id] || {id, key: j.link || '', company: j.company || '', title: j.title || ''};
@@ -441,6 +448,7 @@ $('fit').addEventListener('click', e => {
   try {
     S.meta = await load('meta.json');
     S.jobs = await load('jobs.json', 'Loading openings');
+    followMoves();
     for (const j of S.jobs) if (j.apply_by && j.apply_by < today) Object.assign(j, {status: 'CLOSED', note: 'The last day to apply has passed'});  // since the last daily run
     const cities = S.meta.cities;
     opts($('fcity'), cities); opts($('frole'), S.meta.roles); opts($('ccity'), cities); opts($('kcity'), cities); opts($('bcity'), cities, false);
