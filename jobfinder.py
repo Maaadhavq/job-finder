@@ -828,8 +828,11 @@ _EXP_WORDS = re.compile(r"experience|\bexp\b|\bexpertise|hands[- ]on|industry|pr
                         r"\b(?:intermediate|advanced|expert|proficient|entry[- ]level)\s*\(|"
                         r"\bin (?:a|an|the) (?:similar|related|relevant)|background|\bas an? |\bof (?:building|develop|design|"
                         r"work|deliver|lead|manag|programming|coding|analy|using|apply|deploy)", re.I)
+# "30 years in business" is about the company, "3 years in business analysis" is about you
+_IN_BUSINESS = (r"in business(?!\s*[/&]?\s*(?:analy|intel|develop|process|operat|system|applic|consult|function|domain|manag|admin|financ|"
+                r"strateg|transform|report|research|require|partner|unit|role|or\b))")
 _NOT_EXP_AFTER = re.compile(r"\s*(?:-|\s)?(?:old|of age|ago|degree|bachelor|program|course|college|university|undergrad|"
-                            r"warranty|contract|bond|tenure|horizon|plan\b|roadmap|anniversary|journey|history|in business|"
+                            r"warranty|contract|bond|tenure|horizon|plan\b|roadmap|anniversary|journey|history|" + _IN_BUSINESS + r"|"
                             r"(?:government |paid |full[- ]time )?(?:apprentice|(?:internship|training|traineeship|rotation\w*)\b(?! (?:or |and )?(?:\w+ )?experience)))", re.I)  # "1 Year Apprenticeship"
 _NOT_EXP_BEFORE = re.compile(r"(?:within|after|every|first|next|last|past|since|founded|established|over the|for the|"
                              r"in the|gain|earn|duration of|tenure of|bond of|aged?|age of|"
@@ -837,9 +840,9 @@ _NOT_EXP_BEFORE = re.compile(r"(?:within|after|every|first|next|last|past|since|
 _DEGREE_PLUS = re.compile(r"(?:\+|&|\band|\bwith|\bplus)\s*(?:a\s+)?(?:min(?:imum)?\.?\s+(?:of\s+)?|at least\s+)?$", re.I)  # "Bachelors + 7 years"
 _POST_ADV = re.compile(r"\b(?:post|after)[- ]+(?:an?\s+|your\s+|the\s+)?(?:master(?:'|’)?s\b|mba\b|ph\.?\s?d|doctora)", re.I)  # "2 years post-PhD"
 _COMPANY_CTX = re.compile(r"\b(?:we have|we've|we are|we were|our (?:company|history|founders?|clients?|journey)|founded|"
-                          r"established|legacy|trusted by|serving (?:clients|customers)|in business)\b", re.I)
+                          r"established|legacy|trusted by|serving (?:clients|customers)|(?:years?|yrs?|been) " + _IN_BUSINESS + r")\b", re.I)
 _CANDIDATE_CTX = re.compile(r"\b(?:you|your|candidate|applicant|someone|individual|looking for|seeking|need|require|"
-                            r"must|should|minimum|at least|ideal)\w*", re.I)
+                            r"must|should|minimum|at least|ideal|targeting|hiring (?:for|an?|our))\w*", re.I)
 _PREF_CLAUSE = re.compile(r"\b(?:preferred|a plus|is a plus|plus point|nice[- ]to[- ]have|good[- ]to[- ]have|desirable|"
                           r"added advantage|an advantage|advantageous|bonus|would be great|beneficial|not required|"
                           r"not mandatory|optional)\b|^\W*(?:preferably|ideally)\b", re.I)

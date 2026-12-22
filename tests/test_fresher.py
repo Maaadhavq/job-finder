@@ -496,5 +496,23 @@ class AWholeRun(unittest.TestCase):
         self.assertEqual([(r["company"], r["status"]) for r in log], [("Oops", "error")])
 
 
+class YearsInBusiness(unittest.TestCase):
+    """"in business" is company history only after a number of years, not in "experience in Business Analysis"."""
+
+    def fit(self, line):
+        import jobfinder
+        return jobfinder.assess("Associate Business Analyst", "Requirements\n" + line, dict(degree_level="bachelor", graduation_year=2027, experience_years=0))["fit"]
+
+    def test_years_of_business_work_count(self):
+        for line in ("3-5 years of experience in Business Analysis, Business Intelligence or a related role.",
+                     "Master's/Bachelor's degree with 2 - 4 years of experience in Business, Engineering, IT or related field",
+                     "8+ years in business intelligence", "We are hiring a Software Engineer (2-5 years of experience) to own this platform."):
+            self.assertEqual(self.fit(line), "Not eligible", line)
+
+    def test_company_history_does_not(self):
+        for line in ("With 30 years in business, our experience is unmatched.", "We have been in business for 25 years and have deep industry experience."):
+            self.assertEqual(self.fit(line), "Apply", line)
+
+
 if __name__ == "__main__":
     unittest.main()
