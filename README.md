@@ -138,13 +138,15 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    under "preferred", "nice to have" or "bonus" are ignored) and checks them
    against your profile (`profile.json`, set in the app's sidebar):
    - **Not eligible**: senior title (Senior, Lead, Manager, Principal, Staff,
-     III…), asks 2+ years, needs a Master's or PhD with no Bachelor's route,
-     or is only for other graduation batches.
+     III…), asks 2+ years (in the title or the text), needs a Master's or PhD
+     with no Bachelor's route, says freshers can't apply, or is only for other
+     graduation batches.
    - **Stretch**: asks about 1 year, a level II title, a Master's/PhD or
      published research preferred for a scientist role, or a Master's
      "or equivalent experience".
-   - **Apply**: asks 0 years (0 to 2 counts), fresher / new grad / intern / trainee, open to
-     your graduation batch, or a current-student role.
+   - **Apply**: asks 0 years (0 to 2 counts), fresher / new grad / intern /
+     trainee, open to your graduation batch, a current-student role, or it
+     plainly invites freshers, even if it names a year of experience elsewhere.
    - **Maybe**: the posting states no years or degree, or it couldn't be read
      (when it was read on an earlier run, that verdict is kept); read it yourself.
    The *From the posting* column quotes the line that decided it. Change your
