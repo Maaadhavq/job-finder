@@ -844,7 +844,7 @@ _AFTER_A = r"(?:(?<=\ba )|(?<=\ban )|(?<=ing )|(?<=\bor )|(?<=[,:(/] ))"  # "pur
 _MASTER_CS = re.compile(r"\b(?:M\.S\.?|MS|M\.E\.?|ME)(?=\s*(?:/|\bin\b|\bdegree|\bor\s+Ph|,\s*(?:or\s+)?Ph|\())|(?<=/)\s?(?:MS|ME|M\.S\.?)\b|" +
                         r"(?=M)" + _AFTER_A + r"(?:M\.S\.?|MS|M\.E\.?|ME)\s*$")
 _BACH = re.compile(r"(?:\bbachelor(?:'|’|´)?s?\b|\bundergrad\w*|\bb\.?\s?tech\b|\bb\.\s?sc\b|\bbsc\b|\bbca\b|\bb\.\s?com\b|\bbba\b|"
-                   r"\bany graduate\b|\bengineering degree\b|\bdegree or (?:a )?post[- ]?graduat|(?<!post )(?<!post-)\bgraduate (?:in|with|from)\b|"
+                   r"\bany graduate\b|\bengineering (?:degree|students?|graduates?)\b|\bdegree or (?:a )?post[- ]?graduat|(?<!post )(?<!post-)\bgraduate (?:in|with|from)\b|"
                    # "graduation" is a Bachelor's in India, but not in "expected graduation within 12 months"
                    r"(?=graduation)(?<!post )(?<!post-)" + "".join(f"(?<!{w} )" for w in ("expected", "anticipated", "until", "before", "after", "upon", "of", "your", "their", "to", "from", "near", "on")) +
                    r"\bgraduation\b(?!\s*(?:dates?|years?|within|by|between|status|timeline|on|no later|is|month|ceremony|gown|in\s+(?:20|the|spring|summer|fall|winter|may|june|dec)|\(?20)\b)|"

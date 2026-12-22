@@ -126,7 +126,8 @@ class Verdicts(unittest.TestCase):
         for text in ("Education: Currently enrolled in a premier MBA/management program (IIM, ISB) graduating in 2027/28\nTechnical Foundation: Bachelor’s degree in Computer Science",
                      "The ideal candidate possesses an MBA degree in Marketing or Operations, complemented by a bachelor's degree in Engineering (CS/IT preferred)."):
             self.assertEqual(jf.assess("Product Management Intern", text, FRESHER)["why"], "needs an MBA", text)
-        for text in ("B.Tech / B.E / MBA from a recognized university", "Bachelor's degree in B.E., B.Tech, M.Com, MBA or a related discipline.", "Pursuing an MBA is a plus."):
+        for text in ("B.Tech / B.E / MBA from a recognized university", "Bachelor's degree in B.E., B.Tech, M.Com, MBA or a related discipline.", "Pursuing an MBA is a plus.",
+                     "Open to MBA students and engineering students."):
             self.assertEqual(fit("Business Analyst Intern", text), "Apply", text)
 
     def test_openings_limited_to_top_colleges(self):
