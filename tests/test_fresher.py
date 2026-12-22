@@ -130,7 +130,7 @@ class Verdicts(unittest.TestCase):
 
 class FresherTitles(unittest.TestCase):
     def test_tech_titles_are_caught(self):
-        for title, role in (("[Backend] Software Engineering Intern", "Software Engineer"), ("Junior AI Analyst", "AI Engineer"), ("Cloud Platform Engineer Intern", jf.OTHER_TECH), ("Data Engeering - Interns", "Data Engineer"),
+        for title, role in (("[Backend] Software Engineering Intern", "Software Engineer"), ("Junior AI Analyst", "AI Engineer"), ("FDE Intern", "AI Engineer"), ("Image Processing Intern", "AI Engineer"), ("Cloud Platform Engineer Intern", jf.OTHER_TECH), ("Data Engeering - Interns", "Data Engineer"),
                             ("Apprentice Power BI and SQL Associate", "Data / Product Analyst"), ("Graduate Engineer Trainee", "?"), ("Apprentice - Technology", jf.OTHER_TECH)):
             self.assertEqual(jf.fresher_role(title), role, title)
 

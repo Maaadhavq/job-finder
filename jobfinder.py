@@ -681,11 +681,11 @@ _NOT_TECH_T = re.compile(
     r"insurance|underwrit\w*|actuar\w*|compliance|kyc|aml|payroll|event|fashion|merchandis\w*|market research|architecture|urban planner|planning|ca fresher|diploma|iti|homologation|acoustic|solar|oil|gas|people|"
     r"training(?! engineer)|course|bootcamp|unpaid|volunteers?|fp&a|shareholder|consumer|designer|game design|bms|project management)\b", re.I)
 _FAMILY_T = (
-    ("AI Engineer", re.compile(r"\b(?:ai|ml|aiml|gen ?ai|agentic|machine learning|deep learning|nlp|llms?|computer vision|artificial intelligence|generative)\b", re.I)),
+    ("AI Engineer", re.compile(r"\b(?:ai|ml|aiml|gen ?ai|agentic|machine learning|deep learning|nlp|llms?|computer vision|image processing|artificial intelligence|generative|fde|forward[- ]deployed)\b", re.I)),
     ("Data Scientist", re.compile(r"\bdata scien", re.I)),
     ("Data Engineer", re.compile(r"\bdata eng\w+|\b(?:etl|database|data platform|big data|data warehouse|data steward)\b", re.I)),
     ("Data / Product Analyst", re.compile(r"\b(?:data(?! cent(?:er|re))|analytics|business analy\w+|bi|power bi|reporting|insights|product (?:management|operations|analy\w+|intern|trainee|specialist))\b", re.I)),
-    ("Software Engineer", re.compile(r"\b(?:software|developer|programm(?:er|ing)|sde|swe|full[- ]?stack|back[- ]?end|front[- ]?end|web|android|ios|mobile app\w*|python|java|javascript|dot ?net|react|node|salesforce|power platform|abap|sql)\b|\.net\b", re.I)),
+    ("Software Engineer", re.compile(r"\b(?:software|developer|programm(?:er|ing)|sde|swe|full[- ]?stack|back[- ]?end|front[- ]?end|web|android|ios|mobile app\w*|python|java|javascript|dot ?net|react|node|angular|php|shopify|flutter|golang|salesforce|power platform|abap|sql)\b|\.net\b", re.I)),
     (OTHER_TECH, re.compile(r"\b(?:qa|sdet|quality (?:assurance|analyst)|software test\w*|test(?:ing)? (?:engineer|analyst|automation|associate)|automation (?:engineer|test\w*)|devops|sre|site reliability|cloud|cyber\w*|"
                             r"security (?:engineer|analyst|research\w*|consultant|platform)|embedded|firmware|vlsi|network engineer|it (?:intern|apprentice|development|trainee)|technology (?:intern|apprentice|analyst|trainee)|"
                             r"(?:intern|apprentice|trainee)\W+(?:it|technology)|robotics|research engineer\w*)\b", re.I)))

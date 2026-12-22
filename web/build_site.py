@@ -89,7 +89,7 @@ def build(result, out, read=None):
     for j in jobs:
         j["kind"] = kind_of(j["title"], j["fit"])
     jobs.sort(key=lambda j: j["posted"] or j["seen"], reverse=True)  # newest first...
-    jobs.sort(key=lambda j: (jf.VERDICTS.index(j["fit"]), not j["status"].startswith("LIVE")))  # ...within each verdict
+    jobs.sort(key=lambda j: (jf.VERDICTS.index(j["fit"]), not j["status"].startswith("LIVE"), j["role"] == jf.OTHER_TECH))  # ...within each verdict, main roles first
     files = {
         "jobs": jobs,
         "companies": [pick(r, same("company", "city", "parks", "how", "openings", "link", "found_via")) for r in result["companies"]],

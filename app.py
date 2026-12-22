@@ -170,13 +170,13 @@ with tab_open:
     week_ago = (dt.date.today() - dt.timedelta(days=7)).isoformat()
     queue = view[view["link_status"].isin(LIVE_STATES) & ~view["Applied"]
                  & view["key"].map(lambda k: (applied.get(k, {}).get("opened") or "") < week_ago)]
-    # best verdict first, then the newest postings
-    queue = queue.assign(_r=queue["fit"].map({v: i for i, v in enumerate(jf.VERDICTS)})) \
-                 .sort_values(["_r", "posted"], ascending=[True, False], kind="stable")
+    # best verdict first, then your role types before other tech roles, then the newest postings
+    queue = queue.assign(_r=queue["fit"].map({v: i for i, v in enumerate(jf.VERDICTS)}), _o=queue["role_family"] == jf.OTHER_TECH) \
+                 .sort_values(["_r", "_o", "posted"], ascending=[True, True, False], kind="stable")
     label = f"Open the next {min(5, len(queue))} to apply" if len(queue) else "Nothing left to open in this list"
     if wk[1].button(label, disabled=queue.empty, width="stretch",
                     help="Opens the next 5 live openings in this list that you haven't applied to (Apply first, then "
-                         "Stretch, then Maybe; newest first) in new browser tabs. Tick Applied once you've sent each one; "
+                         "Stretch, then Maybe; your roles and the newest first) in new browser tabs. Tick Applied once you've sent each one; "
                          "opened ones are skipped for a week."):
         nxt = queue.head(5)
         for k in nxt["key"]:

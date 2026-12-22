@@ -294,13 +294,14 @@ function renderOpenings() {
   renderNext(v);
   header();
 }
+const OTHER = 'Other tech roles';  // testing, cloud, security...: after the main role types
 function renderNext(v) {
   const rank = Object.fromEntries(VERDICTS.map((x, i) => [x, i]));
   const q = v.filter(j => LIVE.includes(j.status) && !S.track[j.id]?.applied && (S.track[j.id]?.opened || '') < weekAgo && j.fit !== 'Not eligible')
-    .sort((a, b) => rank[a.fit] - rank[b.fit] || (b.posted || b.seen).localeCompare(a.posted || a.seen)).slice(0, 5);
+    .sort((a, b) => rank[a.fit] - rank[b.fit] || (a.role === OTHER) - (b.role === OTHER) || (b.posted || b.seen).localeCompare(a.posted || a.seen)).slice(0, 5);
   $('next').hidden = false;
   $('next').innerHTML = q.length
-    ? `<b>Your next ${q.length} to apply</b> <span class="muted">(from this list: Apply first, newest first; opening one moves it off for a week)</span><ol>${q.map(j => `<li><a href="${href(j.link)}" target="_blank" rel="noopener" class="nx" data-id="${esc(j.id)}">${esc(j.company)}: ${esc(j.title)}</a> <span class="muted">${esc(j.fit)} · ${esc(j.city)}</span></li>`).join('')}</ol>`
+    ? `<b>Your next ${q.length} to apply</b> <span class="muted">(from this list: the best and newest first; opening one moves it off for a week)</span><ol>${q.map(j => `<li><a href="${href(j.link)}" target="_blank" rel="noopener" class="nx" data-id="${esc(j.id)}">${esc(j.company)}: ${esc(j.title)}</a> <span class="muted">${esc(j.fit)} · ${esc(j.city)}</span></li>`).join('')}</ol>`
     : '<b>Nothing left to open in this list.</b> <span class="muted">Change the filters, or come back after the next daily run.</span>';
 }
 
