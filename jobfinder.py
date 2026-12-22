@@ -857,6 +857,18 @@ _SOFT_ADV = re.compile(r"\bor\s+(?:an?\s+|its\s+|the\s+)?equivalent\b(?!\s+(?:[\
                        "".join(f"(?<!{w} )" for w in ("research", "academic", "project", "internship", "industrial", "professional", "relevant", "practical", "work", "clinical")) +
                        r"\bor\s+(?:relevant\s+|practical\s+|professional\s+|industry\s+|work\s+)?experience\b", re.I)
 _ANY_DEGREE = re.compile(r"\b(?:degree|diploma)\b", re.I)
+# "An MBA, complemented by a Bachelor's in engineering" asks for both; "enrolled in an MBA program" is for MBA students
+_AND_BACH = re.compile(r"\b(?:complemented|coupled|combined|along|together|in addition)\b[\s\w]{0,12}?\b(?:bachelor|undergrad|b\.?\s?tech)", re.I)
+_MBA_STUDENT = re.compile(r"\b(?:enrolled|pursuing|students?|studying)\b[^.;]{0,50}\b(?:MBA|PGDM)\b|\b(?:MBA|PGDM) (?:students?|interns?|candidates?)\b", re.I)
+# colleges an opening can be limited to: "IIT or NIT freshers", "B.Tech from a Tier-1 college". Not a limit: "founded by IIT alumni"
+_TOP_COLLEGE = (r"(?:\b(?:IITs?|NITs?|IIITs?|IISc|BITS)\b|(?i:\b(?:tier[\s-]*(?:1|one|I\b)|top[- ]tier|premier|top)(?:[\s/&-]+\w+){0,2}?[\s/-]+"
+                r"(?:colleges?|institut\w+|universit\w+|programs?|campus(?:es)?|b[- ]?schools?)\b))")
+_TOP_ANY = re.compile(_TOP_COLLEGE)
+_TOP_ONLY = re.compile(r"(?i:\b(?:from|out of|at))\s+(?:[\w()'’-]+[\s,/]+){0,3}?" + _TOP_COLLEGE + r"|" + _TOP_COLLEGE +
+                       r"(?i:[\s/,-]+(?:\w+[\s/,-]+){0,3}?(?:only|freshers?|graduates?|grads?|students?|candidates?)\b)|^\W*" + _TOP_COLLEGE + r"\W*$")
+_NO_LIMIT = re.compile(r"\balum|\b(?:co-?)?found(?:ed|ers?|ing)\b|\b(?:built|led|backed|started|run) by\b|\bteam (?:of|from|with|has|is)\b|\btier[\s-]*(?:2|3|two|three|II)\b|"
+                       r"\bprefer|\bideally\b|\bplus\b|\badvantage|\bdesirable\b|\bbonus\b|\bnot (?:just|only|limited|necessarily)\b", re.I)
+_OWN_TOP = re.compile(r"\b(?:IIT|NIT|IIIT|IISc|BITS)\b|\b(?:Indian|National) Institute of (?:Information )?(?:Technology|Science)\b|\bBirla Institute of Technology and Science\b", re.I)
 _SPLIT_HARD = re.compile(r";|\bOR\b")
 _OR_DEGREE = re.compile(r",?\s+or\s+(?=(?:an?\s+)?(?:bachelor|master|ph\.?\s?d|doctor|b\.?s\b|m\.?s\b|b\.?\s?tech|m\.?\s?tech|"
                         r"b\.?e\b|m\.?e\b|mba|mca|post|under))", re.I)
@@ -1060,6 +1072,11 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     pref_research = any(re.search(r"\bpublications?\b|peer[- ]reviewed|\bpatents?\b", x, re.I) for x in pref_lines)
     research = next((x for x in req_lines if re.search(r"\bpublications?\b|\bpatents?\b|peer[- ]reviewed", x, re.I)
                      and not _PREF_CLAUSE.search(x) and not _PATENT_BLURB.search(x)), "")
+    needs_both = next((x for x in req_lines if (_AND_BACH.search(x) and {"master", "phd"} & _degrees(x[:_AND_BACH.search(x).start()]))
+                       or (_MBA_STUDENT.search(x) and "bachelor" not in _degrees(x) and not _PREF_CLAUSE.search(x))), "")
+    limit = None  # the line that asks for graduates of top colleges
+    if (_TOP_ANY.search(desc) or _TOP_ANY.search(t)) and not _OWN_TOP.search(p.get("college") or ""):
+        limit = next((m for m in (_TOP_ONLY.search(x) for x in [t] + req_lines if not _NO_LIMIT.search(x)) if m), None)
     for line in req_lines:
         bare_bachelor = False  # a Bachelor's earlier in this line, with no years of its own
         for clause in _clauses(line):
@@ -1141,6 +1158,10 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     elif adv_only and not soft_adv:
         fit, why = "Not eligible", f"needs a {out['degree']}"
         out["evidence"] = _clip(ev_degree)
+    elif needs_both and own_level == "bachelor":
+        mba = re.search(r"\b(?:MBA|PGDM)\b", needs_both)
+        fit, why = "Not eligible", "needs an MBA" if mba else "needs a Master's as well as a Bachelor's"
+        out["evidence"] = _clip(needs_both[max(0, mba.start() - 60):] if mba else needs_both)
     elif after_adv and own_level == "bachelor":
         fit, why = "Not eligible", "asks for experience after a Master's or PhD"
         out["evidence"] = _clip(after_adv)
@@ -1188,6 +1209,11 @@ def assess(title, desc, profile=None, campus=False, manager=False):
         fit, why = "Stretch", ("Master's/PhD" if pref_adv else "published research") + " preferred for this scientist role (not required)"
     elif pref_adv and fit in ("Apply", "Maybe"):
         why += "; Master's/PhD preferred, not required"
+    if limit and fit in ("Apply", "Maybe"):
+        fit, why = "Stretch", "asks for graduates of top colleges, such as IIT or NIT"
+        out["evidence"] = _clip(limit.string[max(0, limit.start() - 60):limit.end() + 60])
+    elif limit and fit == "Stretch":
+        why += "; also asks for graduates of top colleges, such as IIT or NIT"
     if fit == "Apply" and not desc.strip() and not campus and str(grad) not in t:
         # The posting couldn't be read (a Workday rate limit, say), so the title is all there is, and a title can't
         # show the years or the batch asked: "Associate Engineer" postings often want 2-3 years.
@@ -1197,7 +1223,7 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     return out
 
 
-_DECIDES = (YEARS_RX, MONTHS_RX, _BATCH_KW, _EARLY_D, _NOT_FRESHER, _PHD, _MASTER, _MASTER_CS, _BACH, _BACH_CS, _ANY_DEGREE,
+_DECIDES = (YEARS_RX, MONTHS_RX, _BATCH_KW, _EARLY_D, _NOT_FRESHER, _PHD, _MASTER, _MASTER_CS, _BACH, _BACH_CS, _ANY_DEGREE, _TOP_ANY,
             re.compile(r"\bfinal[- ]year|\byears\b|\bpublications?\b|\bpatents?\b|\bpeer[- ]reviewed", re.I))
 _CONTACT = re.compile(r"\S+@\S+|(?:\+\d{1,3}[\s-]?)?(?<!\d)\d{5}[\s-]?\d{5}(?!\d)|(?:https?://|www\.)\S+", re.I)
 
@@ -2371,7 +2397,7 @@ def write_xlsx(path, result, applied=None, college=None):
         f"Of {len(live)} live openings: {n['Apply']} you can apply to, {n['Stretch']} worth a try, {n['Maybe']} to read yourself, "
         f"{n['Not eligible']} not for you yet (senior titles, 2+ yrs asked, Master's/PhD needed, or other batches).",
         "Can you apply? Apply = fits your profile above (asks 0 yrs / fresher / intern / your batch, or no more experience than you have). "
-        "Stretch = slightly above you (asks 1 yr, Master's/PhD preferred, level II, published research): apply if the rest fits. "
+        "Stretch = slightly above you (asks 1 yr, Master's/PhD preferred, level II, published research, top colleges like IIT or NIT): apply if the rest fits. "
         "Maybe = the posting states no years or degree, or couldn't be read today: read it. Not eligible = senior, asks 2+ yrs, needs a Master's or PhD, or only other batches.",
         "Why / From the posting: the reason and the exact line from the posting's required qualifications ('preferred' and 'nice to have' lines are ignored).",
         "Referral search: a LinkedIn search for people from your college (set under Your profile in the app) who mention that "

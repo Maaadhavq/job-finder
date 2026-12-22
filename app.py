@@ -246,7 +246,7 @@ with tab_open:
             "- **Legit check**: Verified = official company job system, recent posting, no scam phrases "
             "(fees, deposits, WhatsApp-only, personal emails).\n"
             "- **Can you apply?** Apply = fresher / intern / 0 yrs asked / open to your batch. Stretch = slightly above you "
-            "(about 1 yr asked, level II, or Master's/PhD / published research preferred). Maybe = no years or degree stated, or the posting couldn't be read: read it. "
+            "(about 1 yr asked, level II, Master's/PhD or published research preferred, or top colleges like IIT or NIT asked for). Maybe = no years or degree stated, or the posting couldn't be read: read it. "
             "Not eligible = senior title, 2+ yrs asked, Master's or PhD required, or only for other batches. "
             "**From the posting** quotes the line that decided it; 'preferred' and 'nice to have' lines are ignored.\n"
             "- **Source** ending in *(earlier run)*: found on a previous run and re-checked on this one.")

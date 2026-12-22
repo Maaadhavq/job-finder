@@ -141,11 +141,12 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    against your profile (`profile.json`, set in the app's sidebar):
    - **Not eligible**: senior title (Senior, Lead, Manager, Principal, Staff,
      III…), asks 2+ years (in the title or the text), needs a Master's or PhD
-     with no Bachelor's route, says freshers can't apply, or is only for other
-     graduation batches.
+     (an MBA too) with no Bachelor's route, says freshers can't apply, or is only
+     for other graduation batches.
    - **Stretch**: asks about 1 year, a level II title, a Master's/PhD or
-     published research preferred for a scientist role, or a Master's
-     "or equivalent experience".
+     published research preferred for a scientist role, a Master's "or
+     equivalent experience", or graduates of top colleges only (IIT, NIT,
+     "Tier 1"), unless your college is one of them.
    - **Apply**: asks 0 years (0 to 2 counts), fresher / new grad / intern /
      trainee, open to your graduation batch, a current-student role, or it
      plainly invites freshers, even if it names a year of experience elsewhere.

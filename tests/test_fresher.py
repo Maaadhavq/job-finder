@@ -122,6 +122,29 @@ class Verdicts(unittest.TestCase):
     def test_masters_only_roles_are_out(self):
         self.assertEqual(fit("Data Scientist", "Preferred Qualifications:\nMust have graduated within the past 12 months, or will be graduating by Spring 2027, with a Master's degree in Computer Science."), "Not eligible")
 
+    def test_an_mba_on_top_of_a_bachelor_s_is_out(self):
+        for text in ("Education: Currently enrolled in a premier MBA/management program (IIM, ISB) graduating in 2027/28\nTechnical Foundation: Bachelor’s degree in Computer Science",
+                     "The ideal candidate possesses an MBA degree in Marketing or Operations, complemented by a bachelor's degree in Engineering (CS/IT preferred)."):
+            self.assertEqual(jf.assess("Product Management Intern", text, FRESHER)["why"], "needs an MBA", text)
+        for text in ("B.Tech / B.E / MBA from a recognized university", "Bachelor's degree in B.E., B.Tech, M.Com, MBA or a related discipline.", "Pursuing an MBA is a plus."):
+            self.assertEqual(fit("Business Analyst Intern", text), "Apply", text)
+
+    def test_openings_limited_to_top_colleges(self):
+        limited = ("We are hiring fresh graduates from top engineering colleges who can build real product features.", "Currently pursuing a B.Tech / B.E. (or equivalent) from a Tier 1 engineering institute",
+                   "Mandatory\nCurrently pursuing or recently completed a degree from\nTier 1 College", "BTech / MCA (From premier institutes only)",
+                   "Bachelor's degree in Computer Science (CS/CSE) from IIT Bombay, IIT Delhi or IIT Madras", "Bachelor's in a technical discipline from a to p-tier/tier-1 institution such as IIT, NIT, BITS, etc.")
+        for text in limited:
+            self.assertEqual(jf.assess("Software Engineer Intern", text, FRESHER)["fit"], "Stretch", text)
+            self.assertEqual(jf.assess("Software Engineer Intern", jf.brief(text), FRESHER)["fit"], "Stretch", text)
+        self.assertIn("top colleges", jf.assess("GPU Engineer | IIT or NIT Freshers | 0–3 Years", "Work on GPUs.", FRESHER)["why"])
+        self.assertEqual(jf.assess("Software Engineer Intern", limited[0], dict(FRESHER, college="National Institute of Technology, Trichy"))["fit"], "Apply")
+        self.assertEqual(jf.assess("Software Engineer Intern", limited[0], dict(FRESHER, college="Example Institute of Technology"))["fit"], "Stretch")
+
+    def test_naming_a_top_college_is_not_always_a_limit(self):
+        for text in ("Convin is a platform built by IIT Delhi alumni to transform sales.", "A spacetech startup founded by ISRO scientists and graduates from IIT Bombay.", "Trusted by more than 30 top-tier medical institutions across Europe.",
+                     "Engineering graduates from premier institutions are preferred.", "B Tech in Computer Science from a reputed college.", "Bachelor's degree from Tier 1 or Tier 2 colleges.", "Used by Tier 1 banks and Fortune 100 companies."):
+            self.assertEqual(fit("Software Engineer Intern", text), "Apply", text)
+
     def test_senior_words_in_learner_titles(self):
         self.assertEqual(fit("Product Manager Intern", "Join us for a six month internship."), "Apply")
         for title in ("Internship Program Manager", "Data Engineer_Principal", "AVP - Data Science"):
