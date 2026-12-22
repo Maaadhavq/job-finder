@@ -98,15 +98,18 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    with a feed in `config.json`, including 52 large employers on Workday). A
    job only appears while the company is actively publishing it. Each
    posting's full text is read, including the experience and education that
-   Workable boards list; Workday postings are read one at a time per site,
-   and if a site starts refusing, the rest wait for the next run.
+   Workable boards list. Workday limits how fast it can be asked, so requests to
+   it are spaced out, postings that look right for a fresher are read first, and
+   one that is still on the company's list isn't read again for two weeks. If
+   Workday starts refusing, the rest wait for the next run.
 2. **Auto-detects more companies.** Every name in `probe` is tried on each
    supported job system, and any board it finds is searched too. If you add a
    `board_candidates` list (Keka, Freshteam, Zoho Recruit and Darwinbox job
    pages; this repo doesn't ship one yet), those are checked as well: the ones with
    openings in your cities are searched every run, the rest are skipped for
-   14 days, so the first run is a few minutes slower than later ones. Workday
-   sites are also searched for "intern" and "graduate".
+   14 days, so the first run is a few minutes slower than later ones. On Workday
+   a company's whole India list is read; the few with more than 400 jobs there are
+   searched for your kind of roles, "intern" and "graduate" instead.
 3. **Adds fresher roles from an open jobs list.**
    [Stapply](https://github.com/kalil0321/ats-scrapers) publishes a free list of
    openings read from companies' own job systems, refreshed every day. It covers
@@ -133,7 +136,7 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    feed is dropped, even if its page still opens, and so is a job whose last day
    to apply is over. (Workday takes a job down as its end date begins, so "ends
    23 Dec" is shown as *apply by 22 Dec*.) Workday jobs from the open jobs list
-   are looked up with the company once per run, one at a time per site.
+   are looked up with the company once per run.
 6. **Legit check.** Verified = official company job system, recent posting,
    and no scam phrases (fees, deposits, WhatsApp-only, personal Gmail/Yahoo
    contacts). Otherwise *Check manually* or *Suspicious*, with the reason.

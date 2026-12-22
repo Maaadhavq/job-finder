@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote, urlparse
@@ -53,6 +54,8 @@ SCAM_PATTERNS = [r"registration fee", r"security deposit", r"pay (?:a|the) fee",
 CLOSED_MARKERS = [r"no longer (?:accepting|available|open)", r"position has been filled", r"job (?:is )?(?:not found|closed|expired)",
                   r"this job (?:has )?expired", r"posting (?:has been )?closed", r"page (?:you are looking for )?(?:could not be|cannot be|not) found",
                   r"the job you are looking for", r"this position is closed", r"job has been removed"]
+WORKDAY_PAGES = 20  # a company's list on Workday is read whole up to this many pages of 20 jobs
+WORKDAY_REREAD_DAYS = 14  # a posting on the company's list today isn't asked for again this soon after it was read
 ROLE_SEARCH_TERMS = ["data", "machine learning", "AI", "analyst", "software", "developer", "intern", "graduate"]   # where a job system needs a search term
 
 
@@ -108,7 +111,7 @@ def apply_skip(result, skip):
 
 
 # ----------------------------------------------------------------- http helpers
-def get(url, **kw):
+def get(url, retry=(429, 500, 502, 503, 504), **kw):
     """GET with retries on 429/5xx. A host blocked by the network fails at once."""
     r = None
     for attempt in range(3):
@@ -121,7 +124,7 @@ def get(url, **kw):
                 raise
             time.sleep(2 * (attempt + 1))
             continue
-        if r.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+        if r.status_code in retry and attempt < 2:
             time.sleep(3 * (attempt + 1))
             continue
         return r
@@ -129,12 +132,13 @@ def get(url, **kw):
 
 
 def post(url, payload):
+    """A Workday job search. A refused one (429) comes back at once: WorkdayTurns says when to ask again."""
     r = None
     for attempt in range(3):
         r = session.post(url, json=payload, timeout=TIMEOUT,
                          headers={"Accept": "application/json", "Content-Type": "application/json"})
-        if r.status_code in (422, 429, 500, 502, 503, 504) and attempt < 2:
-            time.sleep(5 * (attempt + 1))  # Workday rate-limits bursts
+        if r.status_code in (422, 500, 502, 503, 504) and attempt < 2:
+            time.sleep(5 * (attempt + 1))
             continue
         return r
     return r
@@ -570,14 +574,68 @@ def _walk_facets(facets, parent=None):
                 yield param, (v.get("descriptor") or ""), v.get("id")
 
 
-def fetch_workday(spec, cities_kw):
-    """Workday: narrow to India with the site's own location facet, then search each role term."""
+class WorkdayTurns:
+    """Spaces out the requests to Workday, which limits each group of its servers (wd1, wd3, wd5...) as a whole.
+    Requests to a group start at least 0.5 s apart. When one is refused the whole group rests: 10 s, then 20 s, 30 s...
+    while it keeps refusing. After two minutes of rest in all, the group is left alone until the next run."""
+    GAP, REST, LIMIT = 0.5, 10, 120
+
+    def __init__(self):
+        self.lock, self.groups = threading.Lock(), {}
+
+    @staticmethod
+    def group(site):
+        return (site.split(".") + [""])[1]  # "acme.wd5.myworkdayjobs.com" -> "wd5"
+
+    def ask(self, site, send):
+        """The answer to send(), asked when its group's turn comes and once more if refused. None: left for the next run."""
+        with self.lock:
+            g = self.groups.setdefault(self.group(site), dict(next=0, resting=0, in_a_row=0, rested=0, answered=0, refused=0))
+        answer = None
+        for _ in range(2):
+            while True:
+                with self.lock:
+                    if g["rested"] > self.LIMIT:
+                        return answer
+                    now = time.monotonic()
+                    wait = max(g["next"], g["resting"]) - now
+                    if wait <= 0:
+                        g["next"] = now + self.GAP
+                        break
+                time.sleep(wait)
+            answer = send()
+            with self.lock:
+                if answer.status_code != 429:
+                    g["answered"], g["in_a_row"] = g["answered"] + 1, 0
+                    return answer
+                g["refused"] += 1
+                now = time.monotonic()
+                if now >= g["resting"]:  # refusals that arrive together count once
+                    g["in_a_row"] += 1
+                    g["rested"] += self.REST * g["in_a_row"]
+                    g["resting"] = now + self.REST * g["in_a_row"]
+        return answer
+
+    def report(self):
+        return "; ".join(f"{name} {g['answered']} answered" + (f", {g['refused']} refused, rested {g['rested']} s" if g["refused"] else "")
+                         for name, g in sorted(self.groups.items()))
+
+
+def fetch_workday(spec, cities_kw, turns=None):
+    """Workday: narrow to India with the site's own location facet, then read the whole list. A company with more than
+    400 jobs there is searched by role term instead, which takes fewer requests."""
     host, tenant, site = spec.split("|")
     base = f"https://{host}/wday/cxs/{tenant}/{site}"
-    first = post(f"{base}/jobs", {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""})
-    if first.status_code != 200:
-        raise RuntimeError(f"Workday HTTP {first.status_code}")
-    facets = list(_walk_facets(first.json().get("facets")))
+    turns = turns or WorkdayTurns()
+
+    def ask(facets, term="", page=0, limit=20):
+        r = turns.ask(host, lambda: post(f"{base}/jobs", {"appliedFacets": facets, "limit": limit, "offset": page * 20, "searchText": term}))
+        return (429, {}) if r is None else (r.status_code, r.json() if r.status_code == 200 else {})
+
+    status, first = ask({}, limit=1)
+    if status != 200:
+        raise RuntimeError(f"Workday HTTP {status}")
+    facets = list(_walk_facets(first.get("facets")))
     applied = {}
     for param, desc, fid in facets:
         if param and fid and desc.strip().lower() == "india" and "country" in param.lower():
@@ -594,25 +652,34 @@ def fetch_workday(spec, cities_kw):
             p = max(by_param, key=lambda k: len(by_param[k]))
             applied = {p: by_param[p]}
     seen, out = set(), []
-    for term in ROLE_SEARCH_TERMS:
-        pages = 3 if term == "data" else 1 if term in ("intern", "graduate") else 2
-        for page in range(pages):
-            r = post(f"{base}/jobs", {"appliedFacets": applied, "limit": 20, "offset": page * 20, "searchText": term})
-            if r.status_code != 200:
+
+    def read(term="", page=0):
+        """Keeps the new jobs on one page of the list. Returns the site's answer, and whether a next page may follow."""
+        status, data = ask(applied, term, page)
+        posts = data.get("jobPostings") or []
+        for j in posts:
+            path = j.get("externalPath", "")
+            if not path or path in seen:
+                continue
+            seen.add(path)
+            out.append(dict(title=j.get("title", ""), location=j.get("locationsText", ""),
+                            url=f"https://{host}/en-US/{site}{path}", apply_url=f"https://{host}/en-US/{site}{path}",
+                            posted=parse_date(j.get("postedOn")), description="", source="Workday",
+                            wd_detail=f"{base}{path}", _india_only=bool(applied)))
+        return status, data, len(posts) == 20
+
+    status, data, _ = read()
+    if status != 200:
+        raise RuntimeError(f"Workday HTTP {status}")
+    pages = -(-(data.get("total") or 0) // 20)
+    if pages <= WORKDAY_PAGES:
+        searches = [("", range(1, pages))]
+    else:
+        searches = [(term, range(3 if term == "data" else 1 if term in ("intern", "graduate") else 2)) for term in ROLE_SEARCH_TERMS]
+    for term, numbers in searches:
+        for page in numbers:
+            if not read(term, page)[2]:
                 break
-            posts = r.json().get("jobPostings", [])
-            for j in posts:
-                path = j.get("externalPath", "")
-                if not path or path in seen:
-                    continue
-                seen.add(path)
-                out.append(dict(title=j.get("title", ""), location=j.get("locationsText", ""),
-                                url=f"https://{host}/en-US/{site}{path}", apply_url=f"https://{host}/en-US/{site}{path}",
-                                posted=parse_date(j.get("postedOn")), description="", source="Workday",
-                                wd_detail=f"{base}{path}", _india_only=bool(applied)))
-            if len(posts) < 20:
-                break
-            time.sleep(0.4)
     return out
 
 
@@ -1310,17 +1377,18 @@ def workday_api(url):
     return f"https://{m[1]}{m[2]}/wday/cxs/{m[1]}/{m[3]}{m[4]}" if m else ""
 
 
-def workday_detail(job):
+def workday_detail(job, turns=None):
     """Fetch Workday's job API once; used for the description, the real location, the closing date and the live check."""
     try:
-        r = get(job["wd_detail"], headers={"Accept": "application/json"})
+        r = (turns or WorkdayTurns()).ask(urlparse(job["wd_detail"]).netloc, lambda: get(
+            job["wd_detail"], retry=(500, 502, 503, 504), headers={"Accept": "application/json"}))
     except requests.exceptions.ProxyError:
         job["_wd_resp"] = ("blocked", {})
         return
     except requests.RequestException:
         job["_wd_resp"] = ("error", {})
         return
-    info, status = {}, r.status_code
+    info, status = {}, 429 if r is None else r.status_code
     if status == 200:
         try:
             info = r.json().get("jobPostingInfo") or {}
@@ -1346,6 +1414,8 @@ def check_workday(job):
     if status is None:
         workday_detail(job)
         status, info = job["_wd_resp"]
+    if status == "listed":
+        return "LIVE", "", "on the company's own job list today"
     if status == "blocked":
         return "NOT CHECKED", "", "couldn't check from this network: open the link to confirm"
     if status == "error":
@@ -1577,6 +1647,11 @@ def last_day(job):
     """The last day to apply, or "" when the company gives none. Workday takes a job down as its end date (`closes`)
     begins, not when that day is over: seven Indian jobs ending 23 Dec 2026 were gone at one minute past midnight."""
     return (dt.date.fromisoformat(job["closes"]) - dt.timedelta(days=1)).isoformat() if job.get("closes") else ""
+
+
+def looks_early(title):
+    """A title that may suit a fresher: intern, trainee, graduate, junior, associate, level I..."""
+    return bool(_EARLY_T.search(title) or _ASSOC_T.search(title) or _LEVEL1_T.search(title))
 
 
 def has_ended(job):
@@ -1887,12 +1962,13 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                 tasks.append((slug, kind, slug))
                 cand_key[(slug, kind, slug)] = key
     timings, t_stage = {}, time.monotonic()
+    turns = WorkdayTurns()
 
     def run(task):
         name, kind, arg = task
         try:
             if kind == "workday":
-                jobs = fetch_workday(arg, cities_kw)
+                jobs = fetch_workday(arg, cities_kw, turns)
             elif kind == "amazon":
                 jobs = fetch_amazon([n for c in cities for n in site_names(c, "amazon")])
             else:
@@ -1911,6 +1987,13 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         pools = {}
         for t in tasks:
             pools.setdefault(t[1] if t[1] in gentle else "", []).append(t)
+        nth = {}
+
+        def place(t):  # Workday's server groups take turns, so one that is resting doesn't hold up the others
+            g = WorkdayTurns.group(t[2])
+            nth[g] = nth.get(g, 0) + 1
+            return nth[g]
+        pools["workday"] = sorted(pools.get("workday", []), key=place)
         exs = {k: ThreadPoolExecutor(max_workers=gentle.get(k, 16)) for k in pools}
         try:
             futs = [exs[k].submit(run, t) for k, ts in pools.items() for t in ts]
@@ -1974,6 +2057,8 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             json.dump(probe_cache, f, indent=1)
     except OSError:
         pass
+    if turns.groups:
+        log(f"  Workday's answers: {turns.report()}")
     timings["Reading company job feeds"] = round(time.monotonic() - t_stage)
     t_stage = time.monotonic()
 
@@ -2061,31 +2146,75 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                 pass
         return j
 
-    def workday_site(js):
-        """Workday rate-limits bursts, so each Workday site is read one posting at a time. After two
-        rate-limited answers in a row the rest wait for the next run (their link check then trusts the feed)."""
-        limited = 0
+    turns, busy, pools = WorkdayTurns(), set(), {}
+
+    def read_workday(js):
+        """One Workday site's postings, one at a time. When it refuses one twice in a row, the rest wait for the next
+        run (their link check then trusts the feed)."""
         for j in js:
-            if limited >= 2:
+            site = urlparse(j["wd_detail"]).netloc
+            if site in busy:
                 j["_wd_resp"] = (429, {})
                 continue
-            workday_detail(j)
-            limited = limited + 1 if j["_wd_resp"][0] == 429 else 0
-            time.sleep(0.5)
+            workday_detail(j, turns)
+            if j["_wd_resp"][0] == 429:
+                busy.add(site)
         return js
 
-    by_site = {}
+    def submit(js):  # three sites at a time in each group of Workday's servers
+        group = WorkdayTurns.group(urlparse(js[0]["wd_detail"]).netloc)
+        if group not in pools:
+            pools[group] = ThreadPoolExecutor(max_workers=3)
+        return pools[group].submit(read_workday, js)
+
+    def known(j):
+        """The last two weeks' read of a posting that is on the company's own list today. None when it was posted again
+        since, or its last day is over (still listed: the company has moved the date)."""
+        r = read_before.get(j["wd_detail"])
+        if r and not j.get("via") and "earlier run" not in j["source"] and not has_ended(r) and not (j.get("posted") and j["posted"].isoformat() > r["read_on"]):
+            return r
+
+    # Workday may cut a run short. So a posting that is known isn't asked for again, and those that look right for a
+    # fresher come first, then those never read.
+    read_path = os.path.join(data_dir, "workday_read.json")
+    since = (today() - dt.timedelta(days=WORKDAY_REREAD_DAYS)).isoformat()
+    read_before = {u: r for u, r in _read_json(read_path, {}).items() if r["read_on"] > since}
+    first, rest, done = {}, {}, 0
     for j in need:
-        if j.get("wd_detail"):
-            by_site.setdefault(urlparse(j["wd_detail"]).netloc, []).append(j)
-    done = 0
+        if not j.get("wd_detail"):
+            continue
+        r = known(j)
+        if r:
+            j.update(r, posted=dt.date.fromisoformat(r["posted"]) if r["posted"] else j.get("posted"), _wd_resp=("listed", {}))
+            done += 1
+        else:
+            (first if j.get("via") or looks_early(j["title"]) else rest).setdefault(urlparse(j["wd_detail"]).netloc, []).append(j)
+    for js in rest.values():
+        js.sort(key=lambda j: bool((cache.get(j["apply_url"] or j["url"]) or {}).get("description")))
+    log(f"  Workday postings read in the last two weeks: {done}; to read now: "
+        f"{sum(map(len, first.values()))} for freshers, {sum(map(len, rest.values()))} others")
     with ThreadPoolExecutor(max_workers=8) as ex:
-        futs = [ex.submit(detail, j) for j in need if not j.get("wd_detail")] + \
-               [ex.submit(workday_site, js) for js in by_site.values()]
-        for fut in as_completed(futs):
-            r = fut.result()
-            done += len(r) if isinstance(r, list) else 1
-            prog("Reading job details", done, len(need))
+        others = [ex.submit(detail, j) for j in need if not j.get("wd_detail")]
+        for sites, futs in ((first, []), (rest, others)):
+            for fut in as_completed(futs + [submit(js) for js in sites.values()]):
+                r = fut.result()
+                done += len(r) if isinstance(r, list) else 1
+                prog("Reading job details", done, len(need))
+    for pool in pools.values():
+        pool.shutdown()
+    for name, sites in (("for freshers", first), ("others", rest)):
+        got = [j["_wd_resp"][0] in (200, 404, 410) for js in sites.values() for j in js]
+        if got:
+            log(f"  Workday postings read ({name}): {sum(got)} of {len(got)}")
+    if turns.groups:
+        log(f"  Workday's answers: {turns.report()}")
+    for j in need:
+        status, info = j.get("_wd_resp") or (None, None)
+        if status == 200 and info and info.get("canApply") is not False:
+            read_before[j["wd_detail"]] = dict(read_on=today().isoformat(), description=j["description"][:12000], location=j["location"],
+                                               closes=j["closes"], posted=j["posted"].isoformat() if j.get("posted") else None)
+    with open(read_path, "w", encoding="utf-8") as f:
+        json.dump(read_before, f, indent=0)
 
     timings["Reading job details"] = round(time.monotonic() - t_stage)
     t_stage = time.monotonic()
@@ -2108,8 +2237,9 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     def verify(j):
         j.pop("level", None)  # older runs' field
         before = cache.get(j["apply_url"] or j["url"]) or {}
+        lately = (j.get("_wd_resp") or [""])[0] == "listed"  # on the company's list today, and read in the last two weeks
         if j.get("description"):  # read today, or kept with an earlier run's posting text
-            if "earlier run" not in j["source"]:
+            if "earlier run" not in j["source"] and not lately:
                 j["read_on"] = today().isoformat()
         elif before.get("description"):  # today's read failed (Workday rate-limits, say): use the last read
             j["description"] = before["description"]
@@ -2127,7 +2257,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         if bank_associate(j):
             j.update(fit="Stretch", why="at banks, Associate usually means about 3 years of experience")
         on = (j.get("last_read") or {}).get("on")
-        if on and on != today().isoformat():
+        if on and on != today().isoformat() and not lately:
             j["why"] += f" (posting as read on {_day(on)})"
         if j.get("wd_detail"):
             j["link_status"], j["http"], j["link_note"] = check_workday(j)

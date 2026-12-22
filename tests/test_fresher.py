@@ -196,7 +196,7 @@ class WorkdayCheck(unittest.TestCase):
 
     def check(self, code, text):
         job = dict(title="Software Intern", location="Pune", description="As listed.", wd_detail=self.API)
-        with mock.patch.object(jf, "get", return_value=mock.Mock(status_code=code, text=text, json=lambda: json.loads(text))):
+        with mock.patch.object(jf, "get", return_value=mock.Mock(status_code=code, text=text, json=lambda: json.loads(text))), mock.patch.object(jf.WorkdayTurns, "REST", 0):
             jf.workday_detail(job)
         return jf.check_workday(job)[0], job
 
@@ -214,6 +214,61 @@ class WorkdayCheck(unittest.TestCase):
         self.assertNotEqual(self.check(403, "<html>Access denied</html>")[0], "CLOSED")
         status, job = self.check(429, "")
         self.assertEqual((status, job["description"]), ("LIVE (in feed)", "As listed."))
+
+    def test_requests_to_a_group_of_servers_are_spaced_out(self):
+        clock, sent, answers = [100.0], [], {}
+
+        def ask(turns, site):
+            """The site's answer, and how long after the last request to its group it was asked."""
+            def send():
+                sent.append((site, clock[0]))
+                return mock.Mock(status_code=answers.get(site, 200))
+            return getattr(turns.ask(site + ".myworkdayjobs.com", send), "status_code", None)
+        with mock.patch.object(jf.time, "monotonic", side_effect=lambda: clock[0]), mock.patch.object(jf.time, "sleep", side_effect=lambda s: clock.__setitem__(0, clock[0] + s)):
+            turns = jf.WorkdayTurns()
+            self.assertEqual([ask(turns, s) for s in ("a.wd1", "b.wd1", "c.wd5")], [200] * 3)
+            self.assertEqual(sent, [("a.wd1", 100), ("b.wd1", 100.5), ("c.wd5", 100.5)])  # wd5 is another group: no wait
+            sent.clear()
+            answers["a.wd1"] = 429
+            self.assertEqual(ask(turns, "a.wd1"), 429)
+            self.assertEqual([at for _, at in sent], [101, 111])  # refused: once more after a rest of 10 s
+            self.assertEqual(ask(turns, "b.wd1"), 200)  # the next rest was 20 s, for the whole group
+            self.assertEqual(sent[-1], ("b.wd1", 131))
+            sent.clear()
+            answers["b.wd1"] = 429
+            while ask(turns, "b.wd1"):
+                self.assertLess(len(sent), 10)
+            self.assertEqual([at for _, at in sent], [131.5, 141.5, 161.5, 191.5])  # over two minutes of rest in all: left for the next run
+            self.assertEqual((ask(turns, "a.wd1"), ask(turns, "c.wd5")), (None, 200))
+        self.assertEqual(turns.report(), "wd1 3 answered, 6 refused, rested 130 s; wd5 2 answered")
+
+    def test_a_companys_workday_list_is_read_whole(self):
+        def company(total, refuse=()):
+            """What the reader finds at a company with this many jobs in India, and the searches it made."""
+            asked = []
+
+            def post(url, payload):
+                asked.append((payload["searchText"], payload["offset"], payload["limit"]))
+                india = payload["appliedFacets"] == {"locationCountry": ["in"]}
+                rows = [dict(title=f"Job {n}", externalPath=f"/job/{n}", locationsText="Pune, India", postedOn="Posted Today") for n in range(total)] if india else []
+                body = dict(total=total, jobPostings=rows[payload["offset"]:payload["offset"] + payload["limit"]],
+                            facets=[dict(facetParameter="locationCountry", values=[dict(descriptor="India", id="in")])])
+                return mock.Mock(status_code=429 if len(asked) in refuse else 200, json=lambda: body)
+            with mock.patch.object(jf, "post", side_effect=post), mock.patch.object(jf.time, "sleep"), mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
+                try:
+                    return len(jf.fetch_workday("acme.wd1.myworkdayjobs.com|acme|Careers", {"Pune": ["pune"]})), asked
+                except RuntimeError as e:
+                    return str(e), asked
+        self.assertEqual(company(45), (45, [("", 0, 1), ("", 0, 20), ("", 20, 20), ("", 40, 20)]))
+        self.assertEqual(company(3), (3, [("", 0, 1), ("", 0, 20)]))
+        self.assertEqual(company(0), (0, [("", 0, 1), ("", 0, 20)]))
+        self.assertEqual(company(400)[0], 400)
+        found, asked = company(401)  # a longer list takes more requests than searching it
+        self.assertEqual({term for term, _, _ in asked[2:]}, set(jf.ROLE_SEARCH_TERMS))
+        self.assertEqual(len(asked), 2 + 15)
+        self.assertEqual(company(45, refuse=(3,))[0], 45)  # refused once: asked again
+        self.assertEqual(company(45, refuse=(3, 4)), (20, [("", 0, 1), ("", 0, 20), ("", 20, 20), ("", 20, 20)]))  # twice: keeps what it has
+        self.assertEqual(company(45, refuse=(1, 2))[0], "Workday HTTP 429")
 
     def test_the_closing_date_is_kept(self):
         info = dict(jobDescription="<p>A six month internship.</p>", canApply=True, endDate="2026-12-31", startDate="2026-12-22", location="Pune")
@@ -360,7 +415,7 @@ class AWholeRun(unittest.TestCase):
             if code is None:
                 raise jf.requests.exceptions.SSLError(text)
             return mock.Mock(status_code=code, text=text, url=url, headers={"content-type": "text/html"}, json=lambda: json.loads(text))
-        with mock.patch.object(jf, "get", side_effect=get), mock.patch.object(jf.time, "sleep"):
+        with mock.patch.object(jf, "get", side_effect=get), mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
             result = jf.run_search(self.CFG, probe=False, data_dir=folder, log=lambda *a: None)
         return {j["url"]: (j["link_status"], j["closes"]) for j in result["jobs"]}
 
@@ -373,6 +428,66 @@ class AWholeRun(unittest.TestCase):
             seen = self.run_with(answers, folder)
         self.assertEqual({link.rsplit("/", 1)[1]: seen.get(link) for link in answers}, dict(Open_R1=("LIVE", "2099-01-31"), Gone_R2=("CLOSED", ""), Busy_R3=("LIVE (in feed)", ""), open=("LIVE", ""),
                                                                                            filled=("CLOSED", ""), certificate=("LIVE (in feed)", "")))
+
+    def run_feeds(self, feeds, folder, answer, ends="2099-01-31", **posted):
+        """Jobs by link after a run on companies' own Workday lists ({company: [titles]}); `answer(n)` gives the nth answer's code."""
+        info, asked = json.dumps({"jobPostingInfo": dict(jobDescription="Requirements\n0-1 years of experience in Java", canApply=True, location="Pune", endDate=ends)}), []
+
+        def feed(spec, *rest):
+            host, name, _ = spec.split("|")
+            return [dict(title=t, location="2 Locations", url=f"https://{host}/x/job/{t}", apply_url="", posted=posted.get("posted"), description="", source="Workday", _india_only=True,
+                         wd_detail=f"https://{host}/wday/cxs/{name}/x/job/{t}") for t in feeds[name]]
+
+        def get(url, **kw):
+            asked.append(url.rsplit("/", 1)[1])
+            return mock.Mock(status_code=answer(len(asked)), text=info, json=lambda: json.loads(info))
+        cfg = dict(self.CFG, open_jobs={}, companies={n: {"ats": [f"workday:{n}.wd1.myworkdayjobs.com|{n}|x"]} for n in feeds})
+        with mock.patch.object(jf, "get", side_effect=get), mock.patch.object(jf, "fetch_workday", side_effect=feed), mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
+            jobs = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)["jobs"]
+        return {j["title"]: j for j in jobs}, asked
+
+    def test_fresher_postings_are_read_before_workday_refuses(self):
+        feeds = {"big": [f"Software Engineer {n}" for n in "ABCDEF"], "small": ["Software Engineer G", "Software Engineer Intern", "Junior Software Engineer"]}
+        with tempfile.TemporaryDirectory() as folder:
+            jobs, asked = self.run_feeds(feeds, folder, lambda n: 200 if n <= 2 else 429)  # stops answering after two
+        self.assertEqual(sorted(asked[:2]), ["Junior Software Engineer", "Software Engineer Intern"])
+        self.assertEqual({(jobs[t]["fit"], jobs[t]["link_status"], jobs[t]["where"]) for t in asked[:2]}, {("Apply", "LIVE", "Pune")})
+        self.assertEqual(len(asked), 2 + 2 * 2)  # and it isn't pushed: a site that refuses twice is left alone
+
+    def test_a_posting_read_lately_is_not_asked_for_again(self):
+        feeds, today = {"acme": ["Software Engineer A", "Software Engineer Intern"]}, jf.today()
+        with tempfile.TemporaryDirectory() as folder:
+            first, asked = self.run_feeds(feeds, folder, lambda n: 200)
+            self.assertEqual(len(asked), 2)
+
+            def later(days, answer=lambda n: 200, **posted):
+                with mock.patch.object(jf, "today", return_value=today + jf.dt.timedelta(days=days)):
+                    return self.run_feeds(feeds, folder, answer, **posted)
+            jobs, asked = later(3)
+            self.assertEqual(asked, [])
+            for title, j in jobs.items():
+                self.assertEqual((j["link_status"], j["link_note"], j["closes"]), ("LIVE", "on the company's own job list today", "2099-01-31"))
+                self.assertEqual({k: j[k] for k in ("fit", "why", "where", "location")}, {k: first[title][k] for k in ("fit", "why", "where", "location")})
+            self.assertEqual(len(later(4, posted=today + jf.dt.timedelta(days=4))[1]), 2)  # posted again since: it may say something else now
+            feeds["acme"].pop(0)
+            jobs, asked = later(5, lambda n: 404)  # no longer on the company's list: asked, and it's gone
+            self.assertEqual((asked, list(jobs)), (["Software Engineer A"], ["Software Engineer Intern"]))
+            self.assertEqual(later(4 + jf.WORKDAY_REREAD_DAYS)[1], ["Software Engineer Intern"])  # two weeks after the last read
+
+    def test_a_moved_last_day_is_noticed(self):
+        feeds, days = {"acme": ["Software Engineer Intern"]}, [jf.today() + jf.dt.timedelta(days=n) for n in range(31)]
+        with tempfile.TemporaryDirectory() as folder:
+            self.run_feeds(feeds, folder, lambda n: 200, ends=days[3].isoformat())
+            for later, asks, ends in ((2, 0, 3), (3, 1, 30)):  # still on the company's list on the day it should have ended
+                with mock.patch.object(jf, "today", return_value=days[later]):
+                    jobs, asked = self.run_feeds(feeds, folder, lambda n: 200, ends=days[30].isoformat())
+                self.assertEqual((len(asked), jobs["Software Engineer Intern"]["closes"]), (asks, days[ends].isoformat()))
+
+    def test_a_mistyped_company_does_not_stop_the_run(self):
+        cfg = dict(self.CFG, open_jobs={}, companies={"Oops": {"ats": ["workday:acme"]}})
+        with tempfile.TemporaryDirectory() as folder:
+            log = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)["runlog"]
+        self.assertEqual([(r["company"], r["status"]) for r in log], [("Oops", "error")])
 
 
 if __name__ == "__main__":
