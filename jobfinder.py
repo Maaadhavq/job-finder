@@ -1514,7 +1514,8 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print):
     if opts.get("read_dataset"):
         jobs, rows = read_dataset(cfg, log)
         covered = [r["feed"] for r in rows if r["status"] == "ok"]
-        share_open_jobs(jobs, rows, os.path.join(data_dir, OPEN_JOBS_FILE))
+        if covered:  # nothing could be read: the last list is better than an empty one
+            share_open_jobs(jobs, rows, os.path.join(data_dir, OPEN_JOBS_FILE))
     elif opts.get("url"):
         jobs, rows, covered = read_shared_list(opts["url"])
     else:

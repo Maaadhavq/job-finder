@@ -244,6 +244,15 @@ class SharedList(unittest.TestCase):
         self.assertEqual(len(self.read()[0]), 1)
         self.assertEqual(self.read(graduation_year=2025)[0], [])  # the posting is for the 2027 batch
 
+    def test_a_day_when_nothing_could_be_read_keeps_the_last_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, jf.OPEN_JOBS_FILE)
+            for jobs, status, left in (([dict(self.JOB)], "ok", 1), ([], "error", 1), ([], "ok", 0)):
+                with mock.patch.object(jf, "read_dataset", return_value=(jobs, [dict(feed="workday", status=status)])):
+                    jf.read_open_jobs(dict(open_jobs={"read_dataset": True}), ["Pune"], lambda t: "Software Engineer", FRESHER, folder)
+                with open(path, encoding="utf-8") as f:
+                    self.assertEqual(len(json.load(f)["jobs"]), left)
+
     def test_an_old_or_missing_list_is_not_trusted(self):
         jobs, rows, covered = self.read(days_old=5)
         self.assertEqual((jobs, rows[0]["status"], covered), ([], "not read", []))
