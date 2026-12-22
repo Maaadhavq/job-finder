@@ -82,7 +82,7 @@ def build(result, out, read=None):
         link = j.get("apply_url") or j.get("url") or ""
         jobs.append(dict(id=hashlib.sha1(link.encode()).hexdigest()[:16], **pick(j, {
             **same("company", "title", "city"), "role": "role_family", "fit": "fit", "exp": "exp_text", **same("degree", "batch", "evidence"),
-            "status": "link_status", "note": "link_note", **same("legit", "legit_note", "posted", "parks", "source", "location")}),
+            "status": "link_status", "note": "link_note", **same("legit", "legit_note", "posted", "closes", "parks", "source", "location")}),
             why=plain_why(j.get("why"), year), link=link, seen=first_seen(j, date)))
         if read is not None and link not in read and j.get("fit") in ("Apply", "Stretch"):
             jobs[-1].update(fit="Maybe", why=UNREAD)

@@ -98,7 +98,7 @@ if jobs.empty:
     st.stop()
 
 old_format = "why" not in jobs.columns
-for col in ("why", "degree", "batch", "evidence", "exp_text"):
+for col in ("why", "degree", "batch", "evidence", "exp_text", "closes"):
     if col not in jobs.columns:
         jobs[col] = ""
 if old_format:
@@ -189,11 +189,11 @@ with tab_open:
     table = view.rename(columns={"company": "Company", "title": "Role", "city": "City", "fit": "Can you apply?",
                                  "why": "Why", "exp_text": "Experience asked", "degree": "Degree asked", "batch": "Batch",
                                  "evidence": "From the posting", "key": "Apply", "link_status": "Link status",
-                                 "legit": "Legit check", "posted": "Posted", "first_seen": "First seen",
+                                 "legit": "Legit check", "posted": "Posted", "closes": "Closes", "first_seen": "First seen",
                                  "parks": "Tech park", "source": "Source", "location": "Location",
                                  "referral": "Referral"})
     cols = ["Applied", "Company", "Role", "City", "Can you apply?", "Why", "Experience asked", "Degree asked", "Apply",
-            "Referral", "Link status", "From the posting", "Batch", "Legit check", "Posted", "First seen", "Tech park", "Location",
+            "Referral", "Link status", "From the posting", "Batch", "Legit check", "Posted", "Closes", "First seen", "Tech park", "Location",
             "Source", "Notes"]
     hidden = int((jobs["link_status"].isin(f_status or ALL_STATES) & ~jobs["fit"].isin(f_fit or jf.VERDICTS)).sum())
     st.caption(f"{len(table)} openings shown" + (f" ({hidden} hidden by 'Can you apply?')" if hidden else "")
@@ -240,7 +240,7 @@ with tab_open:
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     with st.expander("What the columns mean"):
         st.markdown(
-            "- **Link status**: LIVE = the apply page (or the company's Workday job API) confirms it's open. "
+            "- **Link status**: LIVE = the apply page (or the company's own job system) confirms it's open. "
             "LIVE (in feed) = the site blocked the check, but the job is in the company's live feed right now. "
             "LIKELY LIVE = found on a run in the last 7 days; today's re-check was blocked. CLOSED / BROKEN = skip.\n"
             "- **Legit check**: Verified = official company job system, recent posting, no scam phrases "

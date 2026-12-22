@@ -4,6 +4,7 @@
 """
 import json
 import os
+import pathlib
 import sys
 import tempfile
 import types
@@ -32,7 +33,7 @@ class Website(unittest.TestCase):
     def build(self, result, read=None):
         out = os.path.join(tempfile.mkdtemp(), "_site")
         build_site.build(result, out, read)
-        return {n: json.load(open(os.path.join(out, "data", n), encoding="utf-8")) for n in os.listdir(os.path.join(out, "data"))}
+        return {n: json.loads(pathlib.Path(out, "data", n).read_text(encoding="utf-8")) for n in os.listdir(os.path.join(out, "data"))}
 
     def test_personal_results_are_refused(self):
         for personal in (dict(college="Some College"), dict(skip_companies=["Acme"])):

@@ -165,6 +165,40 @@ class FresherTitles(unittest.TestCase):
                          ["Birlasoft", "Marvell", "TCS", "HSBC", "Acme"])
 
 
+class WorkdayCheck(unittest.TestCase):
+    """The one gentle look at Workday's own copy of a posting."""
+    PAGE = "https://acme.wd1.myworkdayjobs.com/Careers/job/Pune-India/Software-Intern_R1"
+    API = "https://acme.wd1.myworkdayjobs.com/wday/cxs/acme/Careers/job/Pune-India/Software-Intern_R1"
+
+    def check(self, code, text):
+        job = dict(title="Software Intern", location="Pune", description="As listed.", wd_detail=self.API)
+        with mock.patch.object(jf, "get", return_value=mock.Mock(status_code=code, text=text, json=lambda: json.loads(text))):
+            jf.workday_detail(job)
+        return jf.check_workday(job)[0], job
+
+    def test_the_address_comes_from_the_job_s_page(self):
+        for page in (self.PAGE, self.PAGE + "/apply", self.PAGE + "?source=x", self.PAGE.replace("/Careers", "/en-US/Careers")):
+            self.assertEqual(jf.workday_api(page), self.API)
+        for page in ("https://acme.example/Careers/job/Pune/1", "https://acme.wd1.myworkdayjobs.com/Careers", "https://acme.notmyworkdayjobs.com/Careers/job/Pune/1", "", None):
+            self.assertEqual(jf.workday_api(page), "")
+
+    def test_a_posting_that_was_taken_down_has_closed(self):
+        self.assertEqual(self.check(403, '{"errorCode":"S22","httpStatus":403,"message":"permission denied"}')[0], "CLOSED")
+        self.assertEqual(self.check(404, '{"errorCode":"HTTP_404","httpStatus":404,"message":""}')[0], "CLOSED")
+
+    def test_a_refused_check_says_nothing_about_the_job(self):
+        self.assertNotEqual(self.check(403, "<html>Access denied</html>")[0], "CLOSED")
+        status, job = self.check(429, "")
+        self.assertEqual((status, job["description"]), ("LIVE (in feed)", "As listed."))
+
+    def test_the_closing_date_is_kept(self):
+        info = dict(jobDescription="<p>A six month internship.</p>", canApply=True, endDate="2026-12-31", startDate="2026-12-22", location="Pune")
+        status, job = self.check(200, json.dumps({"jobPostingInfo": info}))
+        self.assertEqual((status, job["closes"], job["posted"]), ("LIVE", "2026-12-31", dt.date(2026, 12, 22)))
+        self.assertTrue(jf.has_ended(dict(closes=(jf.today() - dt.timedelta(days=1)).isoformat())))
+        self.assertFalse(jf.has_ended(dict(closes=jf.today().isoformat())) or jf.has_ended({}))
+
+
 @unittest.skipUnless(duckdb, "needs the duckdb package")
 class OpenJobsList(unittest.TestCase):
     """The reader for Stapply's list, run on a small file made here instead of the real one."""
@@ -173,8 +207,9 @@ class OpenJobsList(unittest.TestCase):
     NEW, OLD = (dt.date.today() - dt.timedelta(days=5)).isoformat(), (dt.date.today() - dt.timedelta(days=200)).isoformat()
 
     def read(self, *jobs, parquet=None, stale=None):
-        names = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "description"]
-        base = dict(title="Software Engineer Intern", company="Acme Pvt. Ltd.", location="Pune, India", country_iso="IN", posted_at=self.NEW, uuid=None, url="https://acme.wd1.myworkdayjobs.com/x/job/1", description="Join us for a six month internship.")
+        names = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "description", "application_deadline"]
+        base = dict(title="Software Engineer Intern", company="Acme Pvt. Ltd.", location="Pune, India", country_iso="IN", posted_at=self.NEW, uuid=None, url="https://acme.wd1.myworkdayjobs.com/x/job/1", description="Join us for a six month internship.",
+                    application_deadline=None)
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "jobs.parquet").replace("\\", "/")
             with duckdb.connect() as db:
@@ -207,6 +242,11 @@ class OpenJobsList(unittest.TestCase):
         jobs, _ = self.read(dict(posted_at=None, uuid=f"{stamp[:8]}-{stamp[8:]}-7000-8000-000000000000"))
         self.assertEqual([(j["posted"], j["first_seen"]) for j in jobs], [(None, day.date().isoformat())])
         self.assertNotIn("first_seen", self.read({})[0][0])
+
+    def test_a_role_past_its_closing_date_is_left_out(self):
+        day = lambda n: (jf.today() + dt.timedelta(days=n)).isoformat()  # noqa: E731
+        jobs, _ = self.read(dict(application_deadline=day(3) + "T00:00:00+00:00"), dict(title="Software Engineer Trainee", application_deadline=day(-1), url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
+        self.assertEqual([(j["title"], j["closes"]) for j in jobs], [("Software Engineer Intern", day(3))])
 
     def test_a_file_that_cannot_be_read_does_not_stop_the_run(self):
         jobs, rows = self.read({}, parquet="no-such-file.parquet")
@@ -253,6 +293,11 @@ class SharedList(unittest.TestCase):
                 with open(path, encoding="utf-8") as f:
                     self.assertEqual(len(json.load(f)["jobs"]), left)
 
+    def test_a_role_past_its_closing_date_is_not_used(self):
+        for days, left in ((0, 1), (-1, 0)):  # the closing day itself still counts
+            with mock.patch.dict(self.JOB, closes=(jf.today() + dt.timedelta(days=days)).isoformat()):
+                self.assertEqual(len(self.read()[0]), left)
+
     def test_an_old_or_missing_list_is_not_trusted(self):
         jobs, rows, covered = self.read(days_old=5)
         self.assertEqual((jobs, rows[0]["status"], covered), ([], "not read", []))
@@ -267,6 +312,40 @@ class SharedList(unittest.TestCase):
         for year in (2026, 2027):
             self.assertEqual(jf.assess("Software Engineer", text, dict(FRESHER, graduation_year=year))["fit"], jf.assess("Software Engineer", self.TEXT, dict(FRESHER, graduation_year=year))["fit"])
         self.assertEqual(jf.assess("Software Engineer Intern", jf.brief("Join our team."), FRESHER)["fit"], "Apply")  # read, and it asks for nothing
+
+
+class AWholeRun(unittest.TestCase):
+    """A run on roles from the open jobs list only, with made-up answers instead of the internet."""
+    CFG = dict(profile=FRESHER, companies={}, tech_parks={}, other_offices={}, fresher_programmes=[], roles={"Software Engineer": ["software engineer"]}, exclude_title_words=["senior"],
+               cities={"Pune": ["pune"]}, open_jobs={"url": "https://site.example/list.json"})
+    WORKDAY = "https://acme.wd1.myworkdayjobs.com/Careers/job/Pune/"
+
+    def run_with(self, answers, folder, **more):
+        """Statuses by link after a run on one role per link; `answers` holds what each link answers (an error is raised)."""
+        jobs = [dict(title=f"Software Engineer Intern {n}", company=f"Acme {n}", location="Pune, India", cities=["Pune"], where="Pune", role_family="Software Engineer", url=url, apply_url=url, posted=None,
+                     description="An internship.", source="Workday, via Stapply", via="stapply:workday", **more) for n, url in enumerate(answers)]
+        shared = dict(date=jf.today().isoformat(), read=["workday"], jobs=jobs)
+
+        def get(url, **kw):
+            if url.endswith("list.json"):
+                return mock.Mock(json=lambda: json.loads(json.dumps(shared)))
+            code, text = next(a for link, a in answers.items() if url.endswith(link.rsplit("/", 1)[1]))
+            if code is None:
+                raise jf.requests.exceptions.SSLError(text)
+            return mock.Mock(status_code=code, text=text, url=url, headers={"content-type": "text/html"}, json=lambda: json.loads(text))
+        with mock.patch.object(jf, "get", side_effect=get), mock.patch.object(jf.time, "sleep"):
+            result = jf.run_search(self.CFG, probe=False, data_dir=folder, log=lambda *a: None)
+        return {j["url"]: (j["link_status"], j["closes"]) for j in result["jobs"]}
+
+    def test_each_role_gets_an_honest_link_status(self):
+        info = json.dumps({"jobPostingInfo": dict(jobDescription="An internship.", canApply=True, endDate="2099-01-31", location="Pune")})
+        answers = {self.WORKDAY + "Open_R1": (200, info), self.WORKDAY + "Gone_R2": (403, '{"errorCode":"S22","httpStatus":403}'), self.WORKDAY + "Busy_R3": (429, ""),
+                   "https://other.example/jobs/open": (200, "Apply now"), "https://other.example/jobs/filled": (200, "This job is no longer available"),
+                   "https://other.example/jobs/certificate": (None, "certificate verify failed")}  # our check failed, not the job
+        with tempfile.TemporaryDirectory() as folder:
+            seen = self.run_with(answers, folder)
+        self.assertEqual({link.rsplit("/", 1)[1]: seen.get(link) for link in answers}, dict(Open_R1=("LIVE", "2099-01-31"), Gone_R2=("CLOSED", ""), Busy_R3=("LIVE (in feed)", ""), open=("LIVE", ""),
+                                                                                           filled=("CLOSED", ""), certificate=("LIVE (in feed)", "")))
 
 
 if __name__ == "__main__":

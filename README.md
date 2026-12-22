@@ -69,7 +69,7 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 
 | Tab | What it has |
 |---|---|
-| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. **Referral** opens a LinkedIn search for people from your college at that company (or your own 1st and 2nd connections there if no college is set). Tick **Applied** and add notes; they're saved. A bar shows this week's applications against your weekly target, and **Open the next 5** opens the five best openings you haven't applied to or opened this week (Apply first, then Stretch, then Maybe) in new browser tabs. **Download Excel** gives the same list as a spreadsheet. |
+| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, closing date (when the company gives one), tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. **Referral** opens a LinkedIn search for people from your college at that company (or your own 1st and 2nd connections there if no college is set). Tick **Applied** and add notes; they're saved. A bar shows this week's applications against your weekly target, and **Open the next 5** opens the five best openings you haven't applied to or opened this week (Apply first, then Stretch, then Maybe) in new browser tabs. **Download Excel** gives the same list as a spreadsheet. |
 | Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. Companies on your skip list are left out. |
 | All companies | Every company the app knows in a city (about 2,000 across the seven cities, plus any company whose job feed has openings in a city): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
 | Tech parks | Pick a city: its IT parks (the main ones first, up to 20), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
@@ -125,12 +125,14 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    cloud and security internships (shown as *Other tech roles*). A title that
    doesn't say what the job is, such as "Graduate Engineer Trainee", counts only
    if its text is about software or data.
-5. **Checks every apply link.** LIVE = the page (or Workday's own job API)
+5. **Checks every apply link.** LIVE = the page (or the company's job system)
    confirms the job is open. CLOSED / BROKEN = the page is gone or says the job
    is filled. LIVE (in feed) = the site blocked the automated check but the job
    is in the company's live feed. LIKELY LIVE = seen on a run in the last 7 days
    and today's re-check was blocked. A job that is gone from the company's own
-   feed is dropped, even if its page still opens.
+   feed is dropped, even if its page still opens, and so is a job whose closing
+   date has passed. Workday jobs from the open jobs list are looked up with the
+   company once per run, one at a time per site.
 6. **Legit check.** Verified = official company job system, recent posting,
    and no scam phrases (fees, deposits, WhatsApp-only, personal Gmail/Yahoo
    contacts). Otherwise *Check manually* or *Suspicious*, with the reason.

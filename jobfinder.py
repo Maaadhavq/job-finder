@@ -1278,8 +1278,14 @@ def check_link(url):
     return "LIVE", r.status_code, note
 
 
+def workday_api(url):
+    """The address of Workday's job API for a posting's page, or "" for any other page."""
+    m = re.match(r"https://([\w-]+)(\.(?:[\w-]+\.)?myworkdayjobs\.com)/(?:[a-z]{2}(?:-[A-Z]{2})?/)?([^/?#]+)(/job/[^?#]+?)(?:/apply)?/?(?:[?#].*)?$", url or "")
+    return f"https://{m[1]}{m[2]}/wday/cxs/{m[1]}/{m[3]}{m[4]}" if m else ""
+
+
 def workday_detail(job):
-    """Fetch Workday's job API once; used for the description, the real location and the live check."""
+    """Fetch Workday's job API once; used for the description, the real location, the closing date and the live check."""
     try:
         r = get(job["wd_detail"], headers={"Accept": "application/json"})
     except requests.exceptions.ProxyError:
@@ -1288,15 +1294,18 @@ def workday_detail(job):
     except requests.RequestException:
         job["_wd_resp"] = ("error", {})
         return
-    info = {}
-    if r.status_code == 200:
+    info, status = {}, r.status_code
+    if status == 200:
         try:
             info = r.json().get("jobPostingInfo") or {}
         except ValueError:
             info = {}
-    job["_wd_resp"] = (r.status_code, info)
+    elif status == 403 and '"S22"' in (r.text or "")[:300]:  # Workday's own "permission denied": the posting was taken down (a blocked check looks different)
+        status = 404
+    job["_wd_resp"] = (status, info)
     if info:
         job["description"] = strip_html(info.get("jobDescription", ""))
+        job["closes"] = (info.get("endDate") or "")[:10]
         if info.get("startDate"):
             job["posted"] = parse_date(info["startDate"]) or job.get("posted")
         locs = [info.get("location") or ""] + [l for l in (info.get("additionalLocations") or []) if isinstance(l, str)]
@@ -1317,12 +1326,12 @@ def check_workday(job):
         return "UNREACHABLE", "", "network error"
     if status == 200 and info:
         if info.get("canApply") is False:
-            return "CLOSED", status, "Workday says applications are closed"
-        return "LIVE", status, "confirmed via the company's Workday job API"
+            return "CLOSED", status, "the company has closed applications"
+        return "LIVE", status, "confirmed with the company's own job system"
     if status in (404, 410) or status == 200:
-        return "CLOSED", status, "posting no longer exists on Workday"
+        return "CLOSED", status, "the company has taken this job down"
     if status == 429:
-        return "LIVE (in feed)", status, "Workday rate-limited the check; posting is in the company's live feed"
+        return "LIVE (in feed)", status, "the site limits automated checks; the job is in the company's live feed"
     return "BROKEN", status, f"HTTP {status}"
 
 
@@ -1440,7 +1449,7 @@ def read_dataset(cfg, log=print):
             rows.append(_open_jobs_row(kind, "not read", note=f"Stapply's copy hasn't been refreshed since {_day(stale[kind])}"))
             continue
         cols = set(meta.get("columns") or [])
-        want = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "apply_url", "description", "experience"]
+        want = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "apply_url", "description", "experience", "application_deadline"]
         try:
             found = db.execute(f"SELECT {', '.join(f'CAST({c} AS VARCHAR)' if c in cols else 'NULL' for c in want)} FROM read_parquet('{meta['parquet']}') "
                                f"WHERE {' AND '.join(where)}" + (" AND coalesce(is_stale, false) = false" if "is_stale" in cols else ""), args).fetchall()
@@ -1448,7 +1457,8 @@ def read_dataset(cfg, log=print):
             rows.append(_open_jobs_row(kind, "error", note=f"{type(e).__name__}: {str(e)[:120]}"))
             continue
         n = 0
-        for title, company, location, iso, posted, uid, url, apply_url, text, exp in found:
+        for title, company, location, iso, posted, uid, url, apply_url, text, exp, closes in found:
+            closes = (closes or "")[:10] if kind == "workday" else ""  # elsewhere it's the list's own guess of 30 days
             title, link = html.unescape(title or "").strip(), apply_url or url or ""
             if not link.startswith("https://") or not text or _AGENCY.search(company or "") or (
                     not iso and not re.search(r"india|\bIND?\b|bengaluru|bangalore|chennai|mumbai|pune|gurgaon|gurugram|noida|coimbatore|telangana|new delhi", location or "")):
@@ -1467,7 +1477,7 @@ def read_dataset(cfg, log=print):
                 continue
             given = parse_date(posted)  # some systems (SuccessFactors) give no date: use the day the list first had the job
             day = given or (dt.datetime.fromtimestamp(int(uid.replace("-", "")[:12], 16) / 1000, dt.timezone.utc).date() if uid and uid[14:15] == "7" else None)
-            if (day and day < oldest) or scam_flags((title + " " + text).lower()):
+            if (day and day < oldest) or (closes and closes < today().isoformat()) or scam_flags((title + " " + text).lower()):
                 continue
             text = (f"Experience: {_years(exp)}\n" if exp else "") + text
             seen[key] = None
@@ -1475,7 +1485,7 @@ def read_dataset(cfg, log=print):
                 continue
             n += 1
             seen[key] = dict(title=title, company=tidy_company(company, known), location=location, cities=hit, where=label, role_family=OTHER_TECH if role == "?" else role,
-                             url=url or link, apply_url=link, posted=given, description=text[:12000], source=f"{OPEN_JOBS_KINDS.get(kind, kind)}, via Stapply", via=f"stapply:{kind}")
+                             url=url or link, apply_url=link, posted=given, closes=closes, description=text[:12000], source=f"{OPEN_JOBS_KINDS.get(kind, kind)}, via Stapply", via=f"stapply:{kind}")
             if day and not given:
                 seen[key]["first_seen"] = day.isoformat()
             jobs.append(seen[key])
@@ -1499,7 +1509,7 @@ def read_shared_list(url):
 
 def share_open_jobs(jobs, rows, path):
     """Write what read_shared_list() reads: each role with only the part of its posting that decides who can apply."""
-    keep = ("title", "company", "location", "cities", "where", "role_family", "url", "apply_url", "first_seen", "source", "via")
+    keep = ("title", "company", "location", "cities", "where", "role_family", "url", "apply_url", "first_seen", "closes", "source", "via")
     out = dict(about="Fresher-level openings in Indian cities from Stapply's public-domain job dataset (github.com/kalil0321/ats-scrapers), picked by Job Finder",
                date=today().isoformat(), read=[r["feed"] for r in rows if r["status"] == "ok"],
                jobs=[dict({k: j[k] for k in keep if k in j}, posted=j["posted"].isoformat() if j["posted"] else None, description=brief(j["description"])) for j in jobs])
@@ -1523,8 +1533,10 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print):
     mine = []
     for j in jobs:
         j["cities"] = [c for c in j["cities"] if c in cities]
-        if not role_of(j["title"]) or not (j["cities"] or j["where"] in ("Remote (India)", "India (city not stated)")):
+        if not role_of(j["title"]) or has_ended(j) or not (j["cities"] or j["where"] in ("Remote (India)", "India (city not stated)")):
             continue
+        if workday_api(j["url"]):
+            j["wd_detail"] = workday_api(j["url"])  # one gentle check with the company itself
         j["where"] = ", ".join(j["cities"]) or j["where"]
         verdict = assess(j["title"], j["description"], profile)
         if verdict["fit"] in ("Apply", "Stretch") and not bank_associate(dict(verdict, company=j["company"], title=j["title"])):
@@ -1533,6 +1545,11 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print):
         rows[0]["matched"] = len(mine)
         log(f"  {'Open jobs list':<28} {'shared list':<15} {len(jobs):>4} jobs, {len(mine)} match")
     return mine, rows, covered
+
+
+def has_ended(job):
+    """True when the closing date the company gave has passed."""
+    return bool(job.get("closes")) and job["closes"] < today().isoformat()
 
 
 def without_twins(own, listed):
@@ -1962,7 +1979,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         except (ValueError, OSError):
             cache = {}
     for key, cj in cache.items():
-        if key in seen or has_closed(cj, runlog):
+        if key in seen or has_closed(cj, runlog) or has_ended(cj):
             continue
         in_scope = bool(set(cj.get("cities") or []) & set(cities)) or \
             (not cj.get("cities") and cj.get("where") in ("Remote (India)", "India (city not stated)"))
@@ -1976,9 +1993,8 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             continue
         cj["source"] = cj["source"].replace(" (earlier run)", "") + " (earlier run)"
         if cj["source"].startswith("Workday") and not cj.get("wd_detail"):
-            m = re.match(r"https://([^/]+)/en-US/([^/]+)(/.+)$", cj.get("url") or "")
-            if m:
-                cj["wd_detail"] = f"https://{m.group(1)}/wday/cxs/{m.group(1).split('.')[0]}/{m.group(2)}{m.group(3)}"
+            if workday_api(cj.get("url")):
+                cj["wd_detail"] = workday_api(cj["url"])
         seen.add(key)
         jobs.append(cj)
     for j in jobs:
@@ -2081,13 +2097,13 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         on = (j.get("last_read") or {}).get("on")
         if on and on != today().isoformat():
             j["why"] += f" (posting as read on {_day(on)})"
-        if j.get("via") and "myworkdayjobs.com" in (j["apply_url"] or j["url"]):  # Workday limits automated checks: trust the list
-            j["link_status"], j["http"], j["link_note"] = "LIVE (in feed)", "", "on today's list of open jobs; Workday limits automated checks"
-        elif j.get("wd_detail"):
+        if j.get("wd_detail"):
             j["link_status"], j["http"], j["link_note"] = check_workday(j)
+            if j.get("via") and j["link_status"] not in ("LIVE", "CLOSED"):  # Workday limits automated checks: trust the list
+                j["link_status"], j["http"], j["link_note"] = "LIVE (in feed)", "", "on today's list of open jobs; the site limits automated checks"
         else:
             j["link_status"], j["http"], j["link_note"] = check_link(j["apply_url"] or j["url"])
-        if "earlier run" not in j["source"] and j["link_status"] == "NOT CHECKED":
+        if "earlier run" not in j["source"] and j["link_status"] in ("NOT CHECKED", "UNREACHABLE"):
             j["link_status"] = "LIVE (in feed)"
             j["link_note"] = "in the company's live job feed today; " + (
                 "the site turns away automated checks: open the link" if j["http"] else "this network couldn't open the page")
@@ -2253,6 +2269,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     for j in jobs:
         d = {k: v for k, v in j.items() if not k.startswith("_") and k not in ("description", "last_read", "read_on")}
         d["posted"] = j["posted"].isoformat() if j.get("posted") else ""
+        d["closes"] = j.get("closes") or ""
         d["city"] = ", ".join(j.get("cities") or []) or j.get("where", "")
         out_jobs.append(d)
     rank = {v: i for i, v in enumerate(VERDICTS)}
@@ -2360,7 +2377,7 @@ def write_xlsx(path, result, applied=None, college=None):
         "Referral search: a LinkedIn search for people from your college (set under Your profile in the app) who mention that "
         "company, to ask for a referral; with no college set, people there among your 1st and 2nd connections.",
         "Openings: pulled from each company's own job system, so every row is a posting the company is publishing.",
-        "Link status: LIVE = the apply page (or the company's Workday job API) confirms the posting is open. LIVE (in feed) = the site rate-limited the check, but the job is in the company's live feed now. LIKELY LIVE = found on a run in the last 7 days and today's re-check was blocked. CLOSED / BROKEN = skip.",
+        "Link status: LIVE = the apply page (or the company's own job system) confirms the job is open. LIVE (in feed) = the site rate-limited the check, but the job is in the company's live feed now. LIKELY LIVE = found on a run in the last 7 days and today's re-check was blocked. CLOSED / BROKEN = skip.",
         "Legit check: Verified = official company job system, no scam phrases (fees, deposits, WhatsApp-only, personal emails).",
         "Tech Parks: the IT parks in each city (the 20 main parks first), every company found in each, and how each is checked: "
         "live job feed (its openings are in Openings), careers page, or a LinkedIn search for that company in that city "
