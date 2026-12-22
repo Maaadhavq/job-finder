@@ -762,9 +762,13 @@ _EXP_WORDS = re.compile(r"experience|\bexp\b|\bexpertise|hands[- ]on|industry|pr
                         r"\bin (?:a|an|the) (?:similar|related|relevant)|background|\bas an? |\bof (?:building|develop|design|"
                         r"work|deliver|lead|manag|programming|coding|analy|using|apply|deploy)", re.I)
 _NOT_EXP_AFTER = re.compile(r"\s*(?:-|\s)?(?:old|of age|ago|degree|bachelor|program|course|college|university|undergrad|"
-                            r"warranty|contract|bond|tenure|horizon|plan\b|roadmap|anniversary|journey|history|in business)", re.I)
+                            r"warranty|contract|bond|tenure|horizon|plan\b|roadmap|anniversary|journey|history|in business|"
+                            r"(?:government |paid |full[- ]time )?(?:apprentice|(?:internship|training|traineeship|rotation\w*)\b(?! (?:or |and )?(?:\w+ )?experience)))", re.I)  # "1 Year Apprenticeship"
 _NOT_EXP_BEFORE = re.compile(r"(?:within|after|every|first|next|last|past|since|founded|established|over the|for the|"
-                             r"in the|gain|earn|duration of|tenure of|bond of|aged?|age of)\s*(?:the\s+)?(?:last\s+|past\s+|next\s+)?$", re.I)
+                             r"in the|gain|earn|duration of|tenure of|bond of|aged?|age of|"
+                             r"(?<!experience )(?:period|duration|tenure|term|length)\s*[:–-])\s*(?:the\s+)?(?:last\s+|past\s+|next\s+)?$", re.I)  # "Period: 1 Year"
+_DEGREE_PLUS = re.compile(r"(?:\+|&|\band|\bwith|\bplus)\s*(?:a\s+)?(?:min(?:imum)?\.?\s+(?:of\s+)?|at least\s+)?$", re.I)  # "Bachelors + 7 years"
+_POST_ADV = re.compile(r"\b(?:post|after)[- ]+(?:an?\s+|your\s+|the\s+)?(?:master(?:'|’)?s\b|mba\b|ph\.?\s?d|doctora)", re.I)  # "2 years post-PhD"
 _COMPANY_CTX = re.compile(r"\b(?:we have|we've|we are|we were|our (?:company|history|founders?|clients?|journey)|founded|"
                           r"established|legacy|trusted by|serving (?:clients|customers)|in business)\b", re.I)
 _CANDIDATE_CTX = re.compile(r"\b(?:you|your|candidate|applicant|someone|individual|looking for|seeking|need|require|"
@@ -836,11 +840,22 @@ def _sentences(line):
 _PHD = re.compile(r"\b(?:ph\.?\s?d\.?|doctorate|doctoral)(?![a-z])", re.I)
 _MASTER = re.compile(r"(?:\bmaster(?:'|’|´)s\b|\bmasters\b(?!\s+data)|\bmaster\s+(?:of|degree|in|program\w*)\b|\bm\.?\s?tech\b|\bm\.\s?sc\b|\bmsc\b|\bm\.?\s?stat\b|\bmca\b|\bmba\b|\bpgdm\b|"
                      r"\bpost[- ]?graduat\w*|\badvanced degree|(?<!under)(?<!under-)\bgraduate degree|\bgraduate studies)", re.I)
-_MASTER_CS = re.compile(r"\b(?:M\.S\.?|MS|M\.E\.?|ME)(?=\s*(?:/|\bin\b|\bdegree|\bor\s+Ph|,\s*Ph|\())|(?<=/)\s?(?:MS|ME|M\.S\.?)\b")
+_AFTER_A = r"(?:(?<=\ba )|(?<=\ban )|(?<=ing )|(?<=\bor )|(?<=[,:(/] ))"  # "pursuing a B.S." at the end of a clause
+_MASTER_CS = re.compile(r"\b(?:M\.S\.?|MS|M\.E\.?|ME)(?=\s*(?:/|\bin\b|\bdegree|\bor\s+Ph|,\s*(?:or\s+)?Ph|\())|(?<=/)\s?(?:MS|ME|M\.S\.?)\b|" +
+                        r"(?=M)" + _AFTER_A + r"(?:M\.S\.?|MS|M\.E\.?|ME)\s*$")
 _BACH = re.compile(r"(?:\bbachelor(?:'|’|´)?s?\b|\bundergrad\w*|\bb\.?\s?tech\b|\bb\.\s?sc\b|\bbsc\b|\bbca\b|\bb\.\s?com\b|\bbba\b|"
-                   r"\bany graduate\b|\bengineering degree\b|\bdegree or (?:a )?post[- ]?graduat|(?<!post )(?<!post-)\bgraduate (?:in|with|from)\b|(?<!post )(?<!post-)\bgraduation\b|"
+                   r"\bany graduate\b|\bengineering degree\b|\bdegree or (?:a )?post[- ]?graduat|(?<!post )(?<!post-)\bgraduate (?:in|with|from)\b|"
+                   # "graduation" is a Bachelor's in India, but not in "expected graduation within 12 months"
+                   r"(?=graduation)(?<!post )(?<!post-)" + "".join(f"(?<!{w} )" for w in ("expected", "anticipated", "until", "before", "after", "upon", "of", "your", "their", "to", "from", "near", "on")) +
+                   r"\bgraduation\b(?!\s*(?:dates?|years?|within|by|between|status|timeline|on|no later|is|month|ceremony|gown|in\s+(?:20|the|spring|summer|fall|winter|may|june|dec)|\(?20)\b)|"
                    r"\b(?:4|four)[- ]year (?:college |university )?degree)", re.I)
-_BACH_CS = re.compile(r"\b(?:B\.S\.?|BS|B\.E\.?|BE|UG)(?=\s*(?:/|\bin\b|\bdegree|\bor\b|\())|(?<=/)\s?(?:BS|BE|B\.S\.?|B\.E\.?)\b")
+_BACH_CS = re.compile(r"\b(?:B\.S\.?|BS|B\.E\.?|BE|UG)(?=\s*(?:/|,|&|\||\bin\b|\bdegree|\bor\b|\band\b|\())|(?<=/)\s?(?:BS|BE|B\.S\.?|B\.E\.?)\b|" +
+                      r"(?=[BU])" + _AFTER_A + r"(?:B\.S\.?|BS|B\.E\.?|BE|UG)\s*$")
+# "Master's or equivalent experience" leaves a door open; "Master's in an equivalent field" and "with equivalent experience" don't
+_SOFT_ADV = re.compile(r"\bor\s+(?:an?\s+|its\s+|the\s+)?equivalent\b(?!\s+(?:[\w’'-]+\s+){0,2}(?:fields?|disciplines?|degrees?|majors?|programs?|programmes?|subjects?|branch))|"
+                       r"(?<!with )(?<!and )(?<!plus )\bequivalent\s+(?:\w+\s+){0,2}experience\b|" +
+                       "".join(f"(?<!{w} )" for w in ("research", "academic", "project", "internship", "industrial", "professional", "relevant", "practical", "work", "clinical")) +
+                       r"\bor\s+(?:relevant\s+|practical\s+|professional\s+|industry\s+|work\s+)?experience\b", re.I)
 _ANY_DEGREE = re.compile(r"\b(?:degree|diploma)\b", re.I)
 _SPLIT_HARD = re.compile(r";|\bOR\b")
 _OR_DEGREE = re.compile(r",?\s+or\s+(?=(?:an?\s+)?(?:bachelor|master|ph\.?\s?d|doctor|b\.?s\b|m\.?s\b|b\.?\s?tech|m\.?\s?tech|"
@@ -874,9 +889,13 @@ _BLURB = re.compile(r"\bfrom entry[- ]level\b|\bwhether you|\bmillions of\b|\b(?
                     r"\b(?:intermediate|advanced|expert)\s*\(\s*\d|\bmentor(?:ing)?\b", re.I)
 
 
-def _early_wording(desc):
-    """The first place where a posting itself says it takes freshers, or None."""
-    for m in _EARLY_D.finditer(desc):
+_INVITES = re.compile(r"\bfreshers?\b[^.\n]{0,90}?\b(?:encouraged|welcomed?|eligible|(?:can|may|could) (?:also )?apply|considered|invited|preferred)\b|"
+                      r"\bopen (?:to|for) (?:all )?freshers?\b|\bfreshers? only\b|\bonly freshers?\b|\b(?:welcom|accept)\w* freshers?\b", re.I)
+
+
+def _early_wording(desc, words=_EARLY_D):
+    """The first place where a posting itself says it takes freshers, or None. `words=_INVITES`: only a plain invitation."""
+    for m in words.finditer(desc):
         line = desc[desc.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0]
         at = m.start() - (desc.rfind("\n", 0, m.start()) + 1)
         if not _BLURB.search(line[max(0, at - 110):at + 80]):
@@ -914,12 +933,13 @@ def _years_in(clause):
                 continue
             if rx is MONTHS_RX and not _EXP_MONTHS.search(clause):
                 continue
-            before, after = clause[max(0, m.start() - 40):m.start()], clause[m.end():m.end() + 25]
+            before, after = clause[max(0, m.start() - 40):m.start()], clause[m.end():m.end() + 45]
             if _NOT_EXP_AFTER.match(after) or _NOT_EXP_BEFORE.search(before):
                 continue
             near = clause[max(0, m.start() - 70):m.end() + 70]
             bare = len(clause.strip(" .:-–")) <= len(m.group(0)) + 14
-            if not (bare or _EXP_WORDS.search(near) or re.match(r"\s*(?:of|in|as|with|'|’)\b", after)):
+            if not (bare or _EXP_WORDS.search(near) or re.match(r"\s*(?:of|in|as|with|'|’)\b", after)
+                    or (_DEGREE_PLUS.search(before) and _degrees(clause[:m.start()]))):
                 continue
             if _COMPANY_CTX.search(clause) and not _CANDIDATE_CTX.search(clause):
                 continue
@@ -931,6 +951,18 @@ def _years_in(clause):
             else:
                 txt = f"{m.group(1)}{'-' + m.group(2) if m.group(2) else '+'} months"
             out.append((lo, hi, txt))
+    return out
+
+
+def _title_years(title):
+    """Years named in the title itself ("Java Developer (3-5 years)"), as a list like _years_in gives."""
+    out = []
+    for m in YEARS_RX.finditer(title):
+        lo, hi, before, after = _num(m.group(1)), _num(m.group(3)) if m.group(3) else None, title[:m.start()], title[m.end():]
+        lasts = re.match(r"\W*(?:graduate|trainee|fellowship|residency|development)\b", after, re.I) \
+            or re.search(r"\b(?:program(?:me)?|fellowship|apprenticeship|internship|traineeship|scheme|contract)\W*$", before, re.I)  # "2 Year Graduate Programme"
+        if lo <= 20 and (hi is None or lo <= hi <= 25) and not lasts and not _NOT_EXP_AFTER.match(after) and not _NOT_EXP_BEFORE.search(before):
+            out.append((lo, hi, f"{lo:g}-{hi:g} yrs" if hi is not None else f"{lo:g}+ yrs"))
     return out
 
 
@@ -1019,7 +1051,10 @@ def assess(title, desc, profile=None, campus=False, manager=False):
 
     # ---- required qualifications: degree and years
     bach_years, gen_years, adv_clauses, bach_any, soft_adv = [], [], [], False, False
-    ev_years, ev_degree, adv_years = "", "", []
+    ev_years, ev_degree, adv_years, after_adv = "", "", [], ""
+    ys = _title_years(t)
+    if ys:
+        gen_years.append((max(y[0] for y in ys), ys, title))
     req_lines, pref_lines = _sections(desc)
     pref_adv = any({"master", "phd"} & _degrees(x) for x in pref_lines)
     pref_research = any(re.search(r"\bpublications?\b|peer[- ]reviewed|\bpatents?\b", x, re.I) for x in pref_lines)
@@ -1036,6 +1071,7 @@ def assess(title, desc, profile=None, campus=False, manager=False):
                 continue
             deg = _degrees(clause)
             ys = _years_in(clause)
+            after_adv = after_adv or (clause if _POST_ADV.search(clause) and re.search(r"experience|years?\b", clause, re.I) else "")
             if not ys and re.search(r"\b(?:extensive|significant|several|many|multiple|substantial)\s+years\b", clause, re.I) \
                     and _EXP_WORDS.search(clause):
                 ys = [(3.0, None, "several yrs")]
@@ -1054,7 +1090,7 @@ def assess(title, desc, profile=None, campus=False, manager=False):
                 elif ys:
                     adv_years.append((max(y[0] for y in ys), ys, clause))
                 adv_clauses.append(clause)
-                soft_adv = soft_adv or bool(re.search(r"equivalent|\bor\s+(?:relevant\s+|practical\s+|professional\s+|industry\s+|work\s+)?experience\b", clause, re.I))
+                soft_adv = soft_adv or bool(_SOFT_ADV.search(clause))
                 ev_degree = ev_degree or clause
             elif ys:
                 gen_years.append((max(y[0] for y in ys), ys, clause))
@@ -1080,6 +1116,10 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     early_t = bool(_EARLY_T.search(t) or campus or _ASSOC_T.search(t) or _LEVEL1_T.search(t))
     intern = bool(re.search(r"\bintern(?:ship)?s?\b", t, re.I))
     refused = _NOT_FRESHER.search(desc)
+    invited = None if refused else _early_wording(desc, _INVITES)
+    if min_years is not None and min_years > have and (invited or (not refused and re.search(r"\bfreshers?\b", t, re.I))):
+        min_years, out["exp_text"] = 0.0, "fresher"  # "1-3 years ... Freshers with a security internship are encouraged to apply"
+        ev_years = desc[invited.start():invited.end() + 60].strip() if invited else title
     early_m = None if refused else _early_wording(desc)
     early_d = bool(early_m)
     if min_years is None and early_d:
@@ -1101,6 +1141,9 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     elif adv_only and not soft_adv:
         fit, why = "Not eligible", f"needs a {out['degree']}"
         out["evidence"] = _clip(ev_degree)
+    elif after_adv and own_level == "bachelor":
+        fit, why = "Not eligible", "asks for experience after a Master's or PhD"
+        out["evidence"] = _clip(after_adv)
     elif batch_ok is False:
         fit, why = "Not eligible", f"only for {out['batch']} graduates (you graduate {grad})"
     elif refused and have < 1 and not batch_ok:

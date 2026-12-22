@@ -69,6 +69,47 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(fit("Java Developer", text), "Maybe", text)
         self.assertEqual(fit("Applied Scientist", "Requirements\nExperience in patents or publications at top-tier peer-reviewed conferences"), "Stretch")
 
+    def test_a_plain_invitation_to_freshers_wins(self):
+        text = "Requirements\n1–3 years of experience in security operations.\nFreshers with a strong homelab, CTF, or security internship background are encouraged to apply."
+        self.assertEqual(jf.assess("Software Engineer (SDE 1 - Security Operations)", text, FRESHER)["why"], "takes freshers")
+        self.assertEqual(fit("Application Support Executive (Fresher - Mumbai)", "Requirements\nPrior experience of 1 – 2 years in a similar job profile"), "Apply")
+        self.assertEqual(fit("Data Analyst", "Requirements\n3+ years of experience\nFreshers will not be considered."), "Not eligible")
+        self.assertEqual(fit("Data Analyst", "Requirements\n3+ years of experience\nWhether you are a fresher or a seasoned professional, you are welcome here."), "Not eligible")
+
+    def test_years_in_the_title_count(self):
+        for title in ("Software Engineer - Go/Python - 7 to 12 yrs - BLR", "Fullstack Engineer-4+ years(JAVA, Angular)", "Data Scientist (3-5 years)", "Java Developer (5-7Yrs)"):
+            self.assertEqual(fit(title, "Requirements\nGood coding skills"), "Not eligible", title)
+        self.assertEqual(jf.assess("Software Engineer (0 to 2 Years)", "Requirements\nJava", FRESHER)["why"], "asks 0-2 yrs")
+
+    def test_how_long_a_programme_lasts_is_not_experience(self):
+        self.assertEqual(fit("NATS Trainee- Smart Automation (Government of India 1 Year Apprenticeship Program)",
+                             "Smart Automation Trainee (NATS) Period: 1 Year Location: Airoli Work Days: 5 days a week. Only Fresher’s with no Provident Fund account is invited to apply."), "Apply")
+        self.assertEqual(fit("Graduate Engineer Trainee", "Requirements\nB.Tech in Computer Science\n2 year rotational programme across teams"), "Apply")
+        for title in ("2 Year Graduate Programme - Data and AI", "Technology Graduate Programme (2 years)", "Software Apprenticeship - 1 Year"):
+            self.assertEqual(fit(title, "Requirements\nB.Tech in Computer Science"), "Apply", title)
+        self.assertEqual(fit("Data Analyst", "Requirements\n2 years internship or work experience"), "Not eligible")
+
+    def test_years_for_each_degree(self):
+        self.assertEqual(fit("Software Engineer", "Minimum Qualifications Bachelors + 7 years OR Masters + 4 years of relevant experience OR PhD + 1 year of related experience."), "Not eligible")
+        self.assertEqual(fit("Data Analyst I", "Requirements\nBachelor’s or Master’s degree in business\n1 –2 year of experience post Master’s as a strategy consultant"), "Not eligible")
+
+    def test_internships_only_for_master_s_or_phd_students(self):
+        for text in ("Minimum Qualifications\nCurrently pursuing a Master's degree in Computer Science or related field.\nExpected graduation within 12 months of internship completion.",
+                     "Requirements\nCurrently pursuing an M.S.\nAnticipated graduation: May 2027", "Requirements\nPursuing an M.S. or Ph.D. in Computer Science"):
+            self.assertEqual(fit("AI/ML Software Engineer - Intern", text), "Not eligible", text)
+
+    def test_a_bachelor_s_named_next_to_higher_degrees(self):
+        for text in ("Currently pursuing a B.S. or M.S. in Computer Science, Computer Engineering, or a related field", "B.S., M.S., or Ph.D. in Computer Science or equivalent",
+                     "BS, MS or PhD in Computer Science", "Pursuing BE or ME in Computer Science", "B.E, B.Tech, M.E or M.Tech in any branch", "BS & MS students in Computer Science"):
+            self.assertEqual(fit("Cloud Platform Engineer Intern", "Requirements\n" + text), "Apply", text)
+
+    def test_when_equivalent_opens_the_door(self):
+        for text in ("Master's degree in Chemistry or equivalent technical field like polymer science.", "M.Tech or an equivalent Master’s degree in AI",
+                     "Doctoral degree in a quantitative discipline, or a master's degree with equivalent research or industry experience."):
+            self.assertEqual(fit("Associate Data Scientist", "Basic Qualifications\n" + text), "Not eligible", text)
+        for text in ("Master's or Ph.D. in Computer Science, or equivalent practical experience", "PhD or equivalent research experience", "Master's degree in Statistics, or work experience in it"):
+            self.assertEqual(fit("Associate Data Scientist", "Basic Qualifications\n" + text), "Stretch", text)
+
     def test_an_engineering_degree_is_a_bachelor_s(self):
         self.assertEqual(fit("Associate Applications Engineer", "Requirements\nEngineering degree, MCA, or equivalent technical qualification"), "Apply")
 
