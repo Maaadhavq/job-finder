@@ -2077,10 +2077,31 @@ _DEGREE_W = re.compile(r"\b(?:degree|diploma|graduates?)\b", re.I)
 _ENGINEERING_IN = re.compile(r"\bengineering (?:graduates?|degree|students?|diploma)\b(?=[\s(:–-]*(?:(?:from|in|of|with)\s+)?(?:an?\s+)?(?:" + _BRANCH.pattern + "))", re.I)  # "Engineering graduate from ECE/EEE"
 
 
+_HEAD_IN_LINE = re.compile(r"(?:^|(?<=\s))([A-Z][\w&/'’-]{0,24}(?: (?:[A-Z][\w&/'’-]{0,24}|and|or|of|to|for|the|in|you|your|we|&)){0,5}) ?:(?=\s)")
+
+
+def _heads_in(x):
+    """Where the headings inside a line begin and end: "... EEE/ ECE REQUIRED TECHNICAL EXPERTISE: Awareness of ..."."""
+    for m in _HEAD_IN_LINE.finditer(x):
+        starts = [m.start(1) + w.start() for w in re.finditer(r"\S+", m[1])]
+        at = next((i for i in starts if _heading(x[i:m.end(1)])), None)  # "Computer Science Experience:" begins at "Experience"
+        if at is not None:
+            yield at, m.end()
+
+
 def _around_degree(x):
-    """The part of a long line around the degree: a posting without line breaks puts all it asks for in one."""
-    spots = [m for rx in (_DEGREE_W, _BACH, _BACH_CS, _MASTER, _MASTER_CS) for m in rx.finditer(x)] if len(x) > 300 else []
-    return " … ".join(x[max(0, m.start() - 60):m.end() + 120] for m in spots) or x
+    """The part of a long line around the degree, up to the next heading: a posting without line breaks puts all it asks
+    for in one."""
+    out = []  # [from, to] of each passage; those that overlap become one
+    for m in sorted((m for rx in (_DEGREE_W, _BACH, _BACH_CS, _MASTER, _MASTER_CS) for m in rx.finditer(x)), key=lambda m: m.start()) if len(x) > 300 else []:
+        first, last = max(0, m.start() - 60), m.end() + 120
+        first += max([end for _, end in _heads_in(x[first:m.start()])], default=0)
+        last = m.end() + min([start for start, _ in _heads_in(x[m.end():last])], default=120)
+        if out and first <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], last)
+        else:
+            out.append([first, last])
+    return " … ".join(x[i:j].strip() for i, j in out) or x
 
 
 def _other_branch(lines):

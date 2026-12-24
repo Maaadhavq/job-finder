@@ -115,6 +115,16 @@ class Verdicts(unittest.TestCase):
         text = "Qualifications Degree educated in Economics/Business/Finance with 0 to 1 yr experience Knowledge/skills essential to carry out the role: " + "- Basic financial analysis - Database knowledge - A team player " * 6
         self.assertEqual(fit("Data Analyst", text), "Stretch")
 
+    def test_a_branch_in_a_posting_without_line_breaks(self):  # Airbus, through the open jobs list
+        line = ("Knowledge in cloud infrastructure, Agentic AI and Gen AI Knowledge in Data analytics, Statistics, Machine Learning, NLP, REST API, Git Knowledge in Agile principles and methodologies "
+                "EDUCATION: B.Tech. / B.E. / M.Tech. / M.E. in {} REQUIRED TECHNICAL EXPERTISE: Awareness on any equivalent platform Data Analytics skills (Programming & Data Interpretation).\n"
+                "Employment Type: Permanent ------- Experience Level: Entry Level Job Family: Manufacturing Engineering")
+        a = jf.assess("AI Engineer", line.format("Mechanical / Industrial / Aeronautical / EEE/ ECE"), FRESHER)
+        self.assertEqual((a["fit"], a["why"]), ("Stretch", "asks for a degree in another branch (mechanical)"))
+        self.assertEqual(a["evidence"], "B.Tech. / B.E. / M.Tech. / M.E. in Mechanical / Industrial / Aeronautical / EEE/ ECE")  # said once, and only that
+        for x in ("Mechanical / ECE / Computer Science", "Computer Science", "any branch"):
+            self.assertEqual(fit("AI Engineer", line.format(x)), "Apply", x)
+
     def test_optical_engineering_is_another_branch(self):  # Pixxel
         self.assertEqual(fit("Calibration Intern", "Educational Qualification: BS/MS in Mechanical or Optical Engineering or Quality Engineering"), "Stretch")
         self.assertEqual(fit("Calibration Intern", "Educational Qualification: BS/MS in Optical Engineering or Computer Science"), "Apply")
