@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import webbrowser
 
 import pandas as pd
@@ -19,11 +20,39 @@ import jobfinder as jf
 
 st.set_page_config(page_title="Job Finder", page_icon="🔎", layout="wide")
 
-cfg = jf.load_config()
+try:
+    cfg = jf.load_config()
+except jf.BadFile as e:
+    st.error(str(e))
+    st.stop()
 CITIES = list(cfg["cities"])
 ROLES = list(cfg["roles"])
 LIVE_STATES = ["LIVE", "LIVE (in feed)", "LIKELY LIVE"]
 ALL_STATES = LIVE_STATES + ["NOT CHECKED", "UNREACHABLE", "CLOSED", "BROKEN", "BROKEN / CLOSED"]
+
+
+def keep(applied):
+    """Saves your ticks and notes, or says why it can't."""
+    try:
+        jf.save_applied(applied)
+        return True
+    except OSError as e:
+        st.error(f"Your ticks and notes couldn't be saved ({e.strerror}). Close any program that has data/applied.json open, or free some disk space, then try again.")
+        return False
+
+
+@st.cache_data(max_entries=1, show_spinner=False)
+def excel(_result, made, skip, applied, college):
+    """The Excel file. It takes a second or more, so it's made again only when one of the other arguments has changed."""
+    buf = io.BytesIO()
+    jf.write_xlsx(buf, _result, applied, college=college)
+    return buf.getvalue()
+
+
+def plain(text):
+    """Text for a line of Markdown, where signs like $ and * would change how it looks."""
+    return re.sub(r"([\\`*_\[\]<>$:|~#])", r"\\\1", text)
+
 
 # ----------------------------------------------------------------- sidebar: run a search
 with st.sidebar:
@@ -39,16 +68,19 @@ with st.sidebar:
     run = st.button("Find jobs now", type="primary", width="stretch", disabled=not cities or not roles)
     st.caption("A full run takes about 5 to 10 minutes. Results are saved, so you can come back to them any time.")
     prof = dict(jf.DEFAULT_PROFILE, **cfg.get("profile", {}))
-    if not os.path.exists(jf.PROFILE_PATH):
+    problem = cfg.get("_profile_problem")
+    if problem:
+        st.warning(f"{problem} Or fill in **Your profile** below, then press Save profile.")
+    elif not os.path.exists(jf.PROFILE_PATH):
         st.warning("Set your degree, graduation year and experience under **Your profile** below, then press Save profile.")
-    with st.expander("Your profile (used for 'Can you apply?')", expanded=not os.path.exists(jf.PROFILE_PATH)):
+    with st.expander("Your profile (used for 'Can you apply?')", expanded=bool(problem) or not os.path.exists(jf.PROFILE_PATH)):
         p_deg = st.text_input("Degree", prof.get("degree", "B.Tech"))
         p_level = st.selectbox("Degree level", ["bachelor", "master", "phd"],
                                index=["bachelor", "master", "phd"].index(prof.get("degree_level", "bachelor")))
         c1, c2 = st.columns(2)
-        p_year = c1.number_input("Graduation year", 2020, 2035, int(prof.get("graduation_year", 2027)))
-        p_month = c2.number_input("Month", 1, 12, int(prof.get("graduation_month", 5)))
-        p_exp = st.number_input("Years of work experience", 0.0, 30.0, float(prof.get("experience_years", 0.5)), step=0.5)
+        p_year = c1.number_input("Graduation year", *jf.GRADUATION_YEARS, int(prof.get("graduation_year", 2027)))
+        p_month = c2.number_input("Month", 1, 12, int(prof.get("graduation_month") or 5))
+        p_exp = st.number_input("Years of work experience", 0.0, 50.0, float(prof.get("experience_years", 0.5)), step=0.5)
         p_college = st.text_input("College", prof.get("college", ""),
                                   help="For the Referral column: a LinkedIn search for people from your college at each company.")
         p_target = st.number_input("Applications per week (your target)", 1, 100, int(prof.get("weekly_target", 10)))
@@ -60,8 +92,11 @@ with st.sidebar:
                                   graduation_month=int(p_month), experience_years=float(p_exp),
                                   college=p_college.strip(), weekly_target=int(p_target),
                                   skip_companies=[s.strip() for s in p_skip.replace("\n", ",").split(",") if s.strip()])
-            jf.save_profile(cfg["profile"])
-            st.success("Saved. Press Find jobs now to re-check openings against it.")
+            try:
+                jf.save_profile(cfg["profile"])
+                st.success("Saved. Press Find jobs now to re-check openings against it.")
+            except OSError as e:
+                st.error(f"Your profile couldn't be saved ({e.strerror}). Close any program that has profile.json open, then try again.")
 
 if run:
     with st.status(f"Searching {', '.join(cities)}...", expanded=True) as status:
@@ -70,24 +105,39 @@ if run:
         def progress(stage, done, total):
             bar.progress(min(done / max(total, 1), 1.0), text=f"{stage}: {done} of {total}")
 
-        result = jf.run_search(cfg, cities=cities, roles=roles, probe=probe, progress=progress, log=lambda *a: None)
-        xlsx_path = os.path.join(jf.HERE, "..", f"Job_Openings_{result['date']}.xlsx")
         try:
-            jf.write_xlsx(xlsx_path, result, jf.load_applied())
-        except PermissionError:  # the file is open in Excel
-            pass
-        status.update(label=f"Done: {len(result['jobs'])} openings found in {result['seconds'] // 60} min",
-                      state="complete", expanded=False)
+            result = jf.run_search(cfg, cities=cities, roles=roles, probe=probe, progress=progress, log=lambda *a: None)
+        except jf.Problem as e:
+            status.update(label="The search couldn't finish", state="error")
+            st.error(str(e))
+        else:
+            xlsx_path = os.path.join(jf.HERE, "..", f"Job_Openings_{result['date']}.xlsx")
+            try:
+                jf.write_xlsx(xlsx_path, result, jf.load_applied())
+            except (OSError, jf.BadFile):  # the Download Excel button still has it
+                pass
+            status.update(label=f"Done: {len(result['jobs'])} openings found in {result['seconds'] // 60} min",
+                          state="complete", expanded=False)
 
 result = jf.load_latest()
 if not result:
     st.header("Welcome 👋")
-    st.info("No results yet. Pick your cities and roles on the left, then press **Find jobs now**.")
+    if os.path.exists(os.path.join(jf.DATA_DIR, "latest_results.json")):
+        st.warning("The openings from your last search couldn't be read: the file is damaged, or another program has it open. Press **Find jobs now** to search again.")
+    else:
+        st.info("No results yet. Pick your cities and roles on the left, then press **Find jobs now**.")
     st.stop()
 SKIP = (cfg.get("profile") or {}).get("skip_companies") or []
 result = jf.apply_skip(result, SKIP)  # so a change to the skip list shows without a new run
 
-applied = jf.load_applied()
+try:
+    applied = jf.load_applied()
+except jf.BadFile as e:
+    st.error(str(e))
+    st.stop()
+for name in sorted(os.listdir(jf.DATA_DIR)):
+    if name.startswith("applied-damaged-") and name[16:26] >= (dt.date.today() - dt.timedelta(days=7)).isoformat():
+        st.warning(f"Your list of applied jobs was damaged, so a new one was started. The old file is kept as data/{name}.")
 jobs = pd.DataFrame(result["jobs"])
 ran = dt.datetime.fromisoformat(result["ran_at"])
 st.header("Job openings")
@@ -170,7 +220,7 @@ with tab_open:
     wk[0].progress(min(done_week / target, 1.0),
                    text=f"This week: {done_week} of {target} applications (change the target under Your profile)")
     week_ago = (dt.date.today() - dt.timedelta(days=7)).isoformat()
-    queue = view[view["link_status"].isin(LIVE_STATES) & ~view["Applied"]
+    queue = view[view["link_status"].isin(LIVE_STATES) & ~view["Applied"] & view["key"].map(lambda k: bool(jf.as_link(k)))  # Windows would start a program's path
                  & view["key"].map(lambda k: (applied.get(k, {}).get("opened") or "") < week_ago)]
     # best verdict first, then your role types before other tech roles, then the newest postings
     queue = queue.assign(_r=queue["fit"].map({v: i for i, v in enumerate(jf.VERDICTS)}), _o=queue["role_family"] == jf.OTHER_TECH) \
@@ -184,9 +234,9 @@ with tab_open:
         for k in nxt["key"]:
             webbrowser.open_new_tab(k)
             applied[k] = dict(applied.get(k, {}), opened=today)
-        jf.save_applied(applied)
+        keep(applied)
         st.markdown("Opened in your browser (or open them here):\n" + "\n".join(
-            f"- [{r.company}: {r.title}]({r.key})" for r in nxt.itertuples()))
+            f"- [{plain(r.company)}: {plain(r.title)}](<{r.key}>)" for r in nxt.itertuples()))
 
     table = view.rename(columns={"company": "Company", "title": "Role", "city": "City", "fit": "Can you apply?",
                                  "why": "Why", "exp_text": "Experience asked", "degree": "Degree asked", "batch": "Batch",
@@ -231,14 +281,12 @@ with tab_open:
                 new.pop("applied_on", None)
             applied[k] = new
             changed = True
-    if changed:
-        jf.save_applied(applied)
+    if changed and keep(applied):
         st.session_state["_saved"] = True
         st.rerun()  # so this week's count and the next-5 list include the change straight away
 
-    buf = io.BytesIO()
-    jf.write_xlsx(buf, result, applied, college=COLLEGE)
-    st.download_button("⬇️ Download Excel", buf.getvalue(), file_name=f"Job_Openings_{result['date']}.xlsx",
+    made = (result["ran_at"], result["seconds"], len(result["jobs"]))
+    st.download_button("⬇️ Download Excel", excel(result, made, SKIP, applied, COLLEGE), file_name=f"Job_Openings_{result['date']}.xlsx",
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     with st.expander("What the columns mean"):
         st.markdown(
@@ -412,6 +460,7 @@ with tab_boards:
 with tab_log:
     log = pd.DataFrame(result["runlog"])
     if not log.empty:
+        log["note"] = log["note"].map(jf.plain_note)
         ok = log[log["status"] == "ok"]
         st.caption(f"{len(ok)} company job feeds read, {int(ok['jobs_total'].sum())} jobs scanned, "
                    f"{len(log) - len(ok)} feeds failed. Run took {result['seconds'] // 60} min {result['seconds'] % 60} s.")

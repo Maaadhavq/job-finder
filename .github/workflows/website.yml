@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "17 20 * * *"     # 1:47 AM India time: GitHub often starts these hours late, and the site should be ready by morning
   workflow_dispatch:          # "Run workflow" button on the Actions tab
+    inputs:
+      anyway:
+        description: Publish even if there are far fewer openings than last time
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["web/**", ".github/workflows/website.yml"]   # new companies show from the next morning's run
@@ -21,7 +26,7 @@ concurrency:
 jobs:
   website:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60     # a run takes about 20 minutes; more when the backup has to read every job board itself
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -33,7 +38,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: python -m pip install --quiet --disable-pip-version-check "requests>=2.28" "openpyxl>=3.1" "duckdb>=1.1"
+      # the versions this was tested with: a new release of one of them could stop the nightly run
+      - run: python -m pip install --quiet --disable-pip-version-check requests==2.34.2 urllib3==2.8.1 openpyxl==3.1.5 duckdb==2.0.1
 
       - name: Check nothing personal can be published
         run: python -m unittest discover tests
@@ -53,6 +59,10 @@ jobs:
           cp web/site_profile.json profile.json
           python jobfinder.py --read-dataset --out "$RUNNER_TEMP/openings.xlsx"
 
+      - name: Build the page
+        # stops here, with the page as it was, when a run finds far fewer openings than the last one
+        run: python web/build_site.py --out _site ${{ inputs.anyway && '--anyway' || '' }}
+
       - name: Remember this run
         if: steps.search.outcome == 'success'
         uses: actions/cache/save@v6
@@ -60,8 +70,6 @@ jobs:
           path: data
           key: website-data-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Build the page
-        run: python web/build_site.py --out _site
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

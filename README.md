@@ -70,7 +70,7 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 | Tab | What it has |
 |---|---|
 | Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, last day to apply (when the company gives one), tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. **Referral** opens a LinkedIn search for people from your college at that company (or your own 1st and 2nd connections there if no college is set). Tick **Applied** and add notes; they're saved. A bar shows this week's applications against your weekly target, and **Open the next 5** opens the five best openings you haven't applied to or opened this week (Apply first, then Stretch, then Maybe) in new browser tabs. **Download Excel** gives the same list as a spreadsheet. |
-| Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. Companies on your skip list are left out. |
+| Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS, Wells Fargo, Macquarie): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. Companies on your skip list are left out. |
 | All companies | Every company the app knows in a city (about 2,000 across the seven cities, plus any company whose job feed has openings in a city): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
 | Tech parks | Pick a city: its IT parks (the main ones first, up to 20), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
 | Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
@@ -93,9 +93,10 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
 
 1. **Company job systems, not job boards.** It reads the official feeds that
    companies publish their own openings through: Greenhouse, Lever, Ashby,
-   SmartRecruiters, Workable, Workday and Amazon Jobs, plus the Indian job
-   systems Keka, Freshteam, Zoho Recruit and Darwinbox (about 900 companies
-   with a feed in `config.json`, including 52 large employers on Workday). A
+   SmartRecruiters, Workable, Workday, Oracle, SuccessFactors, Phenom, Eightfold
+   and Amazon Jobs, plus systems many Indian companies use: Keka, Freshteam,
+   Zoho Recruit, Darwinbox, MyNextHire and Zwayam (about 1,000 companies with a
+   feed in `config.json`, including 60 large employers on Workday). A
    job only appears while the company is actively publishing it. Each
    posting's full text is read, including the experience and education that
    Workable boards list. Workday limits how fast it can be asked, so requests to
@@ -109,28 +110,42 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    pages; this repo doesn't ship one yet), those are checked as well: the ones with
    openings in your cities are searched every run, the rest are skipped for
    14 days, so the first run is a few minutes slower than later ones. On Workday
-   a company's whole India list is read; the few with more than 400 jobs there are
-   searched for your kind of roles, "intern" and "graduate" instead.
+   a company's whole India list is read; the few with more than 500 jobs there are
+   searched for your kind of roles, "intern", "graduate" and "trainee"
+   instead.
 3. **Adds fresher roles from an open jobs list.**
    [Stapply](https://github.com/kalil0321/ats-scrapers) publishes a free list of
    openings read from companies' own job systems, refreshed every day. It covers
-   systems this app can't read itself (Oracle, SuccessFactors, Phenom,
-   Eightfold and more) and Workday, which limits cloud servers. Its files are
+   thousands of companies that aren't in `config.json`, a few systems this app
+   can't read itself, and Workday, which limits cloud servers. Its files are
    large (about 2 GB), so only the website's daily run reads them. It keeps the
-   fresher-level roles of the last 60 days in the seven cities, leaves out
+   fresher-level roles of the last 120 days in the seven cities, leaves out
    staffing agencies and training institutes, and shares the rest as one small
-   file, which the app reads. Each role is then judged for your own profile. If
+   file, which the app reads. A plain title such as "Software Engineer" is kept
+   only when its text takes freshers. Each role is then judged for your own profile. If
    the app also reads the company's own feed, that one is used. The file also
    holds the other openings of the Workday companies in `config.json`, for runs
    that Workday refuses.
+
+   **The backup.** If that list stops, or leaves out a job system one day, the app
+   reads the companies' job boards itself. `known_boards.json` names about 3,500
+   boards that have had openings in the seven cities. Keka and Zoho Recruit boards
+   are read this way on every website run, because the list has many of their
+   openings without the text. The backup finds fewer roles than the list: most
+   Darwinbox sites turn programs away, a few small job systems have no reader,
+   and Workday limits cloud servers such as GitHub's. It remembers which postings
+   ask for years of experience, so each run gets further through the boards.
 4. **Filters** to your roles (title keywords in `roles`) and cities
    (`cities`, with locality names like Whitefield, HITEC City, Hinjewadi,
    Powai, Siruseri). Remote-India and "India" postings are kept and labelled.
-   Postings older than `max_posting_age_days` are dropped. Fresher titles that
+   Postings older than `max_posting_age_days` are dropped, except those for a
+   batch that hasn't graduated yet, which are kept for 300 days. Fresher titles that
    the role words miss are kept too: "Software Engineering Intern", or testing,
    cloud and security internships (shown as *Other tech roles*). A title that
    doesn't say what the job is, such as "Graduate Engineer Trainee", counts only
-   if its text is about software or data.
+   if its text is about software or data. A job whose text shows another kind of
+   work (graphic design, marketing, record keeping) is left out, whatever its
+   title says.
 5. **Checks every apply link.** LIVE = the page (or the company's job system)
    confirms the job is open. CLOSED / BROKEN = the page is gone or says the job
    is filled. LIVE (in feed) = the site blocked the automated check but the job
@@ -139,7 +154,11 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    feed is dropped, even if its page still opens, and so is a job whose last day
    to apply is over. (Workday takes a job down as its end date begins, so "ends
    23 Dec" is shown as *apply by 22 Dec*.) Roles you could apply to that come
-   from the open jobs list are looked up with the company once per run.
+   from the open jobs list are looked up with the company once per run. Some job
+   systems (Oracle, Eightfold, Workable, BambooHR and a few more) open a page for
+   any job number, so the app asks the system itself, or looks for its sign that
+   the job is gone. Darwinbox pages open only in a browser: those roles show
+   *LIVE (in feed)*.
 6. **Legit check.** Verified = official company job system, recent posting,
    and no scam phrases (fees, deposits, WhatsApp-only, personal Gmail/Yahoo
    contacts). Otherwise *Check manually* or *Suspicious*, with the reason.
@@ -152,9 +171,10 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
      for other graduation batches.
    - **Stretch**: asks about 1 year, a level II title, a Master's/PhD or
      published research preferred for a scientist role, a Master's "or
-     equivalent experience", a junior title that would like 2 or more years, or
-     graduates of top colleges only (IIT, NIT, "Tier 1"), unless your college is
-     one of them.
+     equivalent experience", a junior title that would like 2 or more years, a
+     degree in another branch (mechanical, design, commerce…), years of experience
+     while also inviting fresh graduates, or graduates of top colleges only (IIT,
+     NIT, "Tier 1"), unless your college is one of them.
    - **Apply**: asks 0 years (0 to 2 counts), fresher / new grad / intern /
      trainee, open to your graduation batch, a current-student role, or it
      plainly invites freshers, even if it names a year of experience elsewhere.
@@ -234,6 +254,9 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
   `py jobfinder.py --read-dataset` (reads about 2 GB) writes it to
   `data/fresher_jobs.json`. `max_age_days` is how old a posting may be then, and
   `kinds` (optional) picks job systems, such as `["workday", "keka"]`.
+  `known_boards` turns the backup on. A run adds the boards it comes across to
+  `data/known_boards.json`; copy that file over `known_boards.json` now and then
+  to keep the backup up to date.
 - `companies`: one entry per company:
   - `"ats": ["greenhouse:<slug>"]` (or `lever:`, `ashby:`, `smartrecruiters:`,
     `workable:`), the slug from the company's job board URL, such as
@@ -244,7 +267,17 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
   - `"ats": ["keka:<slug>"]` (or `freshteam:`, `zohorecruit:`, `darwinbox:`),
     the first part of the job page's address, such as `<slug>.keka.com/careers`,
     `<slug>.freshteam.com/jobs`, `<slug>.zohorecruit.in/jobs/Careers` or
-    `<slug>.darwinbox.in/ms/candidate/careers`.
+    `<slug>.darwinbox.in/ms/candidate/careers`. A Zoho careers page on the company's
+    own address works too: `zohorecruit:careers.example.com`.
+  - `"ats": ["mynexthire:<slug>"]` from `<slug>.mynexthire.com`,
+    `"recruitee:<slug>"` from `<slug>.recruitee.com`, `"gem:<slug>"` from
+    `jobs.gem.com/<slug>`, and `"zwayam:<address>"` with the company's careers
+    address, such as `zwayam:careers.practo.com`.
+  - Big companies' careers sites, by the look of a job's link:
+    `oracle:<host>|<site>` for `<host>.oraclecloud.com/…/sites/<site>/job/123`,
+    `eightfold:<address>` for `<address>/careers/job/563…`,
+    `successfactors:<address>` for `<address>/job/Pune-Analyst/1450100933/`, and
+    `phenom:<address>/<country>/<language>` for `<address>/global/en/job/R123`.
   - `"careers": "<url>"` for companies without a feed. `{city}` in the URL is
     replaced with the city name.
   - `"found_via"`: where the name comes from (shown in the app; optional).
@@ -256,7 +289,8 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
 
 ## Credits
 
-- Many fresher roles come from [Stapply's open jobs list](https://github.com/kalil0321/ats-scrapers)
+- Many fresher roles, and most of the job boards in `known_boards.json`, come from
+  [Stapply's open jobs list](https://github.com/kalil0321/ats-scrapers)
   (public domain, CC0).
 - Many company job boards in `config.json` were found by checking the
   [StoreSignal ATS job boards directory](https://github.com/storesignalhq/ats-job-boards)
@@ -281,6 +315,7 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
 | `app.py` | The app (Streamlit) |
 | `jobfinder.py` | The search engine and Excel writer; also runs on its own |
 | `config.json` | Cities, roles, tech parks, companies, example profile |
+| `known_boards.json` | Job boards with openings in the cities, read directly when the open jobs list doesn't bring them |
 | `profile.json` | Your own profile (created when you press Save profile; not committed) |
 | `run_jobfinder.bat` | Command-line run that just writes the Excel file |
 | `web/` | The public website: the page, who it checks openings for, and the script that builds it |

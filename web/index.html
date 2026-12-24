@@ -77,8 +77,9 @@ td input[type=text]{min-height:40px;font-size:15px}
 .status{font-size:14px}
 .saved{color:#1f9d5c;font-weight:600;margin-left:10px}
 .late{margin-top:14px;font-weight:600}
+#foot:not(:empty){position:fixed;inset:auto 0 0;z-index:9;margin:0;padding:14px max(5vw,16px);background:var(--ink);color:var(--bg);font-weight:600}
 footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-size:13px}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;overflow-wrap:anywhere;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-size:13px}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script>/* on phones, tables become cards: each cell gets its column name */new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -87,6 +88,7 @@ footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
 <header class="band"><div class="wrap">
   <h1>Job Finder</h1>
   <p id="sub">Loading the latest openings…</p>
+  <noscript><p>This page needs JavaScript to show the openings.</p></noscript>
   <div class="figs" id="figs"></div>
   <p class="late" id="late" hidden></p>
   <div class="week" id="week" hidden></div>
@@ -198,7 +200,7 @@ footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const href = u => /^https:\/\//.test(u || '') ? esc(u) : '';
+const href = u => /^https?:\/\//i.test(u || '') ? esc(u) : '';
 const ext = (u, t) => href(u) ? `<a href="${href(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>` : '';
 const pad = n => String(n).padStart(2, '0');
 const dstr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -230,6 +232,9 @@ const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Num
 const opts = (sel, vals, keepFirst = true) => { const first = keepFirst ? sel.options[0]?.outerHTML || '' : ''; sel.innerHTML = first + vals.map(v => `<option>${esc(v)}</option>`).join(''); };
 
 // ---------- loading, with real progress
+const row = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+const texts = (o, names) => { for (const n of names) if (typeof o[n] !== 'string') o[n] = o[n] == null ? '' : String(o[n]); return o; };
+const JOB = ['id', 'company', 'title', 'city', 'role', 'fit', 'exp', 'degree', 'batch', 'evidence', 'status', 'note', 'legit', 'legit_note', 'posted', 'apply_by', 'why', 'link', 'seen', 'kind'];
 async function load(name, label) {
   const res = await fetch('data/' + name);
   if (!res.ok) throw new Error(name + ' ' + res.status);
@@ -271,13 +276,14 @@ function filtered() {
   if (sort === 'co') v = v.slice().sort((a, b) => a.company.localeCompare(b.company));
   return v;
 }
+const isOld = j => new Date(S.meta.date) - new Date(j.posted) > 60 * 864e5;  // open for more than two months
 function jobRow(j) {
   const t = S.track[j.id] || {};
   const vcls = j.fit === 'Not eligible' ? 'Not' : j.fit;
   const asked = [j.exp && `Experience: ${j.exp}`, j.degree && `Degree: ${j.degree}`, j.batch && `Batch: ${j.batch}`].filter(Boolean).join(' · ');
   return `<tr data-id="${esc(j.id)}">` +
     `<td><input type="checkbox" class="app" aria-label="Applied to ${esc(j.title)} at ${esc(j.company)}" ${t.applied ? 'checked' : ''}></td>` +
-    `<td><span class="co">${esc(j.company)}</span>${j.seen === S.meta.date ? '<span class="new">New</span>' : ''}<br>${esc(j.title)}${j.kind && j.kind !== 'Fresher job' ? `<span class="kind">${esc(j.kind)}</span>` : ''}<br><small>${esc(j.city)}${j.posted ? ' · posted ' + esc(fmtDate(j.posted)) : j.seen ? ' · found ' + esc(fmtDate(j.seen)) : ''}${j.apply_by ? ' · <b>apply by ' + esc(fmtDate(j.apply_by)) + '</b>' : ''}${j.parks ? ' · ' + esc(j.parks) : ''}</small></td>` +
+    `<td><span class="co">${esc(j.company)}</span>${j.seen === S.meta.date ? '<span class="new">New</span>' : ''}<br>${esc(j.title)}${j.kind && j.kind !== 'Fresher job' ? `<span class="kind">${esc(j.kind)}</span>` : ''}<br><small>${esc(j.city)}${j.posted ? ' · posted ' + esc(fmtDate(j.posted)) + (isOld(j) ? ' (it may be filled by now)' : '') : j.seen ? ' · found ' + esc(fmtDate(j.seen)) : ''}${j.apply_by ? ' · <b>apply by ' + esc(fmtDate(j.apply_by)) + '</b>' : ''}${j.parks ? ' · ' + esc(j.parks) : ''}</small></td>` +
     `<td><span class="v ${vcls}">${esc(j.fit)}</span><br>${esc(j.why)}${asked ? `<br><small>${esc(asked)}</small>` : ''}${j.evidence ? `<br><small>“${esc(j.evidence)}”</small>` : ''}</td>` +
     `<td class="links">${ext(j.link, 'Apply')}${ext(referral(j.company), S.settings.college ? 'Find alumni' : 'Find people')}</td>` +
     `<td class="status">${esc(j.status)}${j.note ? `<br><small>${esc(j.note)}</small>` : ''}${j.legit && j.legit !== 'Verified' ? `<br><small>Check this one yourself before applying: ${esc(j.legit_note)}</small>` : ''}</td>` +
@@ -309,8 +315,10 @@ function renderNext(v) {
 const KEY = 'jobfinder:v1', BLANK = {college: '', skip_companies: [], weekly_target: 10};
 function readSaved() {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
-  S.settings = Object.assign({}, BLANK, s && s.settings); S.track = (s && s.track) || {};
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* nothing is saved, or it can't be read */ }
+  const set = row(row(s)?.settings) || {}, skip = Array.isArray(set.skip_companies) ? set.skip_companies : [];
+  S.settings = texts({...BLANK, ...set, weekly_target: +set.weekly_target || 10, skip_companies: skip.map(x => String(x ?? '')).filter(Boolean)}, ['college']);
+  S.track = Object.fromEntries(Object.entries(row(row(s)?.track) || {}).filter(([, t]) => row(t)).map(([id, t]) => [id, texts(t, ['key', 'notes', 'applied_on', 'opened'])]));
 }
 function writeSaved() {
   try { localStorage.setItem(KEY, JSON.stringify({settings: S.settings, track: S.track})); $('foot').textContent = ''; return true; }
@@ -419,7 +427,7 @@ function route() {
   const name = (location.hash || '#openings').slice(1), v = VIEWS[name] ? name : 'openings';
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== 'v-' + v;
   for (const a of document.querySelectorAll('#tabs a')) a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false');
-  if (S.meta) Promise.resolve(VIEWS[v]()).catch(e => { $('foot').textContent = 'Could not load this part: ' + e.message; });
+  if (S.meta) Promise.resolve(VIEWS[v]()).catch(() => { $({companies: 'ccount', parks: 'plead', log: 'llead'}[v] || 'foot').textContent = "This part couldn't be loaded. Check your internet connection, then refresh the page."; });
 }
 function renderAll() { header(); route(); }
 window.addEventListener('hashchange', route);
@@ -447,13 +455,14 @@ $('fit').addEventListener('click', e => {
   readSaved();
   try {
     S.meta = await load('meta.json');
-    S.jobs = await load('jobs.json', 'Loading openings');
+    S.jobs = (await load('jobs.json', 'Loading openings')).filter(row).map(j => texts(j, JOB));
     followMoves();
     for (const j of S.jobs) if (j.apply_by && j.apply_by < today) Object.assign(j, {status: 'CLOSED', note: 'The last day to apply has passed'});  // since the last daily run
     const cities = S.meta.cities;
-    opts($('fcity'), cities); opts($('frole'), S.meta.roles); opts($('ccity'), cities); opts($('kcity'), cities); opts($('bcity'), cities, false);
+    const anywhere = [...new Set(S.jobs.flatMap(j => j.city.split(', ')))].filter(c => c && !cities.includes(c)).sort().reverse();  // "Remote (India)"
+    opts($('fcity'), [...cities, ...anywhere]); opts($('frole'), S.meta.roles); opts($('ccity'), cities); opts($('kcity'), cities); opts($('bcity'), cities, false);
     renderAll(); renderBoards();
-  } catch (e) { $('sub').textContent = 'The openings could not be loaded: ' + e.message; }
+  } catch (e) { $('sub').innerHTML = `The openings couldn't be loaded. Check your internet connection, then <a href="./">try again</a>.`; console.error(e); }
 })();
 }
 </script>

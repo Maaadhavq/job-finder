@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
+from urllib.parse import unquote
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jobfinder as jf  # noqa: E402
@@ -36,7 +37,7 @@ class Verdicts(unittest.TestCase):
 
     def test_blurbs_and_buildings_are_not_fresher_hiring(self):
         for text in ("Professional Development: From entry-level employees to senior leaders, we believe in continuous learning.", "Our event would give work to millions of job-ready interns, freshers and professionals.",
-                     "Whether you are looking for a career change or are a recent graduate, we have opportunities for you."):
+                     "Whether you are looking for a career change or are a recent graduate, we have opportunities for you.", "Entry-level certifications such as CompTIA Security+ are a plus."):
             self.assertEqual(fit("Backend Engineer", text), "Maybe", text)
         self.assertEqual(fit("Data Analyst - Mumbai (I-Think Techno Campus)", "Join our team."), "Maybe")
         self.assertEqual(fit("Data Analyst - Campus Hiring", "Join our team."), "Apply")
@@ -54,6 +55,74 @@ class Verdicts(unittest.TestCase):
         for text in ("About Us\nWe build software.\nWhat makes you a great match here at Acme for this one\n4+ years of hands-on software development experience",
                      "About Acme\nWe are great.\n6+ years in software engineering, with evidence you can own a component.", "REQUIREMENTS AND PREFERRED EXPERIENCE\n- 4-6 years of experience in developing cloud applications."):
             self.assertEqual(fit("Backend Engineer", text), "Not eligible", text)
+
+    def test_years_after_a_part_about_the_company(self):
+        about, years = "About Acme:\nWe make payments simple for 90 markets.\n", "3+ years of work experience in building data science solutions"
+        for text in ("Requirements to be successful in this role:\nA degree in Statistics.\nShould have " + years, "What we need to see:\nYou have " + years, "Candidates must have " + years,
+                     "We are looking for a data scientist with " + years):  # the last two without any heading
+            self.assertEqual(fit("Data Scientist 1", about + text), "Not eligible", text)
+        for text in ("With nearly 50 years of experience, we modernise IT.", "Our founders have more than 20 years of combined experience, and we expect to grow.", "What we can offer you:\nA mentor with 10+ years of experience"):
+            self.assertEqual(fit("Data Scientist 1", about + text), "Apply", text)
+
+    def test_batches_that_leave_you_out(self):
+        for text in ("You are a CS/IT graduate from the 2025 or 2026 batch\nHave a CGPA of 7 or above", "a CS/IT graduate from the 2025 or 2026 batch Have a CGPA of 7 or above",  # Loyalty Juggernaut
+                     "Only 2026 graduates, and candidates with an internship are preferred", "We hire 2026 graduates and those with an internship are preferred",
+                     "Currently enrolled in a Bachelor's or Master's Degree in Computer Science -Year of Graduation 2028\nPreferred qualifications\n- Java"):  # Amazon
+            self.assertEqual(fit("SDE I Intern", text), "Not eligible", text)
+        for text in ("Freshers. Pass Out candidates of 2024/2025 batch will be preferred for this role.", "Freshers welcome. 2026 batch preferred.",
+                     "Freshers graduating in 2026 or later.", "Freshers of the 2025 batch and onwards can apply.", "Freshers: class of 2026 or after."):
+            self.assertEqual(fit("Software Engineer", text), "Apply", text)
+
+    def test_experience_asked_without_a_number(self):
+        for text in ("Must have experience in Order Management System (OMS).", "Relevant U.S. Tax experience in preparation of 1120/1065 returns is mandatory.",  # Blue Yonder, Thomson Reuters
+                     "Experience in Performance Analysis and Tuning of storage subsystems is mandatory.",  # Genpact
+                     "Strong hands-on experience in COBOL programming and IBM AS400 platforms.", "Proven experience as a Platform Engineer or in a similar role"):  # MetLife, NationsBenefits
+            self.assertEqual([fit(x, "Requirements\n" + text) for x in ("Associate Software Engineer", "Software Engineer Intern")], ["Stretch", "Apply"], text)
+            long = "\n".join(["Requirements"] + ["You work well with others and like to learn new things every day."] * 40 + [text])
+            self.assertEqual(fit("Associate Software Engineer", jf.brief(long, "Associate Software Engineer")), "Stretch", text)
+        for text in ("Good communication is mandatory. Experience in Python is a plus.", "Experience working independently and collaborating across teams is required."):
+            self.assertEqual(fit("Associate Software Engineer", "Requirements\n" + text), "Apply", text)
+
+    def test_a_walk_in_day_that_is_over(self):  # Rentokil Initial
+        day = jf.today()
+        name = lambda d: f"{d.day} {d.strftime('%B')}"
+        for days, over in ((-3, True), (0, False), (3, False)):
+            when = day + dt.timedelta(days=days)
+            job = {"title": f"Walk In Drive - Trainee RPA Developer ({name(when)})", "posted": day - dt.timedelta(days=5)}
+            self.assertEqual(jf.has_ended(job), over and when.year == job["posted"].year, name(when))
+        self.assertFalse(jf.has_ended({"title": "Walk-in Interview", "posted": day}))
+        self.assertFalse(jf.has_ended({"title": "Software Engineer - 1 January batch", "posted": "2026-01-01"}))
+
+    def test_labels_after_a_nice_to_have_part(self):
+        pwc = "Mandatory skill sets:\nSAP ABAP\nPreferred skill sets:\nSAP ABAP\nYears of experience required:\n{}\nEducation qualification:\nBE/B.Tech/MBA"
+        self.assertEqual([fit("IN_Associate_SAP ABAP", pwc.format(y)) for y in ("2 yrs+", "0-1 yrs", "Fresher")], ["Not eligible", "Apply", "Apply"])
+        boeing = "Preferred Qualifications (Desired Skills/Experience) :\nEducation/experience typically acquired through advanced technical education (e.g. Bachelor) and typically 4 or more years' related work experience"
+        self.assertEqual(fit("Associate Software Engineer", boeing), "Not eligible")
+        self.assertEqual(fit("Associate Software Engineer", "Preferred skill sets:\n4 years of experience in Java"), "Stretch")
+
+    def test_a_minimum_counts_for_more_than_less_than(self):  # RTX
+        grade = "Typically requires a University Degree or equivalent experience and less than 2 years prior relevant experience."
+        asked = "Bachelor's degree in Computer Science, with minimum of 2+ years of Quality Assurance experience."
+        self.assertEqual([fit("Testing Engineer", x) for x in (grade, asked + "\n" + grade, grade + "\n" + asked)], ["Apply", "Not eligible", "Not eligible"])
+
+    def test_a_branch_named_after_engineering_graduate(self):
+        text = "An Ideal Candidate 2027 Engineering graduate from ECE/EEE/Mechanical stream with a minimum CGPA of 7.5;"  # Loyalty Juggernaut
+        a = jf.assess("Business Analyst", text, FRESHER)
+        self.assertEqual((a["fit"], a["evidence"]), ("Stretch", text))  # quoted word for word
+        for x in ("2027 Engineering graduate from CSE/ECE/EEE stream", "2027 Engineering graduates from any stream"):
+            self.assertEqual(fit("Business Analyst", x), "Apply", x)
+        # Coface: everything in one line, with the word "database" far from the degree
+        text = "Qualifications Degree educated in Economics/Business/Finance with 0 to 1 yr experience Knowledge/skills essential to carry out the role: " + "- Basic financial analysis - Database knowledge - A team player " * 6
+        self.assertEqual(fit("Data Analyst", text), "Stretch")
+
+    def test_optical_engineering_is_another_branch(self):  # Pixxel
+        self.assertEqual(fit("Calibration Intern", "Educational Qualification: BS/MS in Mechanical or Optical Engineering or Quality Engineering"), "Stretch")
+        self.assertEqual(fit("Calibration Intern", "Educational Qualification: BS/MS in Optical Engineering or Computer Science"), "Apply")
+
+    def test_nice_to_have_in_other_words(self):  # Rockwell Automation, Grundfos, Qualcomm
+        for head in ("The Preferred - You Might Also Have:", "It's a plus if you also have:", "• Preferred Qualifications:"):
+            text = f"The essentials:\nPython and SQL.\n{head}\nMinimum of 3 years' experience as a VMware administrator."
+            self.assertEqual([fit("Associate Engineer", x) for x in (text, jf.brief(text, "Associate Engineer"))], ["Stretch"] * 2, head)
 
     def test_how_long_an_internship_lasts_is_not_experience(self):
         for text in ("Experience: 3-6 Months", "We are looking for a detail-oriented intern to support our analytics work for 3 months.",
@@ -89,6 +158,80 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(fit(title, "Requirements\nB.Tech in Computer Science"), "Apply", title)
         self.assertEqual(fit("Data Analyst", "Requirements\n2 years internship or work experience"), "Not eligible")
 
+    def test_only_for_people_who_have_graduated(self):
+        coming = jf.today().year + (jf.today().month > 6)
+        studying, done = dict(FRESHER, graduation_year=coming), dict(FRESHER, graduation_year=coming - 1)
+        for text in ("Graduation must be completed – candidates pursuing their final year/degree are not eligible.", "Final year students cannot apply.", "Pursuing any degree or result awaited candidates are not eligible"):  # Cedar Group, WM
+            for extract in (text, jf.brief("Qualification\n" + text)):
+                self.assertEqual([jf.assess("Data Management Intern", extract, p)["fit"] for p in (studying, done)], ["Not eligible", "Apply"], text)
+        for text in ("Currently pursuing or recently completed a degree in Computer Science.", "Students pursuing a degree in arts are not our focus. Final year students are eligible.", "If you are not eligible for a work visa, don't apply."):
+            self.assertEqual(jf.assess("Data Management Intern", text, studying)["fit"], "Apply", text)
+
+    def test_years_after_the_preferred_skills_on_one_line(self):
+        text = "Mandatory skill sets: Python Preferred skill sets: Python, LangChain Years of experience required: {} Education qualification: BE, B. Tech, M. Tech"  # PwC
+        self.assertEqual([fit("Associate_Gen AI_Data & Analytics", text.format(years)) for years in ("2-4 Years", "0-2 Years")], ["Not eligible", "Apply"])
+        self.assertEqual(fit("Associate Data Engineer", "Requirements: SQL. Preferred: 3+ years of experience in retail."), "Stretch")
+
+    def test_graduate_or_postgraduate(self):  # in India a "graduate" has a Bachelor's
+        for text in ("Education qualification: Graduate/Post Graduate", "Graduates or post-graduates in any stream", "Graduate / Postgraduate in Computer Science", "Graduate, Post Graduate"):
+            self.assertEqual(fit("Associate Data Analyst", text), "Apply", text)
+        for text in ("Education qualification: Post Graduate", "Must be a postgraduate in Statistics", "Education: Post Graduate / PhD"):
+            self.assertEqual(fit("Associate Data Analyst", text), "Not eligible", text)
+
+    def test_scrum_masters_are_not_a_degree(self):
+        self.assertEqual(fit("Software Developer in Test 1", "Work closely with Product Managers, QA and Scrum Masters."), "Apply")  # SOTI
+        self.assertEqual(fit("Software Developer in Test 1", "Masters in Computer Science required."), "Not eligible")
+
+    def test_a_graduate_degree_is_a_bachelors_in_india(self):
+        text = "Graduate degree in Computer Science, Information Technology, Engineering, or a related discipline."
+        self.assertEqual(fit("Jr. Software Programmer", text), "Apply")  # CCAvenue
+        self.assertEqual(fit("Data Specialist Intern", "Key Requirements: Diploma or graduate degree in Engineering; MBA preferred."), "Apply")
+        self.assertEqual(fit("Associate - Advanced Analytics", "Graduate/Master’s degree in statistics or engineering"), "Apply")
+        verdict = jf.assess("Master Data Analyst", text, FRESHER)  # could be an American "graduate degree", a Master's
+        self.assertEqual((verdict["fit"], "graduate degree" in verdict["why"]), ("Stretch", True))
+        for harder in ("Graduate degree (MS or PhD) in Statistics", "Post graduate degree in Statistics", "Graduate degree in Statistics with 5+ years of experience"):
+            self.assertEqual(fit("Data Analyst", harder), "Not eligible", harder)
+
+    def test_a_bachelors_or_masters_in_one_long_line(self):
+        long = "Required Skills Python programming with Pandas, NumPy and Matplotlib Basic SQL for querying data and a willingness to learn "
+        self.assertEqual(fit("Data Scientist", long + "Nice to Have Exposure to LLM APIs, prompt engineering, LangChain, Hugging Face or vector databases Qualifications "
+                             "Bachelor’s or Master’s degree in Computer Science or a related field. 0–1 years of experience in data science"), "Apply")  # Halliburton
+        self.assertEqual(fit("Associate AI Scientist", long + "Education Bachelor’s degree required, preferably with a quantitative focus (statistics, economics, etc.) Master's degree preferred "
+                             "(MBA/MS Computer Science/M.Tech Computer Science, etc.) Relevant Experience 1 - 2 years for Associate Data Scientist Worked on building intelligent AI Agents " + long), "Stretch")  # Circle K
+        for text in ("Bachelor's with 5+ years, or Master's with 3+ years of experience", "5+ years of experience with a Bachelor's or Master's with 3+ years"):
+            self.assertEqual(fit("Data Scientist", text), "Not eligible", text)
+
+    def test_the_years_field_can_hold_the_most_that_is_asked(self):
+        for title, text in (("AI Engineer", "Experience: 0–2 years, with hands-on experience building backend systems"), ("Junior C++ Developer", "0-2 years of experience in C++ (freshers with strong fundamentals)"),
+                            ("Calibration Intern", "Work Experience : Fresher with background in optics")):  # Tribeca, Tradelab, Pixxel on Keka
+            for posting in (text, jf.brief("Experience: 2 years\n" + text), "Experience: 2 years \r\n" + text):
+                self.assertEqual(fit(title, posting), "Apply", text)
+        for text in ("Python and SQL", "1+ years of experience in Kubernetes", "3-7 years of experience", "0-1 years of experience in Kafka"):  # the field says more than the text, or as much
+            self.assertEqual(fit("Software Engineer", "Experience: 2 years\n" + text), "Not eligible", text)
+
+    def test_recent_graduates_may_also_be_considered(self):
+        text = "2-4 years of professional experience in Software Development. Recent graduates {}"
+        self.assertEqual(fit("Software Engineer", text.format("holding a bachelor's degree in computer science, Information Technology, Engineering, or a related field may also be considered")), "Stretch")  # Smartstream
+        self.assertIn("fresh graduates can apply", jf.assess("Custom Software Engineer", "Minimum 2 year(s) of experience is required. Recent graduates with relevant project experience are encouraged to apply.", FRESHER)["why"])  # Accenture
+        self.assertEqual(fit("AR/AI Engineer", "1–3 years of experience (Freshers with an exceptional portfolio are welcome)."), "Apply")  # Lenskart
+        self.assertEqual(fit("Software Engineer", text.format("report to you.")), "Not eligible")
+
+    def test_minimum_to_maximum_years(self):
+        for text, verdict in (("Minimum-2 Years to Maximum 3 Years.", "Not eligible"), ("Experience: min 3 to max 5 yrs", "Not eligible"), ("Minimum 0 to maximum 2 years of experience", "Apply")):  # Smiths Group
+            self.assertEqual(fit("Cybersecurity Analyst", text), verdict, text)
+
+    def test_freshers_with_an_mba_only(self):  # Citi
+        self.assertEqual(fit("Reference Data Analyst", "Bachelor's degree. 2-3 years relevant experience or fresher with regular MBA"), "Not eligible")
+        self.assertEqual(fit("Reference Data Analyst", "Bachelor's degree. 2-3 years relevant experience or fresher with good SQL"), "Apply")
+
+    def test_bold_marks_inside_a_posting(self):
+        self.assertEqual(fit("Software Engineer (Early Careers)", "**Experience:** You have 0**–1 years** of professional experience"), "Apply")  # SuperApp
+        self.assertEqual(fit("Data Analyst I", "**Nice To Have:**\n- 1–3 years of experience in analytics\n- SQL"), "Apply")
+
+    def test_the_batch_a_programme_page_names(self):
+        text = "2027 Apprenticeship Program India\nA degree in Engineering with an expected graduation between March 2028 – August 2028\nOur 2025 results were strong\n© 2026 Acme"
+        self.assertEqual(sorted(jf.batch_years(text)), [2027, 2028])
+
     def test_years_for_each_degree(self):
         self.assertEqual(fit("Software Engineer", "Minimum Qualifications Bachelors + 7 years OR Masters + 4 years of relevant experience OR PhD + 1 year of related experience."), "Not eligible")
         self.assertEqual(fit("Data Analyst I", "Requirements\nBachelor’s or Master’s degree in business\n1 –2 year of experience post Master’s as a strategy consultant"), "Not eligible")
@@ -121,6 +264,65 @@ class Verdicts(unittest.TestCase):
 
     def test_masters_only_roles_are_out(self):
         self.assertEqual(fit("Data Scientist", "Preferred Qualifications:\nMust have graduated within the past 12 months, or will be graduating by Spring 2027, with a Master's degree in Computer Science."), "Not eligible")
+
+    def test_a_slogan_is_not_fresher_hiring(self):
+        slogan = "Whether you are a professional looking for a career change, an undergraduate student exploring your first opportunity, or recent graduate with an advanced degree, we have a place for you."
+        self.assertEqual(fit("Data Engineer", slogan + "\nRequirements\nHands-on work with dbt and SQL pipelines."), "Maybe")  # Copeland
+        self.assertEqual(fit("Python Cloud Developer", "Requirements\nStrong Python. Entry level proficiency in UI development using React."), "Maybe")
+        self.assertEqual(fit("Data Engineer", "Whether you like SQL or Python, you will fit in. Recent graduates are welcome.\nRequirements\nSQL"), "Apply")
+        for text, want in (("Our team consists of individuals with varying levels of experience, from new graduates to domain experts.", "Maybe"), ("Requirements\nEntry level experience with AWS platform services.", "Maybe"),  # Skild AI, Corning
+                           ("We invite applications from recent graduates to join our team.", "Apply"), ("Requirements\nEntry level experience is fine.", "Apply")):
+            self.assertEqual(fit("Data Engineer", text), want, text)
+
+    def test_a_degree_in_another_branch_is_a_stretch(self):
+        for text in ("B.E. in Mechanical Engineering.", "Bachelor’s or Master’s degree in Mechanical Engineering.\n0-2 years of experience", "Fresh graduate with Industrial, instrumentation, Electronics engineering"):
+            v = jf.assess("Associate QA", "Requirements\n" + text, FRESHER)
+            self.assertEqual((v["fit"], v["why"][:36]), ("Stretch", "asks for a degree in another branch "), text)
+            self.assertEqual(jf.assess("Associate QA", jf.brief("Requirements\n" + text), FRESHER)["fit"], "Stretch", text)
+        for text in ("B.E. / B.Tech", "B.E./B.Tech in Computer Science, Electronics or related", "Bachelor's degree in Engineering", "Bachelor's in Electrical Engineering, Computer Science or a related field",
+                     "B.Com, B.Sc or any graduate", "Bachelor's degree in Electronics is preferred", "Bachelor's degree in Statistics or Economics"):
+            self.assertEqual(fit("Associate QA", "Requirements\n" + text), "Apply", text)
+        self.assertEqual(jf.assess("Associate QA", "Requirements\nB.E. in Mechanical Engineering.", dict(FRESHER, degree="B.E. Mechanical"))["fit"], "Apply")
+
+    def test_a_posting_without_real_text_was_not_read(self):
+        for title, text in (("Associate Data Scientist", "Area(s) of responsibility ."), ("Junior Cloud Engineer", "Junior Cloud Engineer"),
+                            ("Trainee Developer", "Brief Role Description\nPossible Tasks within this Role\nQualification requirements\nSkills")):
+            v = jf.assess(title, text, FRESHER)
+            self.assertEqual((v["fit"], v["why"][:26]), ("Maybe", "couldn't read the posting:"), title)
+            self.assertEqual(jf.brief(text, title), "")  # the shared list must not call it read either
+        for text in ("Java", "Join our team.", "0-1 yrs"):
+            self.assertEqual(fit("Associate Software Engineer", text), "Apply", text)
+        self.assertEqual(jf.brief("About us\nWe love our people.", "Associate Engineer"), jf.READ_IN_FULL)
+
+    def test_a_bond_or_unpaid_work_is_mentioned(self):
+        for text, note in (("8 Months (4years bond is mandatory post selection)", "bond"), ("A 4-year bond applies from confirmation as Trainee.", "bond"), ("Must be willing to sign a two-year non-monetary service agreement", "bond"),
+                           ("This role begins as a 3-month onsite, unpaid internship.", "unpaid"), ("Full-Time Internship (6 Months)- Paid/ Unpaid", "unpaid"), ("There is no stipend.", "unpaid")):
+            for t in (text, jf.brief("About us\nWe make shoes.\n" + text)):
+                self.assertIn(note, jf.assess("Software Engineer Intern", t, FRESHER)["why"], t)
+        for text in ("There is no service bond.", "Work on bond trading systems.", "Draft master service agreements.", "Benefits: unpaid leave", "Track unpaid invoices.", "Zero bond, zero stress."):
+            why = jf.assess("Software Engineer Intern", text, FRESHER)["why"]
+            self.assertFalse("bond" in why or "unpaid" in why, text)
+
+    def test_the_text_shows_another_kind_of_work(self):
+        design = "Create visuals in Photoshop, Illustrator and Midjourney. Video editing, animation and typography. Knows Python basics."
+        long = "You will keep the records of our clients in order, answer their calls and letters, and pass their questions on to the right team. " * 6
+        for title, text in (("Gen AI Designer - Intern", design), ("Trainee Associate - Data Management", long), ("Associate QA", long), ("Quality Analyst", long + "Test our patience, and keep the reports in Excel.")):
+            self.assertTrue(jf.other_work(title, text), title)
+        for title, text in (("AI Engineer Intern", design + " Java, SQL, AWS, Docker, Linux and Git."), ("Software Engineer Intern", long), ("Associate QA", long + "Write tests and report bugs."), ("Associate QA", "Join our team."), ("QA Intern", "")):
+            self.assertFalse(jf.other_work(title, text), title)
+
+    def test_automation_of_machines_is_not_software(self):  # Jabil
+        machines = "Makes mechanical, electrical and pneumatic repairs to assembly automation equipment. Creates robot programs. Able to troubleshoot a PLC. Keeps all software backed up."
+        software = "Write test automation in Python and Selenium for our web software and its APIs. Any degree, such as electrical or mechanical engineering."
+        for title in ("Jr. Automation Engineer", "Test Engineer Trainee"):
+            self.assertEqual((jf.other_work(title, machines), jf.other_work(title, software)), (True, False), title)
+        plant = "You support our product manufacturing and the equipment of the plant. This is an entry-level role."  # P&G
+        self.assertTrue(jf.other_work("Automation Engineer", plant))
+        self.assertFalse(jf.other_work("QA Internship", "Open to freshers who have completed a course in software testing."))
+        self.assertTrue(jf.office_work("Sourcing Specialist - Supplier Quality Assurance (Chemicals)"))
+        cfg = jf.load_config()
+        self.assertIsNone(jf.match_role("International Customer Support Specialist in BI BO", cfg["roles"], cfg["exclude_title_words"]))
+        self.assertFalse(jf.other_work("Software Engineer, Factory Automation", machines))
 
     def test_an_mba_on_top_of_a_bachelor_s_is_out(self):
         for text in ("Education: Currently enrolled in a premier MBA/management program (IIM, ISB) graduating in 2027/28\nTechnical Foundation: Bachelor’s degree in Computer Science",
@@ -167,6 +369,35 @@ class FresherTitles(unittest.TestCase):
     def test_other_jobs_are_not(self):
         for title in ("Human Resources Intern", "Propulsion Intern", "Junior Structural Engineer", "SAP Freshers Training & Project", "Guest Service Associate", "Senior Software Engineer", "FP&A Intern", "Associate Professor"):
             self.assertIsNone(jf.fresher_role(title), title)
+
+    def test_a_team_s_name_does_not_hide_a_software_job(self):
+        roles, never = {"Software Engineer": ["software engineer", "sde", "developer"], "Data Engineer": ["data engineer"]}, ["talent acquisition", "tax ", "sales ", "driver", "mechanical", "hr "]
+        for title, role in (("SDE I Intern, Amazon University Talent Acquisition", "Software Engineer"), ("Software Engineer, Tax Technology", "Software Engineer"), ("Software Engineer-Kernel/Driver", "Software Engineer"),
+                            ("Data Engineer, Amazon Ads Sales Analytics", "Data Engineer"), ("Salesforce Developer - Sales Cloud", "Software Engineer"),
+                            ("Talent Acquisition Intern - IT Developer Hiring", None), ("Associate Engineer - Mechanical", None), ("Tax Software Engineer", None), ("Driver", None)):
+            self.assertEqual(jf.match_role(title, roles, never), role, title)
+        self.assertEqual([jf.fresher_role(t, never) for t in ("Data Analytics Intern, Supply Chain", "Supply Chain Intern - Data", "HR Data Analyst Intern", "Trainee - Mechanical Software")], ["Data / Product Analyst", None, None, None])
+        for title, role in (("Engineering Intern – Gen AI for FP&A Platform", "AI Engineer"), ("Sales Intern for AI Products", None), ("Marketing Intern - AI for Growth", None), ("Embedded Hardware Intern", None),
+                            ("Entry-Level AI Data Rater - Swedish", None), ("SEO & Analytics Intern", None), ("SME - QA DI LR", None)):
+            self.assertEqual(jf.fresher_role(title, never), role, title)
+
+    def test_level_one_titles_are_for_freshers(self):
+        for title, role in (("Cloud Engineer I", jf.OTHER_TECH), ("Computer Scientist-I (Python)", "Software Engineer"), ("Member Technical Staff I", "Software Engineer"), ("Systems Development Engineer I, FO Support", "Software Engineer"),
+                            ("Application Development Engineer (I)-PLSQL, Oracle EBS", "Software Engineer"), ("Engineer 1- Embedded SW Quality Test", jf.OTHER_TECH), ("Software Test Engineer I", "Software Engineer"),
+                            ("Cloud Engineer II", None), ("Cloud Engineer", None), ("Design Engineer-1", None), ("Field Service Engineer 1", None), ("Software Engineer-1/2", None), ("Data Engineer ( AWS ) .1", None)):
+            self.assertEqual(jf.fresher_role(title), role, title)
+        self.assertEqual([fit(t, "You will build data pipelines with the team.") for t in ("Data Engineer 1", "Data Engineer ( AWS ) .1")], ["Apply", "Maybe"])  # ".1" only numbers a copy
+
+    def test_a_title_that_names_a_coming_batch(self):
+        coming = jf.today().year + (jf.today().month > 6)
+        for title, role in ((f"Technology Consulting – Associate – {coming}", jf.OTHER_TECH), (f"Product Engineer ({coming} Grads.)", "?"), (f"Python Developer | Batch of {coming}", "Software Engineer"),
+                            (f"Mechanical Engineer - {coming} Grads", None), (f"Technology Consulting – {coming - 3}", None), ("Technology Consulting", None)):
+            self.assertEqual(jf.fresher_role(title), role, title)
+
+    def test_associate_titles(self):
+        for title, role in (("Tech Associate, Application Development 5A", "Software Engineer"), ("Associate Cybersecurity Ops - T1 Analyst", jf.OTHER_TECH), ("Associate ML Engineer", "AI Engineer"), ("Associate Technical Consultant", "?"),
+                            ("Associate, ML Data Operations", "?"), ("Associate Consultant", None), ("Associate Director, Data", None)):  # "?": office work or software, its text tells
+            self.assertEqual(jf.fresher_role(title), role, title)
 
     def test_an_open_title_is_judged_by_its_text(self):
         self.assertTrue(jf.about_software("Degree in Computer Science. You will write Python and SQL, use Git and learn cloud basics."))
@@ -273,10 +504,10 @@ class WorkdayCheck(unittest.TestCase):
         self.assertEqual(company(45), (45, [("", 0, 1), ("", 0, 20), ("", 20, 20), ("", 40, 20)]))
         self.assertEqual(company(3), (3, [("", 0, 1), ("", 0, 20)]))
         self.assertEqual(company(0), (0, [("", 0, 1), ("", 0, 20)]))
-        self.assertEqual(company(400)[0], 400)
-        found, asked = company(401)  # a longer list takes more requests than searching it
+        self.assertEqual(company(500)[0], 500)
+        found, asked = company(501)  # a longer list takes more requests than searching it
         self.assertEqual({term for term, _, _ in asked[2:]}, set(jf.ROLE_SEARCH_TERMS))
-        self.assertEqual(len(asked), 2 + 15)
+        self.assertEqual(len(asked), 2 + 23)
         self.assertEqual(company(45, refuse=(3,))[0], 45)  # refused once: asked again
         self.assertEqual(company(45, refuse=(3, 4)), (20, [("", 0, 1), ("", 0, 20), ("", 20, 20), ("", 20, 20)]))  # twice: keeps what it has
         self.assertEqual(company(45, refuse=(1, 2))[0], "Workday HTTP 429")
@@ -308,7 +539,7 @@ class OpenJobsList(unittest.TestCase):
                cities={"Pune": ["pune"], "Chennai": ["chennai"]}, accept_remote_india=True, accept_india_unspecified=True, open_jobs={"kinds": ["workday"]})
     NEW, OLD = (dt.date.today() - dt.timedelta(days=5)).isoformat(), (dt.date.today() - dt.timedelta(days=200)).isoformat()
 
-    def read(self, *jobs, parquet=None, stale=None):
+    def read(self, *jobs, parquet=None, stale=None, days_old=0):
         names = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "description", "application_deadline", "experience"]
         base = dict(title="Software Engineer Intern", company="Acme Pvt. Ltd.", location="Pune, India", country_iso="IN", posted_at=self.NEW, uuid=None, url="https://acme.wd1.myworkdayjobs.com/x/job/1", description="Join us for a six month internship.",
                     application_deadline=None, experience=None)
@@ -318,7 +549,7 @@ class OpenJobsList(unittest.TestCase):
                 db.execute(f"CREATE TABLE jobs ({', '.join(n + ' VARCHAR' for n in names)})")
                 db.executemany(f"INSERT INTO jobs VALUES ({', '.join('?' * len(names))})", [[dict(base, **j)[n] for n in names] for j in jobs])
                 db.execute(f"COPY jobs TO '{path}' (FORMAT parquet)")
-            answer = mock.Mock(json=lambda: {"by_ats": {"workday": {"parquet": parquet or path, "columns": names}}, "stale_sources": stale or {}})
+            answer = mock.Mock(json=lambda: {"by_ats": {"workday": {"parquet": parquet or path, "columns": names}}, "stale_sources": stale or {}, "generated_at": f"{jf.today() - dt.timedelta(days=days_old)}T14:30:00Z"})
             with mock.patch.object(jf, "get", return_value=answer):
                 return jf.read_dataset(self.CFG, log=lambda *a: None)
 
@@ -366,6 +597,31 @@ class OpenJobsList(unittest.TestCase):
                             dict(title="Software Engineer", description=about + "\nRequirements\n0-1 years of experience in Java", url="https://acme.wd1.myworkdayjobs.com/x/job/3", location="Chennai, India"))
         self.assertEqual([(j["url"][-1], j["cities"]) for j in jobs], [("1", ["Pune", "Chennai"]), ("2", ["Pune"])])  # the third is the first one again, in another city
 
+    def test_titles_with_underscores(self):  # PwC
+        jobs, _ = self.read(dict(title="IN_Intern_Java Developer_SAP_Advisory_Gurgaon"), dict(title="IN_Senior Associate_Java Developer_Advisory", url="https://acme.wd1.myworkdayjobs.com/x/job/2"))
+        self.assertEqual([(j["title"], j["role_family"]) for j in jobs], [("IN_Intern_Java Developer_SAP_Advisory_Gurgaon", "Software Engineer")])
+
+    def test_another_kind_of_work_is_left_out(self):
+        self.assertEqual(self.read(dict(title="AI Intern", description="Create visuals in Photoshop, Illustrator and Midjourney. Video editing and animation."))[0], [])
+
+    def test_a_wrong_country_does_not_hide_a_job(self):
+        self.assertEqual([j["cities"] for j in self.read(dict(location="Pune, IN", country_iso="US"))[0]], [["Pune"]])
+        with mock.patch.dict(self.CFG, cities={"Hyderabad": ["hyderabad"], "Delhi NCR": ["delhi"]}):
+            abroad = [dict(location=place, country_iso=country, url=f"https://acme.wd1.myworkdayjobs.com/x/job/{country}") for place, country in (("Hyderabad, Sindh, Pakistan", "PK"), ("Hyderabad", "PK"), ("Delhi, NY", "US"))]
+            self.assertEqual(self.read(*abroad)[0], [])
+
+    def test_a_plain_title_whose_text_takes_freshers(self):
+        job = lambda title, years, n: dict(title=title, description=f"Requirements\n{years} years of experience in C++", url=f"https://acme.wd1.myworkdayjobs.com/x/job/{n}")  # noqa: E731
+        jobs, _ = self.read(job("Software Engineer", "0-4", 1), job("Camera Firmware Engineer", "0-2", 2), job("Camera Firmware Engineer", "3+", 3), job("Production Firmware Engineer", "0-2", 4), job("Cloud Engineer I", "0 to 5", 5))
+        self.assertEqual([(j["title"], j["role_family"], bool(j.get("by_text"))) for j in jobs], [("Software Engineer", "Software Engineer", False), ("Camera Firmware Engineer", jf.OTHER_TECH, True), ("Cloud Engineer I", jf.OTHER_TECH, False)])
+
+    def test_a_posting_for_a_coming_batch_is_kept_longer(self):
+        coming = jf.today().year + (jf.today().month > 6)
+        for title, text, left in ((f"{coming} Campus Hire_Software Engineer", "Join us.", 1), ("Software Engineer Intern", f"For the {coming} batch.", 1), (f"{coming - 1} Campus Hire_Software Engineer", "Join us.", 0), ("Software Engineer Intern", "Join us.", 0)):
+            self.assertEqual(len(self.read(dict(title=title, description=text, posted_at=self.OLD))[0]), left, (title, text))
+        self.assertEqual(self.read(dict(title=f"{coming} Campus Hire_Software Engineer", posted_at=(jf.today() - dt.timedelta(days=jf.COMING_BATCH_DAYS + 5)).isoformat()))[0], [])
+        self.assertEqual([len(self.read(dict(title=f"Technology Consulting – Associate – {year}", description="Join our Bengaluru team."))[0]) for year in (coming, coming - 3)], [1, 0])  # PwC
+
     def test_a_file_that_cannot_be_read_does_not_stop_the_run(self):
         jobs, rows = self.read({}, parquet="no-such-file.parquet")
         self.assertEqual((jobs, [r["status"] for r in rows]), ([], ["error"]))
@@ -374,23 +630,30 @@ class OpenJobsList(unittest.TestCase):
         jobs, rows = self.read({}, stale={"workday": "2026-12-12"})
         self.assertEqual((jobs, [r["status"] for r in rows]), ([], ["not read"]))
 
+    def test_a_list_that_stopped_is_not_used(self):
+        self.assertEqual(len(self.read({}, days_old=jf.OPEN_JOBS_DAYS)[0]), 1)
+        jobs, rows = self.read({}, days_old=jf.OPEN_JOBS_DAYS + 1)
+        self.assertEqual((jobs, [(r["feed"], r["status"]) for r in rows]), ([], [("open_jobs", "not read")]))
+        self.assertIn("hasn't been refreshed since", rows[0]["note"])
+
 
 class SharedList(unittest.TestCase):
     """The small file the website's run writes and every other run reads."""
     TEXT = ("About us\nWe were founded 30 years ago and love our people.\nRequirements\n0-2 years of experience in Java. Write to hr@acme.example or call 98765 43210 about the 2027 batch.\n"
             "B.Tech in Computer Science\nYou will build great things with a great team.")
+    CFG = dict(companies={}, tech_parks={}, other_offices={}, roles={"Software Engineer": ["software engineer"]}, exclude_title_words=["senior"], cities={"Pune": ["pune"]})
     JOB = dict(title="Software Engineer", company="Acme", location="Pune, India", cities=["Pune", "Chennai"], where="Pune, Chennai", role_family="Software Engineer", url="https://acme.example/1",
                apply_url="https://acme.example/1", posted=dt.date(2026, 12, 20), description=TEXT, source="Workday, via Stapply", via="stapply:workday")
 
     def read(self, cities=("Pune",), days_old=0, **profile):
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, jf.OPEN_JOBS_FILE)
-            jf.share_open_jobs([self.JOB], [dict(feed="workday", status="ok"), dict(feed="oracle", status="error")], path)
+            jf.share_open_jobs([self.JOB], ["workday"], path)
             with open(path, encoding="utf-8") as f:
                 self.shared = json.load(f)
         self.shared["date"] = (jf.today() - dt.timedelta(days=days_old)).isoformat()
         with mock.patch.object(jf, "get", return_value=mock.Mock(json=lambda: self.shared)):
-            return jf.read_open_jobs(dict(open_jobs={"url": "https://site.example/list.json"}), list(cities), lambda t: "Software Engineer", dict(FRESHER, **profile), "", log=lambda *a: None)
+            return jf.read_open_jobs(dict(self.CFG, open_jobs={"url": "https://site.example/list.json"}), list(cities), lambda t: "Software Engineer", dict(FRESHER, **profile), "", log=lambda *a: None)
 
     def test_it_reads_what_was_shared(self):
         jobs, rows, covered = self.read()
@@ -402,12 +665,21 @@ class SharedList(unittest.TestCase):
         self.assertEqual(len(self.read()[0]), 1)
         self.assertEqual(self.read(graduation_year=2025)[0], [])  # the posting is for the 2027 batch
 
+    def test_a_role_that_only_its_text_showed(self):
+        picked = lambda title, found=None: found  # the title alone says nothing  # noqa: E731
+        with mock.patch.dict(self.JOB, title="Camera Firmware Engineer", role_family=jf.OTHER_TECH):
+            for more, left in (({"by_text": True}, 1), ({}, 0)):
+                with tempfile.TemporaryDirectory() as folder, mock.patch.object(jf, "read_dataset", return_value=([dict(self.JOB, **more)], [dict(feed="workday", status="ok")])):
+                    self.assertEqual(len(jf.read_open_jobs(dict(self.CFG, open_jobs={"read_dataset": True}), ["Pune"], picked, FRESHER, folder)[0]), left)
+                    with open(os.path.join(folder, jf.OPEN_JOBS_FILE), encoding="utf-8") as f:
+                        self.assertEqual(json.load(f)["jobs"][0].get("by_text", False), bool(more))
+
     def test_a_day_when_nothing_could_be_read_keeps_the_last_list(self):
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, jf.OPEN_JOBS_FILE)
             for jobs, status, left in (([dict(self.JOB)], "ok", 1), ([], "error", 1), ([], "ok", 0)):
                 with mock.patch.object(jf, "read_dataset", return_value=(jobs, [dict(feed="workday", status=status)])):
-                    jf.read_open_jobs(dict(open_jobs={"read_dataset": True}), ["Pune"], lambda t: "Software Engineer", FRESHER, folder)
+                    jf.read_open_jobs(dict(self.CFG, open_jobs={"read_dataset": True}), ["Pune"], lambda t: "Software Engineer", FRESHER, folder)
                 with open(path, encoding="utf-8") as f:
                     self.assertEqual(len(json.load(f)["jobs"]), left)
 
@@ -426,13 +698,13 @@ class SharedList(unittest.TestCase):
         other = dict(self.JOB, title="Software Engineer 2", description="Requirements\n5+ years of experience in Java", url="https://acme.wd1.myworkdayjobs.com/en-US/x/job/2", _fits=False, _standin=True)
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, jf.OPEN_JOBS_FILE)
-            jf.share_open_jobs([self.JOB, other, dict(other, title="Senior Software Engineer")], [dict(feed="workday", status="ok")], path)
+            jf.share_open_jobs([self.JOB, other, dict(other, title="Senior Software Engineer")], ["workday"], path)
             with open(path, encoding="utf-8") as f:
                 shared = json.load(f)
         self.assertEqual(([j["title"] for j in shared["jobs"]], [j["title"] for j in shared["others"]]), (["Software Engineer"], ["Software Engineer 2"]))
         for refused, titles in (((), ["Software Engineer"]), ({"Acme"}, ["Software Engineer", "Software Engineer 2"])):
             with mock.patch.object(jf, "get", return_value=mock.Mock(json=lambda: json.loads(json.dumps(shared)))):
-                jobs = jf.read_open_jobs(dict(open_jobs={"url": "https://site.example/list.json"}), ["Pune"], lambda t: "Software Engineer", FRESHER, "", log=lambda *a: None, refused=refused)[0]
+                jobs = jf.read_open_jobs(dict(self.CFG, open_jobs={"url": "https://site.example/list.json"}), ["Pune"], lambda t: "Software Engineer", FRESHER, "", log=lambda *a: None, refused=refused)[0]
             self.assertEqual([(j["title"], j["_no_check"]) for j in jobs], [(t, t != "Software Engineer") for t in titles])
 
     def test_only_the_deciding_lines_are_shared(self):
@@ -488,7 +760,7 @@ class AWholeRun(unittest.TestCase):
                          wd_detail=f"https://{host}/wday/cxs/{name}/x/job/{t}") for t in feeds[name]]
 
         def get(url, **kw):
-            asked.append(url.rsplit("/", 1)[1])
+            asked.append(unquote(url.rsplit("/", 1)[1]))
             return mock.Mock(status_code=answer(len(asked)), text=info, json=lambda: json.loads(info))
         cfg = dict(self.CFG, open_jobs={}, companies={n: {"ats": [f"workday:{n}.wd1.myworkdayjobs.com|{n}|x"]} for n in feeds})
         with mock.patch.object(jf, "get", side_effect=get), mock.patch.object(jf, "fetch_workday", side_effect=feed), mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
@@ -542,7 +814,7 @@ class AWholeRun(unittest.TestCase):
         def get(url, **kw):
             if url.endswith("list.json"):
                 return mock.Mock(json=lambda: json.loads(json.dumps(shared)))
-            asked.append(url.rsplit("/", 1)[1])
+            asked.append(unquote(url.rsplit("/", 1)[1]))
             return mock.Mock(status_code=429, text="")
         cfg = dict(self.CFG, companies={"acme": {"ats": ["workday:acme.wd1.myworkdayjobs.com|acme|x"]}})
         with tempfile.TemporaryDirectory() as folder:
@@ -573,6 +845,14 @@ class AWholeRun(unittest.TestCase):
             jobs = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)["jobs"]
         self.assertEqual([(j["url"][-3:], j["fit"]) for j in jobs], [("Old", "Apply")])
         self.assertIn("1 more posting", jobs[0]["link_note"])
+
+    def test_another_kind_of_work_is_left_out(self):
+        feed = [dict(title=f"{t} Software Engineer Intern", location="Pune", url=f"https://boards.example/{t}", apply_url="", posted=None, description=d, source="Greenhouse")
+                for t, d in (("Java", "An internship."), ("AI", "Create visuals in Photoshop, Illustrator and Midjourney. Video editing and animation."))]
+        cfg = dict(self.CFG, open_jobs={}, companies={"Acme": {"ats": ["greenhouse:acme"]}})
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(jf.FETCHERS, greenhouse=lambda slug: feed), mock.patch.object(jf, "check_link", return_value=("LIVE", "", "")):
+            jobs = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)["jobs"]
+        self.assertEqual([j["title"] for j in jobs], ["Java Software Engineer Intern"])
 
     def test_a_mistyped_company_does_not_stop_the_run(self):
         cfg = dict(self.CFG, open_jobs={}, companies={"Oops": {"ats": ["workday:acme"]}})

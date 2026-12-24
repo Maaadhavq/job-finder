@@ -98,8 +98,31 @@ class LinkCheck(unittest.TestCase):
         self.assertEqual([self.status(c) for c in (401, 403, 406)], ["NOT CHECKED"] * 3)
 
     def test_other_answers_are_unchanged(self):
-        self.assertEqual([self.status(c) for c in (200, 404, 410, 429, 500)],
-                         ["LIVE", "BROKEN / CLOSED", "BROKEN / CLOSED", "LIVE (in feed)", "BROKEN"])
+        self.assertEqual([self.status(c) for c in (200, 404, 410, 429, 400, 500)],
+                         ["LIVE", "BROKEN / CLOSED", "BROKEN / CLOSED", "LIVE (in feed)", "BROKEN", "UNREACHABLE"])
+
+
+class FarFewerOpenings(unittest.TestCase):
+    """A run that went wrong must not empty the public page."""
+    LAST = dict(date="2026-12-20", live=2500, apply=160, cities=["Chennai"], roles=["Data Analyst"])
+
+    def problem(self, last=LAST, **now):
+        return build_site.too_few(dict(self.LAST, **dict(dict(date="2026-12-21"), **now)), last)
+
+    def test_the_page_stays_as_it_was(self):
+        self.assertEqual(self.problem(live=300, apply=150), "300 live openings instead of 2500")
+        self.assertEqual(self.problem(live=2400, apply=10), "10 a fresher can apply to instead of 160")
+        self.assertIn("300 live openings instead of 2500 and 5", self.problem(live=300, apply=5))
+
+    def test_a_usual_day_is_published(self):
+        self.assertEqual([self.problem(), self.problem(live=1400, apply=90), self.problem(live=4000)], ["", "", ""])
+
+    def test_after_three_days_the_new_number_is_believed(self):
+        self.assertTrue(self.problem(live=300, date="2026-12-22"))
+        self.assertEqual(self.problem(live=300, date="2026-12-23"), "")
+
+    def test_nothing_to_compare_with(self):
+        self.assertEqual([self.problem(last={}, live=3), self.problem(cities=["Pune"], live=3), self.problem(last=dict(self.LAST, live=12, apply=3), live=2, apply=0)], ["", "", ""])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
- "_help": "Edit to change cities, roles, tech parks or companies. 'ats' entries: greenhouse:<slug>, lever:<slug>, ashby:<slug>, smartrecruiters:<slug>, workable:<slug>, workday:<host>|<tenant>|<site>, amazon. 'careers' may contain {city}. 'probe' slugs are auto-detected on every supported job system.",
+ "_help": "Edit to change cities, roles, tech parks or companies. 'ats' entries: greenhouse:<slug>, lever:<slug>, ashby:<slug>, smartrecruiters:<slug>, workable:<slug>, workday:<host>|<tenant>|<site>, keka:<slug>, zohorecruit:<slug or address>, freshteam:<slug>, darwinbox:<slug>, mynexthire:<slug>, recruitee:<slug or address>, gem:<slug>, zwayam:<careers address>, successfactors:<careers address>, eightfold:<careers address>, phenom:<careers address>/<country>/<language>, oracle:<host>|<site>, amazon, deshaw. 'careers' may contain {city}. 'probe' slugs are auto-detected on every supported job system.",
  "profile": {
   "_help": "Example profile. Set your own in the app's sidebar (Your profile → Save profile); it is saved to profile.json, which overrides this and is not committed.",
   "degree": "B.Tech / B.E.",
@@ -24,7 +24,34 @@
    "manyata",
    "sarjapur",
    "yelahanka",
-   "outer ring road"
+   "outer ring road",
+   "banglore",
+   "bangaluru",
+   "bengalore",
+   "benguluru",
+   "banaglore",
+   "banagalore",
+   "blr",
+   "mahadevapura",
+   "krishnarajapuram",
+   "kr puram",
+   "hoodi",
+   "varthur",
+   "kadubeesanahalli",
+   "devarabeesanahalli",
+   "domlur",
+   "indiranagar",
+   "hsr layout",
+   "btm layout",
+   "jayanagar",
+   "jp nagar",
+   "bommasandra",
+   "jigani",
+   "attibele",
+   "peenya",
+   "devanahalli",
+   "ecity",
+   "bagmane"
   ],
   "Hyderabad": [
    "hyderabad",
@@ -38,7 +65,35 @@
    "financial district",
    "kokapet",
    "raidurg",
-   "cyberabad"
+   "cyberabad",
+   "hyd",
+   "hyderbad",
+   "hydrabad",
+   "serilingampally",
+   "seri lingampally",
+   "shaikpet",
+   "puppalaguda",
+   "puppalguda",
+   "manikonda",
+   "narsingi",
+   "jubilee hills",
+   "banjara hills",
+   "begumpet",
+   "ameerpet",
+   "kukatpally",
+   "miyapur",
+   "uppal",
+   "nampally",
+   "himayatnagar",
+   "khairatabad",
+   "somajiguda",
+   "bachupally",
+   "bachupalle",
+   "medchal",
+   "malkajgiri",
+   "shamshabad",
+   "rangareddy",
+   "ranga reddy"
   ],
   "Chennai": [
    "chennai",
@@ -52,7 +107,36 @@
    "ambattur",
    "navalur",
    "thoraipakkam",
-   "manapakkam"
+   "manapakkam",
+   "chenai",
+   "chennnai",
+   "velachery",
+   "nungambakkam",
+   "anna nagar",
+   "adyar",
+   "ekkatuthangal",
+   "thiruvanmiyur",
+   "tiruvanmiyur",
+   "okkiyam",
+   "karapakkam",
+   "kelambakkam",
+   "padur",
+   "semmancheri",
+   "pallavaram",
+   "tambaram",
+   "poonamallee",
+   "saidapet",
+   "royapettah",
+   "vandalur",
+   "maraimalai nagar",
+   "mahindra world city",
+   "chengalpattu",
+   "sriperumbudur",
+   "oragadam",
+   "kanchipuram",
+   "kancheepuram",
+   "thiruvallur",
+   "tiruvallur"
   ],
   "Mumbai": [
    "mumbai",
@@ -69,7 +153,36 @@
    "lower parel",
    "vashi",
    "mahape",
-   "belapur"
+   "belapur",
+   "mumabi",
+   "bandra kurla",
+   "bkc",
+   "worli",
+   "prabhadevi",
+   "dadar",
+   "kurla",
+   "chembur",
+   "ghatkopar",
+   "kanjurmarg",
+   "kanjur marg",
+   "mulund",
+   "vile parle",
+   "ville parle",
+   "jogeshwari",
+   "kandivali",
+   "borivali",
+   "ghansoli",
+   "rabale",
+   "turbhe",
+   "nerul",
+   "kharghar",
+   "panvel",
+   "taloja",
+   "kalyan",
+   "dombivli",
+   "ambernath",
+   "bhiwandi",
+   "vasai"
   ],
   "Pune": [
    "pune",
@@ -85,7 +198,23 @@
    "pimpri",
    "chinchwad",
    "talawade",
-   "balewadi"
+   "balewadi",
+   "hinjawdi",
+   "wakad",
+   "aundh",
+   "bavdhan",
+   "kothrud",
+   "koregaon park",
+   "kalyani nagar",
+   "mundhwa",
+   "phursungi",
+   "wagholi",
+   "bhosari",
+   "akurdi",
+   "nigdi",
+   "chakan",
+   "talegaon",
+   "ranjangaon"
   ],
   "Delhi NCR": [
    "delhi",
@@ -97,12 +226,34 @@
    "noida",
    "greater noida",
    "ghaziabad",
-   "faridabad"
+   "faridabad",
+   "gurgoan",
+   "guragon",
+   "gurugrum",
+   "ggn",
+   "manesar",
+   "gautam buddha nagar",
+   "gautam budh nagar",
+   "gautam buddh nagar",
+   "new okhla",
+   "okhla",
+   "connaught place",
+   "nehru place",
+   "aerocity",
+   "gzb",
+   "dheli",
+   "dehli",
+   "dl, india",
+   "dl, in",
+   "dl,in",
+   "india, dl"
   ],
   "Coimbatore": [
    "coimbatore",
    "saravanampatti",
-   "peelamedu"
+   "peelamedu",
+   "kalapatti",
+   "vilankurichi"
   ]
  },
  "accept_remote_india": true,
@@ -128,7 +279,10 @@
    "applied ai",
    "forward deployed ai",
    "ai solutions",
-   "ai research"
+   "ai research",
+   "applied science intern",
+   "applied sciences intern",
+   "applied science internship"
   ],
   "Data Scientist": [
    "data scientist",
@@ -215,6 +369,10 @@
   "driver",
   "warehouse",
   "customer service",
+  "customer support specialist",
+  "customer support executive",
+  "customer support associate",
+  "customer support representative",
   "collections",
   "accounts payable",
   "tax ",
@@ -236,7 +394,8 @@
   "electrical engineer",
   "cnc ",
   "plc ",
-  "diploma"
+  "diploma",
+  " hw "
  ],
  "_help_fresher_programmes": "Graduate programmes of big employers, checked on every run (Fresher drives tab). url = the official page; check: false = link only (page needs a sign-in or a browser); notes = what you know, with a date.",
  "fresher_programmes": [
@@ -326,12 +485,25 @@
    "url": "https://jobs.zs.com/",
    "check": false,
    "notes": "ZS's usual entry-level tech role in India: search the title on ZS's job site."
+  },
+  {
+   "company": "Wells Fargo",
+   "programme": "Technology programme for engineering graduates (India)",
+   "url": "https://www.wellsfargojobs.com/en/early-careers/international-programs/india-programs/india/technology/",
+   "notes": "For engineers graduating March to August 2027 (read 23 Dec 2026). No date to apply was given: join the India Early Careers Talent Community at the foot of the page to hear when it opens."
+  },
+  {
+   "company": "Macquarie Group",
+   "programme": "2027 Apprenticeship Program India (technology, data, finance)",
+   "url": "https://recruitment.macquarie.com/en_US/careers/JobDetail?jobId=25567",
+   "notes": "A paid 12-month apprenticeship in Gurugram, posted 11 Dec 2026, for students without earlier full-time work."
   }
  ],
- "_help_open_jobs": "Fresher roles from Stapply's free, public-domain list of open jobs. url = the small daily list the website shares. max_age_days (how old a posting may be) and kinds (job systems to read) are used by the website's run, which makes that list. Remove this section to turn it off.",
+ "_help_open_jobs": "Fresher roles from Stapply's free, public-domain list of open jobs. url = the small daily list the website shares. max_age_days (how old a posting may be) and kinds (job systems to read) are used by the website's run, which makes that list. known_boards = the backup: if the list stops, or leaves out a job system, the app reads the job boards in known_boards.json itself. Remove this section to turn both off.",
  "open_jobs": {
   "url": "https://maaadhavq.github.io/job-finder/data/fresher_jobs.json",
-  "max_age_days": 60
+  "max_age_days": 120,
+  "known_boards": true
  },
  "_help_tech_parks": "Tech parks per city, biggest first (top20 = among the city's 20 main parks). 'list' says how complete the tenant list is: an official SEZ unit list names every company registered in the SEZ part of the park; public pages name only some tenants. 'sources' are where each list comes from.",
  "tech_parks": {
@@ -4638,7 +4810,33 @@
    "ZoomInfo",
    "ZoomRx",
    "Zuora",
-   "Zurich Insurance"
+   "Zurich Insurance",
+   "Teachmint",
+   "Detect Technologies",
+   "Entropik",
+   "Niyo",
+   "PhonePe",
+   "AgniKul Cosmos",
+   "Yubi",
+   "Lenskart",
+   "Livspace",
+   "Coforge",
+   "Apna",
+   "JioStar",
+   "Pando",
+   "Crayon Data",
+   "Tata 1mg",
+   "Spinny",
+   "MakeMyTrip",
+   "Airtel",
+   "Porter",
+   "LeadSquared",
+   "CarDekho",
+   "MobiKwik",
+   "HomeLane",
+   "Tessolve",
+   "Sonata Software",
+   "Neurealm"
   ],
   "Bengaluru": [
    "100ms",
@@ -5409,7 +5607,97 @@
    "ZS Associates",
    "Zscaler",
    "Zynga",
-   "Zyte"
+   "Zyte",
+   "Jupiter",
+   "Teachmint",
+   "Kuku FM",
+   "Signzy",
+   "Decentro",
+   "Zluri",
+   "Testsigma",
+   "Skit.ai",
+   "Niyo",
+   "Eloelo",
+   "SuperK",
+   "Rocketium",
+   "CoinSwitch",
+   "WebEngage",
+   "Mensa Brands",
+   "Hevo Data",
+   "Sprinto",
+   "Pocket FM",
+   "ixigo",
+   "PhonePe",
+   "Vedantu",
+   "Ultraviolette",
+   "Qure.ai",
+   "Yubi",
+   "Angel One",
+   "ShareChat",
+   "Licious",
+   "Yulu",
+   "CoinDCX",
+   "Amagi",
+   "Lenskart",
+   "Zolve",
+   "Practo",
+   "GreyOrange",
+   "Tiger Analytics",
+   "Livspace",
+   "Coforge",
+   "Apna",
+   "PromptQL",
+   "JioStar",
+   "Uniphore",
+   "Tricog",
+   "Tata 1mg",
+   "Rapido",
+   "BigBasket",
+   "upGrad",
+   "Ninjacart",
+   "Spinny",
+   "MakeMyTrip",
+   "Ather Energy",
+   "Porter",
+   "Emeritus",
+   "LeadSquared",
+   "Pixxel",
+   "Udaan",
+   "Subex",
+   "CarDekho",
+   "M2P Fintech",
+   "MobiKwik",
+   "Locus",
+   "Affle",
+   "Darwinbox",
+   "HomeLane",
+   "KreditBee",
+   "NoBroker",
+   "Moneyview",
+   "Upstox",
+   "MyGate",
+   "MPL",
+   "Pepperfry",
+   "Great Learning",
+   "Unacademy",
+   "Orange Health Labs",
+   "Tessolve",
+   "LatentView",
+   "Lendingkart",
+   "Neurealm",
+   "Ola",
+   "Ola Electric",
+   "Krutrim",
+   "Navi",
+   "Zepto",
+   "Myntra",
+   "Juspay",
+   "Scaler",
+   "Zerodha",
+   "MathCo",
+   "redBus",
+   "Games24x7",
+   "Tata Digital"
   ],
   "Hyderabad": [
    "2070Health",
@@ -5811,7 +6099,36 @@
    "Zimmer Biomet",
    "Zinnia",
    "Zscaler",
-   "Zurich Insurance"
+   "Zurich Insurance",
+   "Teachmint",
+   "Niyo",
+   "PhonePe",
+   "Ultraviolette",
+   "Skyroot Aerospace",
+   "Yubi",
+   "Licious",
+   "Lenskart",
+   "Tiger Analytics",
+   "Livspace",
+   "Coforge",
+   "Postman",
+   "JioStar",
+   "Tata 1mg",
+   "Spinny",
+   "Airtel",
+   "Porter",
+   "Emeritus",
+   "CarDekho",
+   "M2P Fintech",
+   "MobiKwik",
+   "Darwinbox",
+   "HomeLane",
+   "Moneyview",
+   "Pepperfry",
+   "Orange Health Labs",
+   "AgroStar",
+   "Tessolve",
+   "Sonata Software"
   ],
   "Pune": [
    "66Degrees",
@@ -6109,7 +6426,34 @@
    "Zinnia",
    "Zocdoc",
    "ZoomInfo",
-   "Zscaler"
+   "Zscaler",
+   "Teachmint",
+   "Niyo",
+   "Haber",
+   "Hevo Data",
+   "PhonePe",
+   "Ultraviolette",
+   "Yubi",
+   "Licious",
+   "Tiger Analytics",
+   "Livspace",
+   "Tavant",
+   "Cyient",
+   "Coforge",
+   "Tata 1mg",
+   "Spinny",
+   "MakeMyTrip",
+   "Ather Energy",
+   "Porter",
+   "Seclore",
+   "CarDekho",
+   "Darwinbox",
+   "HomeLane",
+   "Pepperfry",
+   "Orange Health Labs",
+   "AgroStar",
+   "Sonata Software",
+   "Neurealm"
   ],
   "Mumbai": [
    "2070Health",
@@ -6580,7 +6924,135 @@
    "Zeta",
    "ZF Lifetec",
    "ZS Associates",
-   "Zscaler"
+   "Zscaler",
+   "Dhan",
+   "Teachmint",
+   "Kuku FM",
+   "Decentro",
+   "Detect Technologies",
+   "Skit.ai",
+   "Niyo",
+   "Chalo",
+   "WebEngage",
+   "PhonePe",
+   "Qure.ai",
+   "Yubi",
+   "Licious",
+   "Yulu",
+   "CoinDCX",
+   "Livspace",
+   "Cyient",
+   "Coforge",
+   "Apna",
+   "BrowserStack",
+   "JioStar",
+   "Tata 1mg",
+   "upGrad",
+   "Spinny",
+   "MakeMyTrip",
+   "Porter",
+   "Emeritus",
+   "LeadSquared",
+   "Tata CLiQ",
+   "Udaan",
+   "Seclore",
+   "CarDekho",
+   "MobiKwik",
+   "Affle",
+   "Darwinbox",
+   "HomeLane",
+   "KreditBee",
+   "Upstox",
+   "Pepperfry",
+   "Delhivery",
+   "Orange Health Labs",
+   "AgroStar",
+   "Lendingkart",
+   "Sonata Software",
+   "Dream Sports (Dream11)",
+   "Zepto",
+   "Nykaa",
+   "Reliance Jio",
+   "Games24x7",
+   "Tata Digital"
+  ],
+  "Coimbatore": [
+   "Teachmint",
+   "PhonePe",
+   "Vedantu",
+   "Ultraviolette",
+   "Yubi",
+   "Coforge",
+   "Tata 1mg",
+   "Spinny",
+   "Airtel",
+   "Porter",
+   "CarDekho",
+   "HomeLane",
+   "Tessolve"
+  ],
+  "Delhi NCR": [
+   "Kuku FM",
+   "LambdaTest",
+   "Signzy",
+   "Decentro",
+   "Scrut Automation",
+   "Niyo",
+   "Wingify",
+   "WebEngage",
+   "Graviton Research Capital",
+   "NK Securities Research",
+   "ixigo",
+   "PhonePe",
+   "Ultraviolette",
+   "Zupee",
+   "GeeksforGeeks",
+   "Yubi",
+   "Licious",
+   "Lenskart",
+   "Noise",
+   "GreyOrange",
+   "Tiger Analytics",
+   "Livspace",
+   "Tavant",
+   "Coforge",
+   "Innovaccer",
+   "Apna",
+   "JioStar",
+   "Sprinklr",
+   "D. E. Shaw",
+   "Tata 1mg",
+   "BigBasket",
+   "Spinny",
+   "PhysicsWallah",
+   "MakeMyTrip",
+   "Ather Energy",
+   "Porter",
+   "Emeritus",
+   "LeadSquared",
+   "RateGain",
+   "CarDekho",
+   "MobiKwik",
+   "Affle",
+   "Darwinbox",
+   "HomeLane",
+   "Moneyview",
+   "Pepperfry",
+   "Great Learning",
+   "Coding Ninjas",
+   "Delhivery",
+   "Pine Labs",
+   "Honasa (Mamaearth)",
+   "Unacademy",
+   "Orange Health Labs",
+   "Sonata Software",
+   "Urban Company",
+   "Eternal (Zomato, Blinkit)",
+   "PolicyBazaar",
+   "BharatPe",
+   "OYO",
+   "Info Edge (Naukri)",
+   "Tata Digital"
   ]
  },
  "companies": {
@@ -7221,7 +7693,10 @@
    ]
   },
   "Zoho": {
-   "careers": "https://www.zoho.com/careers/"
+   "ats": [
+    "zohorecruit:careers.zohocorp.com"
+   ],
+   "careers": "https://careers.zohocorp.com/jobs/Careers"
   },
   "Citi": {
    "careers": "https://jobs.citi.com/search-jobs/{city}",
@@ -7311,6 +7786,9 @@
    "careers": "https://www.latentview.com/careers/"
   },
   "Tiger Analytics": {
+   "ats": [
+    "zwayam:careers.tigeranalytics.com"
+   ],
    "careers": "https://www.tigeranalytics.com/careers/"
   },
   "Virtusa": {
@@ -7356,6 +7834,9 @@
    ]
   },
   "Uniphore": {
+   "ats": [
+    "workday:uniphore.wd503.myworkdayjobs.com|uniphore|uniphore"
+   ],
    "careers": "https://www.uniphore.com/careers/"
   },
   "Kissflow": {
@@ -7371,6 +7852,9 @@
    "careers": "https://www.rocketlane.com/careers"
   },
   "SuperOps": {
+   "ats": [
+    "keka:superops"
+   ],
    "careers": "https://superops.com/careers"
   },
   "Facilio": {
@@ -7648,9 +8132,7 @@
    ]
   },
   "ServiceNow": {
-   "ats": [
-    "smartrecruiters:ServiceNow"
-   ],
+   "careers": "https://careers.servicenow.com/jobs?location=India",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -10407,10 +10889,12 @@
   },
   "Interview Kickstart": {
    "ats": [
-    "smartrecruiters:InterviewKickstart"
+    "smartrecruiters:InterviewKickstart",
+    "ashby:interview-kickstart"
    ],
    "found_via": [
-    "Public job-board list (has openings in your cities)"
+    "Public job-board list (has openings in your cities)",
+    "Fresher job lists (Dec 2026)"
    ]
   },
   "Intuitive": {
@@ -14221,6 +14705,10 @@
    ]
   },
   "Bottomline": {
+   "ats": [
+    "greenhouse:bottomlinetechnologies"
+   ],
+   "careers": "https://job-boards.greenhouse.io/bottomlinetechnologies",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14344,6 +14832,10 @@
    ]
   },
   "Coinbase": {
+   "ats": [
+    "greenhouse:coinbase"
+   ],
+   "careers": "https://job-boards.greenhouse.io/coinbase",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14417,6 +14909,10 @@
    ]
   },
   "D. E. Shaw": {
+   "ats": [
+    "deshaw"
+   ],
+   "careers": "https://www.deshawindia.com/careers",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14792,6 +15288,10 @@
    ]
   },
   "HighLevel": {
+   "ats": [
+    "lever:gohighlevel"
+   ],
+   "careers": "https://jobs.lever.co/gohighlevel",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14867,8 +15367,12 @@
    ]
   },
   "Impact Analytics": {
+   "ats": [
+    "keka:impactanalytics"
+   ],
    "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
+    "GCC directory (Flexiple, Dec 2026)",
+    "Fresher job lists (Dec 2026)"
    ]
   },
   "Indeed": {
@@ -14922,6 +15426,10 @@
    ]
   },
   "Ivanti": {
+   "ats": [
+    "greenhouse:a3c41b8b71eff8c4"
+   ],
+   "careers": "https://job-boards.greenhouse.io/a3c41b8b71eff8c4",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -14995,6 +15503,10 @@
    ]
   },
   "Light & Wonder": {
+   "ats": [
+    "zohorecruit:scientificgames.zohorecruit.com"
+   ],
+   "careers": "https://scientificgames.zohorecruit.com/jobs/Careers",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -15338,6 +15850,10 @@
    ]
   },
   "Precisely": {
+   "ats": [
+    "greenhouse:preciselyinternationaljobs"
+   ],
+   "careers": "https://job-boards.greenhouse.io/preciselyinternationaljobs",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -15388,8 +15904,12 @@
    ]
   },
   "Qualys": {
+   "ats": [
+    "workday:qualys.wd5.myworkdayjobs.com|qualys|careers"
+   ],
    "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
+    "GCC directory (Flexiple, Dec 2026)",
+    "Fresher job lists (Dec 2026)"
    ]
   },
   "R1 RCM": {
@@ -15556,6 +16076,10 @@
    ]
   },
   "Sprinklr": {
+   "ats": [
+    "workday:sprinklr.wd1.myworkdayjobs.com|sprinklr|careers"
+   ],
+   "careers": "https://sprinklr.wd1.myworkdayjobs.com/careers",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -15636,6 +16160,10 @@
    ]
   },
   "Tavant": {
+   "ats": [
+    "zwayam:careers.tavant.com"
+   ],
+   "careers": "https://careers.tavant.com/",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -15903,6 +16431,997 @@
   "Accertify": {
    "ats": [
     "greenhouse:accertifyinc"
+   ]
+  },
+  "GoKwik": {
+   "ats": [
+    "keka:gokwik"
+   ],
+   "found_via": [
+    "Fresher job lists (Dec 2026)"
+   ]
+  },
+  "Kaleris": {
+   "ats": [
+    "workday:kaleris.wd501.myworkdayjobs.com|kaleris|kaleris_careers"
+   ],
+   "found_via": [
+    "Fresher job lists (Dec 2026)"
+   ]
+  },
+  "Regal Rexnord": {
+   "ats": [
+    "workday:regalrexnord.wd1.myworkdayjobs.com|regalrexnord|careers"
+   ],
+   "found_via": [
+    "Fresher job lists (Dec 2026)"
+   ]
+  },
+  "Certa": {
+   "ats": [
+    "ashby:certa"
+   ],
+   "found_via": [
+    "Fresher job lists (Dec 2026)"
+   ]
+  },
+  "Unacademy": {
+   "careers": "https://unacademy.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Fresher job lists (Dec 2026)"
+   ]
+  },
+  "Delphi Consulting": {
+   "ats": [
+    "greenhouse:delphiconsulting"
+   ],
+   "found_via": [
+    "Fresher job lists (Dec 2026)"
+   ]
+  },
+  "Jupiter": {
+   "ats": [
+    "keka:jupiter"
+   ],
+   "careers": "https://jupiter.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Dhan": {
+   "ats": [
+    "keka:raise"
+   ],
+   "careers": "https://raise.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Teachmint": {
+   "ats": [
+    "keka:teachmint"
+   ],
+   "careers": "https://teachmint.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Kuku FM": {
+   "ats": [
+    "keka:kukufm"
+   ],
+   "careers": "https://kukufm.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "LambdaTest": {
+   "ats": [
+    "keka:lambdatest"
+   ],
+   "careers": "https://lambdatest.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Signzy": {
+   "ats": [
+    "keka:signzy"
+   ],
+   "careers": "https://signzy.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Decentro": {
+   "ats": [
+    "keka:decentro"
+   ],
+   "careers": "https://decentro.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Scrut Automation": {
+   "ats": [
+    "keka:scrut"
+   ],
+   "careers": "https://scrut.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Zluri": {
+   "ats": [
+    "keka:zluri"
+   ],
+   "careers": "https://zluri.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Testsigma": {
+   "ats": [
+    "keka:testsigma"
+   ],
+   "careers": "https://testsigma.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Detect Technologies": {
+   "ats": [
+    "keka:detecttechnologies"
+   ],
+   "careers": "https://detecttechnologies.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Entropik": {
+   "ats": [
+    "keka:entropik"
+   ],
+   "careers": "https://entropik.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Skit.ai": {
+   "ats": [
+    "keka:skit"
+   ],
+   "careers": "https://skit.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Niyo": {
+   "ats": [
+    "keka:niyo"
+   ],
+   "careers": "https://niyo.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Chalo": {
+   "ats": [
+    "keka:chalo"
+   ],
+   "careers": "https://chalo.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Eloelo": {
+   "ats": [
+    "keka:eloelo"
+   ],
+   "careers": "https://eloelo.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Wingify": {
+   "ats": [
+    "keka:wingify"
+   ],
+   "careers": "https://wingify.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "SuperK": {
+   "ats": [
+    "keka:superk"
+   ],
+   "careers": "https://superk.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Haber": {
+   "ats": [
+    "keka:haber"
+   ],
+   "careers": "https://haber.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Rocketium": {
+   "ats": [
+    "keka:rocketium"
+   ],
+   "careers": "https://rocketium.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "CoinSwitch": {
+   "ats": [
+    "keka:peepalco"
+   ],
+   "careers": "https://peepalco.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "WebEngage": {
+   "ats": [
+    "keka:webklipper"
+   ],
+   "careers": "https://webklipper.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Mensa Brands": {
+   "ats": [
+    "keka:mensa"
+   ],
+   "careers": "https://mensa.keka.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Hevo Data": {
+   "ats": [
+    "lever:hevodata"
+   ],
+   "careers": "https://jobs.lever.co/hevodata",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Sprinto": {
+   "ats": [
+    "lever:Sprinto"
+   ],
+   "careers": "https://jobs.lever.co/Sprinto",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Pocket FM": {
+   "ats": [
+    "lever:pocketfm"
+   ],
+   "careers": "https://jobs.lever.co/pocketfm",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Atlan": {
+   "ats": [
+    "ashby:atlan"
+   ],
+   "careers": "https://jobs.ashbyhq.com/atlan",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Graviton Research Capital": {
+   "ats": [
+    "greenhouse:gravitonresearchcapital"
+   ],
+   "careers": "https://job-boards.greenhouse.io/gravitonresearchcapital",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "NK Securities Research": {
+   "ats": [
+    "greenhouse:nksecuritiesresearch"
+   ],
+   "careers": "https://job-boards.greenhouse.io/nksecuritiesresearch",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "ixigo": {
+   "ats": [
+    "smartrecruiters:ixigo"
+   ],
+   "careers": "https://careers.smartrecruiters.com/ixigo",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "PhonePe": {
+   "ats": [
+    "smartrecruiters:PHONEPELIMITED"
+   ],
+   "careers": "https://careers.smartrecruiters.com/PHONEPELIMITED",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Vedantu": {
+   "ats": [
+    "zohorecruit:vedantu.zohorecruit.in"
+   ],
+   "careers": "https://vedantu.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Ultraviolette": {
+   "ats": [
+    "zohorecruit:ultraviolette.zohorecruit.in"
+   ],
+   "careers": "https://ultraviolette.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Zupee": {
+   "ats": [
+    "zohorecruit:zupee.zohorecruit.in"
+   ],
+   "careers": "https://zupee.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "GeeksforGeeks": {
+   "ats": [
+    "zohorecruit:geeksforgeeks.zohorecruit.in"
+   ],
+   "careers": "https://geeksforgeeks.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "AgniKul Cosmos": {
+   "ats": [
+    "zohorecruit:agnikul.zohorecruit.in"
+   ],
+   "careers": "https://agnikul.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Skyroot Aerospace": {
+   "ats": [
+    "zohorecruit:skyroot.zohorecruit.in"
+   ],
+   "careers": "https://skyroot.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Qure.ai": {
+   "ats": [
+    "zohorecruit:qure.zohorecruit.in"
+   ],
+   "careers": "https://qure.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Yubi": {
+   "ats": [
+    "zohorecruit:go-yubi.zohorecruit.in"
+   ],
+   "careers": "https://go-yubi.zohorecruit.in/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Angel One": {
+   "ats": [
+    "mynexthire:angelone"
+   ],
+   "careers": "https://angelone.mynexthire.com/employer/jobs?src=careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "ShareChat": {
+   "ats": [
+    "mynexthire:sharechat"
+   ],
+   "careers": "https://sharechat.mynexthire.com/employer/jobs?src=careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Licious": {
+   "ats": [
+    "mynexthire:licious"
+   ],
+   "careers": "https://licious.mynexthire.com/employer/jobs?src=careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Yulu": {
+   "ats": [
+    "mynexthire:yulu"
+   ],
+   "careers": "https://yulu.mynexthire.com/employer/jobs?src=careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "CoinDCX": {
+   "ats": [
+    "mynexthire:coindcx"
+   ],
+   "careers": "https://coindcx.mynexthire.com/employer/jobs?src=careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Amagi": {
+   "ats": [
+    "mynexthire:amagi"
+   ],
+   "careers": "https://amagi.mynexthire.com/employer/jobs?src=careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Lenskart": {
+   "ats": [
+    "recruitee:lenskartcareers"
+   ],
+   "careers": "https://lenskartcareers.recruitee.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Noise": {
+   "ats": [
+    "freshteam:gonoise"
+   ],
+   "careers": "https://gonoise.freshteam.com/jobs",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Zolve": {
+   "ats": [
+    "freshteam:zolve"
+   ],
+   "careers": "https://zolve.freshteam.com/jobs",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Practo": {
+   "ats": [
+    "zwayam:careers.practo.com"
+   ],
+   "careers": "https://careers.practo.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "GreyOrange": {
+   "ats": [
+    "zwayam:careers.greyorange.com"
+   ],
+   "careers": "https://careers.greyorange.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Livspace": {
+   "ats": [
+    "zwayam:careers.livspace.com"
+   ],
+   "careers": "https://careers.livspace.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Cyient": {
+   "ats": [
+    "zwayam:careers.cyient.com"
+   ],
+   "careers": "https://careers.cyient.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Coforge": {
+   "ats": [
+    "zwayam:careers.coforge.com"
+   ],
+   "careers": "https://careers.coforge.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Innovaccer": {
+   "ats": [
+    "workable:innovaccer-analytics"
+   ],
+   "careers": "https://apply.workable.com/innovaccer-analytics/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Apna": {
+   "ats": [
+    "workable:apna"
+   ],
+   "careers": "https://apply.workable.com/apna/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "PromptQL": {
+   "ats": [
+    "gem:promptql"
+   ],
+   "careers": "https://jobs.gem.com/promptql",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "BrowserStack": {
+   "ats": [
+    "workday:browserstack.wd3.myworkdayjobs.com|browserstack|External"
+   ],
+   "careers": "https://browserstack.wd3.myworkdayjobs.com/External",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Postman": {
+   "ats": [
+    "workday:postman.wd108.myworkdayjobs.com|postman|careers"
+   ],
+   "careers": "https://postman.wd108.myworkdayjobs.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "JioStar": {
+   "ats": [
+    "workday:jiostar.wd102.myworkdayjobs.com|jiostar|JioStar"
+   ],
+   "careers": "https://jiostar.wd102.myworkdayjobs.com/JioStar",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Tricog": {
+   "ats": [
+    "zohorecruit:tricog"
+   ],
+   "careers": "https://tricog.zohorecruit.com/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Pando": {
+   "ats": [
+    "zohorecruit:pando"
+   ],
+   "careers": "https://pando.zohorecruit.com/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Crayon Data": {
+   "ats": [
+    "zohorecruit:crayondata.zohorecruit.com"
+   ],
+   "careers": "https://crayondata.zohorecruit.com/jobs/Careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Tata 1mg": {
+   "careers": "https://1mg.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Rapido": {
+   "careers": "https://rapido.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "BigBasket": {
+   "careers": "https://bigbasket.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "upGrad": {
+   "careers": "https://upgrad.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Ninjacart": {
+   "careers": "https://ninjacart.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Spinny": {
+   "careers": "https://spinzone.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "PhysicsWallah": {
+   "careers": "https://pwhr.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "MakeMyTrip": {
+   "careers": "https://gommt.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Airtel": {
+   "careers": "https://airtel.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Ather Energy": {
+   "careers": "https://atherenergy.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Porter": {
+   "careers": "https://porter.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Emeritus": {
+   "careers": "https://emeritus.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "LeadSquared": {
+   "careers": "https://leadsquaredhrms.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Pixxel": {
+   "careers": "https://pixxel.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Tata CLiQ": {
+   "careers": "https://cliqonnect.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Udaan": {
+   "careers": "https://udaan.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "RateGain": {
+   "careers": "https://rategain.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Seclore": {
+   "careers": "https://seclore.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Subex": {
+   "careers": "https://subex.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "CarDekho": {
+   "careers": "https://cardekho.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "MobiKwik": {
+   "careers": "https://mobikwik.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Locus": {
+   "careers": "https://locus.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Affle": {
+   "careers": "https://affle.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Darwinbox": {
+   "careers": "https://dbx.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "HomeLane": {
+   "careers": "https://homelane.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "KreditBee": {
+   "careers": "https://kreditbee.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "NoBroker": {
+   "careers": "https://nobroker.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Moneyview": {
+   "careers": "https://moneyview.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Upstox": {
+   "careers": "https://upstox.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "MyGate": {
+   "careers": "https://mygate.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "MPL": {
+   "careers": "https://mpl.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Pepperfry": {
+   "careers": "https://trendsys.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Great Learning": {
+   "careers": "https://greatlearning.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Coding Ninjas": {
+   "careers": "https://codingninjas.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Delhivery": {
+   "careers": "https://delhivery.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Pine Labs": {
+   "careers": "https://pinelabs.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Honasa (Mamaearth)": {
+   "careers": "https://honasa.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Orange Health Labs": {
+   "careers": "https://orangehealth.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "AgroStar": {
+   "careers": "https://agrostar.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Tessolve": {
+   "careers": "https://tessolve.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Lendingkart": {
+   "careers": "https://hrlendingkart.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Sonata Software": {
+   "careers": "https://sonataone.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Neurealm": {
+   "careers": "https://neurealm.darwinbox.in/ms/candidate/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Ola": {
+   "careers": "https://www.olacabs.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Ola Electric": {
+   "careers": "https://www.olaelectric.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Krutrim": {
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Navi": {
+   "careers": "https://navi.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Urban Company": {
+   "careers": "https://careers.urbancompany.com/jobs",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Dream Sports (Dream11)": {
+   "careers": "https://www.dreamsports.group/careers/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Zepto": {
+   "careers": "https://www.zepto.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Nykaa": {
+   "careers": "https://careers.nykaa.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Myntra": {
+   "careers": "https://jobs.myntra.com/home",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Eternal (Zomato, Blinkit)": {
+   "careers": "https://www.eternal.com/careers/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Juspay": {
+   "careers": "https://juspay.io/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "PolicyBazaar": {
+   "careers": "https://www.policybazaar.com/careers/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "BharatPe": {
+   "careers": "https://bharatpe.com/careers",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Scaler": {
+   "careers": "https://www.scaler.com/careers/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "OYO": {
+   "careers": "https://www.linkedin.com/company/oyo-rooms/jobs/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Zerodha": {
+   "careers": "https://careers.zerodha.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Info Edge (Naukri)": {
+   "careers": "https://careers.infoedge.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "MathCo": {
+   "careers": "https://mathco.com/careers/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Reliance Jio": {
+   "careers": "https://careers.jio.com/",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "redBus": {
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Games24x7": {
+   "found_via": [
+    "Indian product companies (Dec 2026)"
+   ]
+  },
+  "Tata Digital": {
+   "careers": "https://www.tata.com/careers/jobs/tata-digital-jobs",
+   "found_via": [
+    "Indian product companies (Dec 2026)"
    ]
   }
  },

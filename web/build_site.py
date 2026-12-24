@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import jobfinder as jf  # noqa: E402
 
+PATIENCE = 3  # days that the page stays as it was when a run finds far fewer openings
 NEW_DAYS = 3  # "New" means first seen today and posted within this many days
 UNREAD = "couldn't read this posting today: open it to check what it asks for"
 
@@ -32,17 +33,14 @@ def plain_why(why, year):
               .replace("for current students: you're in your final year", "for current students")
 
 
-def plain_note(note):
-    """A run-log error in plain words."""
-    note = note or ""
-    m = re.search(r"HTTP (\d{3})", note)
-    if m:
-        return {"429": "The job site asked for fewer requests: it's tried again tomorrow"}.get(m.group(1), f"The job site answered with an error ({m.group(1)})")
-    if re.search(r"ProxyError|ConnectionError|SSLError|Max retries", note):
-        return "Couldn't connect to the job site"
-    if "Timeout" in note or "timed out" in note:
-        return "The job site took too long to answer"
-    return "Couldn't read the job site" if re.match(r"\w+(?:Error|Exception)\b", note) else note
+def too_few(now, last):
+    """Why the new page shouldn't take the old one's place, or "". Far fewer openings than last time are nearly always our own
+    failure (most job sites couldn't be reached, or a change went wrong). So the page stays as it is, for a few days at most."""
+    if not last or now["cities"] != last.get("cities") or now["roles"] != last.get("roles") or \
+            (dt.date.fromisoformat(now["date"]) - dt.date.fromisoformat(last["date"])).days >= PATIENCE:
+        return ""
+    return " and ".join(f"{now[k]} {what} instead of {last[k]}" for k, what in (("live", "live openings"), ("apply", "a fresher can apply to"))
+                        if last[k] >= 20 and now[k] < last[k] / 2)
 
 
 INTERN = re.compile(r"\bintern(?:ship)?s?\b", re.I)
@@ -63,7 +61,7 @@ def first_seen(job, date):
 
 
 def build(result, out, read=None):
-    """`read` holds the links whose posting text was read. An opening judged by its title alone is never shown as Apply
+    """Writes the site into `out` and returns what it shows, in numbers. `read` holds the links whose posting text was read. An opening judged by its title alone is never shown as Apply
     or Stretch: titles like "Associate" and "Intern" often hide years of experience or other batches."""
     profile = result.get("profile") or {}
     personal = [k for k in ("college", "skip_companies") if profile.get(k)]
@@ -95,7 +93,7 @@ def build(result, out, read=None):
         "companies": [pick(r, same("company", "city", "parks", "how", "openings", "link", "found_via")) for r in result["companies"]],
         "parks": [pick(r, {**same("city", "park", "area", "top20", "list", "company", "how", "openings"), "link": "careers"}) for r in result["parks"]],
         "park_sources": [pick(r, same("city", "park", "list", "source", "url")) for r in result["park_lists"]],
-        "runlog": [dict(pick(r, {**same("company", "source", "status", "matched"), "jobs": "jobs_total"}), note=plain_note(r.get("note"))) for r in result["runlog"]],
+        "runlog": [dict(pick(r, {**same("company", "source", "status", "matched"), "jobs": "jobs_total"}), note=jf.plain_note(r.get("note"))) for r in result["runlog"]],
         "meta": dict(ran_at=ran.astimezone().isoformat(timespec="minutes"), date=date, seconds=result["seconds"], timings=result.get("timings") or {},
                      cities=result["cities"], roles=result["roles"],
                      profile={k: profile.get(k) for k in ("degree_level", "graduation_year", "experience_years")},
@@ -113,18 +111,26 @@ def build(result, out, read=None):
             json.dump(rows, f, ensure_ascii=False, separators=(",", ":"))
     live = [j for j in jobs if j["status"].startswith(("LIVE", "LIKELY"))]
     print(f"Site built in {out}: {len(live)} live openings, " + ", ".join(f"{sum(j['fit'] == v for j in live)} {v}" for v in jf.VERDICTS))
+    return dict(date=date, live=len(live), apply=sum(j["fit"] == "Apply" for j in live), cities=result["cities"], roles=[r for r in result["roles"] if r != jf.OTHER_TECH])
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Build the public website from the last run's results.")
     ap.add_argument("--data-dir", default=jf.DATA_DIR)
     ap.add_argument("--out", default=os.path.join(os.path.dirname(HERE), "_site"))
+    ap.add_argument("--anyway", action="store_true", help="publish even if there are far fewer openings than last time")
     args = ap.parse_args()
     latest = jf.load_latest(args.data_dir)
     if not latest:
         raise SystemExit(f"No results in {args.data_dir}: run jobfinder.py first.")
     cache = jf._read_json(os.path.join(args.data_dir, "jobfinder_cache.json"), {})
-    build(latest, args.out, {link for link, j in cache.items() if j.get("description")} if cache else None)
+    now = build(latest, args.out, {link for link, j in cache.items() if j.get("description")} if cache else None)
+    published = os.path.join(args.data_dir, "published.json")
+    problem = too_few(now, jf._read_json(published, {}))
+    if problem and not args.anyway:
+        raise SystemExit(f"Not published: this run found {problem}. The page stays as it was, for {PATIENCE} days at most. If the new number is right, "
+                         "run the Website workflow with \"Publish even if there are far fewer openings\" ticked.")
+    jf._save_json(published, now, indent=1)
     shared = os.path.join(args.data_dir, jf.OPEN_JOBS_FILE)
     if os.path.exists(shared):  # the fresher roles the app reads on its own runs (config.json, open_jobs.url)
         shutil.copy(shared, os.path.join(args.out, "data", jf.OPEN_JOBS_FILE))
