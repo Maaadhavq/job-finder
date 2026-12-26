@@ -72,6 +72,7 @@ td input[type=text]{min-height:40px;font-size:15px}
 .next{border:2px solid var(--ink);border-radius:16px;padding:16px 18px;margin:0 0 18px}
 .next ol{margin:8px 0 0;padding-left:22px}
 .next li{margin:6px 0}
+#why p{margin:0}#why p+p,#why ol+p{margin-top:12px}#why button{margin-top:12px}#why .links{margin-top:6px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 40px}
 .empty{padding:28px 0;color:var(--soft)}
 .status{font-size:14px}
@@ -113,6 +114,7 @@ footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
     <label><input type="checkbox" id="fhide"> Hide ones I've applied to</label>
   </div>
   <p class="count" id="ocount"></p>
+  <div class="next" id="why" role="status" hidden></div>
   <div class="tw"><table class="stack"><thead id="ohead"></thead><tbody id="orows"></tbody></table></div>
   <button class="ghost more" id="omore" hidden>Show 100 more</button>
   <details><summary>What the verdicts and link statuses mean</summary>
@@ -266,11 +268,23 @@ function header() {
 
 // ---------- openings
 const visibleJobs = () => S.jobs.filter(j => !skipMatch(j.company));
-function filtered() {
-  const q = $('q').value.trim().toLowerCase(), city = $('fcity').value, role = $('frole').value, stat = $('fstat').value;
-  let v = visibleJobs().filter(j => (!S.fit.size || S.fit.has(j.fit)) && (!city || j.city.split(', ').includes(city)) && (!role || j.role === role)
-    && (!stat || LIVE.includes(j.status)) && (!q || (j.company + ' ' + j.title).toLowerCase().includes(q))
-    && (!S.kind || j.kind === S.kind) && (!$('fhide').checked || !S.track[j.id]?.applied));
+const bare = s => s.toLowerCase().replace(/\band\b/g, ' ').normalize('NFKD').replace(/[^a-z0-9]/g, '');  // "Moody's" is also typed "moodys", and "&" is "and"
+const withOthers = name => { const all = [name, ...((S.meta.also || {})[name] || [])]; return [...all, ...all.map(bare)].join(' ').toLowerCase(); };  // Optum is also "UHG"
+const wordsOf = text => text.toLowerCase().split(/\s+/).filter(w => w && w !== 'and' && w !== '&');
+const jobWords = 'job jobs career careers opening openings vacancy vacancies hiring'.split(' '), firmWords = 'india pvt private ltd limited inc'.split(' ');
+const cut = (words, last) => { const w = [...words]; while (w.length > 1 && last.includes(w[w.length - 1].replace(/[.,]+$/, ''))) w.pop(); return w; };
+// a search without the words that say nothing here: "google jobs", and "google india" when Google is one of `names` ("air india" stays)
+const asked = (text, names) => { const w = cut(wordsOf(text), jobWords), n = cut(w, firmWords).join(' '); return n !== w.join(' ') && [...new Set(names)].some(c => far(c, n) === 0) ? n : w.join(' '); };
+const typed = () => asked($('q').value, S.jobs.map(j => j.company));
+function found(q) {  // by the search alone, whatever the other filters say
+  const all = visibleJobs(), near = new Set(q ? [...new Set(all.map(j => j.company))].filter(c => far(c, q) < 2) : []);
+  return all.filter(j => near.has(j.company) || q.split(' ').every(w => j.words.includes(w)));
+}
+const verdictOn = j => !S.fit.size || S.fit.has(j.fit);
+function filtered(anyVerdict) {
+  const city = $('fcity').value, role = $('frole').value, stat = $('fstat').value;
+  let v = found(typed()).filter(j => (anyVerdict || verdictOn(j)) && (!city || j.city.split(', ').includes(city)) && (!role || j.role === role)
+    && (!stat || LIVE.includes(j.status)) && (!S.kind || j.kind === S.kind) && (!$('fhide').checked || !S.track[j.id]?.applied));
   const sort = $('fsort').value;
   if (sort === 'new') v = v.slice().sort((a, b) => (b.posted || b.seen).localeCompare(a.posted || a.seen));
   if (sort === 'co') v = v.slice().sort((a, b) => a.company.localeCompare(b.company));
@@ -290,16 +304,84 @@ function jobRow(j) {
     `<td><input type="text" class="note" aria-label="Notes on ${esc(j.title)} at ${esc(j.company)}" value="${esc(t.notes || '')}" placeholder="Notes"></td></tr>`;
 }
 function renderOpenings() {
-  const v = filtered();
-  const all = visibleJobs(), hidden = all.filter(j => !S.fit.has(j.fit)).length;
-  $('ocount').textContent = `${v.length} openings shown` + (hidden && S.fit.size ? ` (${hidden} with other verdicts are hidden)` : '');
+  const v = filtered(), hidden = filtered(true).length - v.length;
+  $('ocount').textContent = `${many(v.length, 'opening')} shown` + (hidden ? ` (${hidden} with other verdicts ${hidden > 1 ? 'are' : 'is'} hidden)` : '');
   $('ohead').innerHTML = '<tr>' + ['Applied', 'Opening', 'Can you apply?', 'Links', 'Link status', 'Notes']
     .map(h => `<th>${h}</th>`).join('') + '</tr>';
   $('orows').innerHTML = v.slice(0, S.shown.o).map(jobRow).join('') || `<tr><td colspan="6" class="empty">No openings match these filters.</td></tr>`;
   $('omore').hidden = v.length <= S.shown.o;
+  explain(v);
   renderNext(v);
   header();
 }
+// ---------- why a search shows nothing: a filter hides it, the company has nothing for freshers, or nobody reads its job list
+const many = (n, what) => `${n.toLocaleString('en-IN')} ${what}${n === 1 ? '' : 's'}`;
+const onLinkedIn = name => 'https://www.linkedin.com/jobs/search/?keywords=' + encodeURIComponent(name.replace(/\s*\([^)]*\)/g, '').trim() || name) + '&location=India&f_E=1%2C2';
+const noName = new Set('india,global,us,uk,philippines,karnataka,guangzhou,globe,health,apply,experienced,experienced professionals,p,i'.split(','));  // in brackets behind one
+const called = name => [name.replace(/\s*\([^)]*\)/g, ''),
+  ...[...name.matchAll(/\(([^)]*)\)/g)].flatMap(m => m[1].split(/[,/]/)).map(x => x.trim().replace(/^(formerly|by)\s+/i, '')).filter(x => !noName.has(x.toLowerCase())),
+  ...((S.meta.also || {})[name] || [])].map(x => x.trim().toLowerCase()).filter(Boolean);
+const spaced = s => s.split(/[\s/_-]+/).map(bare).filter(Boolean).join(' ');  // "johnson & johnson" -> "johnson johnson"
+// 0 when the search is just its name, 1 when the name starts with it, 2 when a later word does, 3 when it only has the name in it, 9 when it isn't meant
+const far = (name, q) => {
+  const sq = spaced(q), b = sq.replaceAll(' ', ''); if (!b) return 9;
+  return Math.min(9, ...called(name).map(n => {
+    const s = spaced(n), p = s.replaceAll(' ', ''), w = s.split(' ');
+    if (p === b) return 0;
+    if (b.length < 3) return q.length > 2 && n.startsWith(q) ? 1 : 9;  // "s&p"
+    return p.startsWith(b) ? 1 : w.some((_, i) => i && w.slice(i).join('').startsWith(b)) ? 2 : p.length > 2 && ` ${sq} `.includes(` ${s} `) ? 3 : 9;
+  }));
+};
+async function explain(v) {
+  const q = typed(), box = $('why'), its = j => far(j.company, q) < 9, shown = v.some(its); box.hidden = true;
+  // a few openings that only have the word in their title ("Oracle Developer") don't answer a search for the company
+  if (!q || v.length > 30 && !shown) return;
+  const all = found(q), own = all.filter(its), hid = shown ? [] : own.length ? own : v.length ? [] : all;
+  const put = html => { box.innerHTML = html; box.hidden = !html; }, first = hid.length ? hidden(hid, own.length) : '';
+  put(first);
+  try { const c = await (S.checked ||= load('checked.json')); if (typed() === q) put(first + (own.length ? others(c, q) : company(c, q, !hid.length && !v.length))); }
+  catch (e) { S.checked = null; }
+}
+const newest = rows => `<ol>${rows.map(([title, city, link, posted]) => `<li>${ext(link, title)} <span class="muted">${esc(city)}${posted ? ' · posted ' + esc(fmtDate(posted)) : ''}</span></li>`).join('')}</ol>`;
+function others(c, q) {  // openings of the company that the list leaves out, because they don't say who can apply
+  return Object.entries(c.companies).filter(([n, x]) => x && x[2] && far(n, q) === 0 && !skipMatch(n)).map(([n, x]) =>
+    `<details><summary><b>${esc(n)}</b>: ${noYears(x[2], 'more ')}</summary>The newest:${newest(x[3])}</details>`).join('');
+}
+const noYears = (n, more = '') => `${n.toLocaleString('en-IN')} ${more}AI, data or software role` + (n > 1 ? "s don't say how many years they want" : " doesn't say how many years it wants");
+function hidden(jobs, own) {  // openings that the search finds, but the other filters don't show
+  const by = VERDICTS.map(f => [f, jobs.filter(j => j.fit === f).length]).filter(([, n]) => n), them = jobs.length > 1 ? 'them' : 'it';
+  const names = own ? [...new Set(jobs.map(j => j.company))].slice(0, 3) : [`“${$('q').value.trim()}”`];
+  return `<p><b>${esc(names.join(', '))}</b> ${names.length > 1 ? 'have' : 'has'} ${many(jobs.length, 'opening')} here, but `
+    + (by.length === 1 && by[0][0] === 'Not eligible' ? 'none that a fresher can apply to.' : `your filters hide ${them}: ${by.map(([f, n]) => `${n} ${esc(f)}`).join(', ')}.`)
+    + `</p><button type="button" class="ghost" id="showall">Show ${them} anyway</button>`;
+}
+function company(c, q, only) {  // what is known of the companies that the search means. `only`: there is nothing else to show
+  const day = fmtDate(S.meta.date), size = n => (c.companies[n] || [0])[0], text = $('q').value.trim();
+  const meant = Object.keys(c.companies).map(n => [far(n, q), n]).filter(([d]) => d < (only ? 9 : 1)).sort((a, b) => a[0] - b[0] || size(b[1]) - size(a[1]) || a[1].localeCompare(b[1])).map(x => x[1]);
+  const links = n => `<p class="links">${ext(c.careers[n], 'Its careers page')}${ext(onLinkedIn(n), 'Its entry-level jobs on LinkedIn')}</p>`;
+  const say = n => {
+    if (skipMatch(n)) return `<p><b>${esc(n)}</b> is on your skip list, so its openings are hidden. You can change that under <a href="#profile">Your profile</a>.</p>`;
+    const here = far(n, q) === 3 && visibleJobs().filter(j => j.company === n && j.fit !== 'Not eligible').length;  // "google bangalore"
+    if (here) return `<p><b>${esc(n)}</b> has ${many(here, 'opening')} here, but not with all the words you typed. Search for just its name.</p>`;
+    const [open, tech, unsure, rows, note] = c.companies[n] || [];
+    if (note) return `<p><b>${esc(n)}</b> couldn't be checked on ${day}. ${esc(note)}.</p>${links(n)}`;
+    if (open === undefined) return `<p><b>${esc(n)}</b> isn't checked, because this site can't read its job list. Look there yourself:</p>${links(n)}`;
+    if (!open) return `<p><b>${esc(n)}</b> has no openings in these cities (checked on ${day}).</p>${links(n)}`;
+    const start = `<p><b>${esc(n)}</b> has ${many(open, 'opening')} in these cities, `, inTech = `${tech.toLocaleString('en-IN')} of them in tech. `;
+    if (!tech) return `${start}but none in tech (checked on ${day}).</p>${links(n)}`;
+    if (!unsure) return `${start}${inTech}None says it is for freshers (checked on ${day}).</p>${links(n)}`;
+    return `${start}${inTech}None says it is for freshers (checked on ${day}), but ${noYears(unsure)}. The newest:</p>${newest(rows)}${links(n)}`;
+  };
+  const more = meant.length - 3;
+  return meant.slice(0, 3).map(say).join('') + (more > 0 ? `<p class="muted">${more} more ${more > 1 ? 'companies have' : 'company has'} this word in the name: see <a href="#companies">All companies</a>.</p>` : '')
+    || (only && Object.keys(c.companies).length ? `<p>No company here is called <b>“${esc(text)}”</b>, and no opening has these words. Look for it yourself:</p><p class="links">${ext(onLinkedIn(text), 'Entry-level jobs on LinkedIn')}</p>` : '');
+}
+$('why').addEventListener('click', e => {
+  if (e.target.id !== 'showall') return;
+  for (const f of VERDICTS) S.fit.add(f);
+  for (const id of ['fcity', 'frole', 'fstat']) $(id).value = '';
+  $('fhide').checked = false; S.kind = ''; drawKinds(); drawFits(); S.shown.o = 100; renderOpenings();
+});
 const OTHER = 'Other tech roles';  // testing, cloud, security...: after the main role types
 function renderNext(v) {
   const rank = Object.fromEntries(VERDICTS.map((x, i) => [x, i]));
@@ -362,9 +444,9 @@ function renderDrives() {
 }
 async function renderCompanies() {
   if (!S.companies) { $('ccount').textContent = 'Loading companies…'; S.companies = await load('companies.json'); opts($('chow'), [...new Set(S.companies.map(c => c.how))].sort()); }
-  const q = $('cq').value.trim().toLowerCase(), city = $('ccity').value, how = $('chow').value;
+  const q = asked($('cq').value, S.companies.map(c => c.company)).split(' ').filter(Boolean), near = c => q.length && far(c, q.join(' ')) < 2, city = $('ccity').value, how = $('chow').value;
   const v = S.companies.map(c => skipMatch(c.company) ? Object.assign({}, c, {how: 'Skipped (on your skip list)', openings: 0}) : c)
-    .filter(c => (!city || c.city === city) && (!how || c.how === how) && (!q || c.company.toLowerCase().includes(q)) && (!$('copen').checked || c.openings > 0))
+    .filter(c => (!city || c.city === city) && (!how || c.how === how) && (near(c.company) || q.every(w => withOthers(c.company).includes(w))) && (!$('copen').checked || c.openings > 0))
     .sort((a, b) => b.openings - a.openings || a.company.localeCompare(b.company));
   $('ccount').textContent = `${v.length} rows`;
   $('crows').innerHTML = v.slice(0, S.shown.c).map(c => `<tr><td class="co">${esc(c.company)}</td><td>${esc(c.city)}</td><td>${esc(c.parks)}</td><td>${esc(c.how)}<br><small>${esc(c.found_via)}</small></td><td>${c.openings}</td><td class="links">${ext(c.link, 'Open')}</td></tr>`).join('');
@@ -444,7 +526,8 @@ $('lmore').addEventListener('click', () => { S.shown.l += 100; renderLog(); });
 const drawKinds = () => { $('kind').innerHTML = KINDS.map(([k, t]) => `<button type="button" aria-pressed="${S.kind === k}" data-k="${esc(k)}">${esc(t)}</button>`).join(''); };
 drawKinds();
 $('kind').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; S.kind = b.dataset.k; drawKinds(); S.shown.o = 100; renderOpenings(); });
-$('fit').innerHTML = VERDICTS.map(v => `<button type="button" aria-pressed="${S.fit.has(v)}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+const drawFits = () => { $('fit').innerHTML = VERDICTS.map(v => `<button type="button" aria-pressed="${S.fit.has(v)}" data-v="${esc(v)}">${esc(v)}</button>`).join(''); };
+drawFits();
 $('fit').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]'); if (!b) return;
   const v = b.dataset.v; S.fit.has(v) ? S.fit.delete(v) : S.fit.add(v); b.setAttribute('aria-pressed', S.fit.has(v)); S.shown.o = 100; renderOpenings();
@@ -456,6 +539,7 @@ $('fit').addEventListener('click', e => {
   try {
     S.meta = await load('meta.json');
     S.jobs = (await load('jobs.json', 'Loading openings')).filter(row).map(j => texts(j, JOB));
+    for (const j of S.jobs) j.words = withOthers(j.company) + ' ' + j.title.toLowerCase();  // what a search looks through
     followMoves();
     for (const j of S.jobs) if (j.apply_by && j.apply_by < today) Object.assign(j, {status: 'CLOSED', note: 'The last day to apply has passed'});  // since the last daily run
     const cities = S.meta.cities;

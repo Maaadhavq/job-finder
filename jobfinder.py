@@ -18,6 +18,7 @@ Edit config.json to change cities, roles, tech parks or companies.
 import argparse
 import base64
 import datetime as dt
+import difflib
 import functools
 import hashlib
 import html
@@ -28,9 +29,11 @@ import socket
 import sys
 import threading
 import time
+import unicodedata
 import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
+from urllib.robotparser import RobotFileParser
 
 import requests
 import urllib3
@@ -47,6 +50,7 @@ UA = os.environ.get("JOBFINDER_USER_AGENT") or ("Mozilla/5.0 (Windows NT 10.0; W
 TIMEOUT, TOP_SECONDS = 25, 30  # seconds without a byte, and until an answer's first lines are there
 ANSWER_SECONDS, ANSWER_BYTES = 120, 80_000_000  # one whole answer may take this long and be this big
 PAGE_BYTES = 5_000_000  # what is read of a web page at most
+OWN_NAME = {"User-Agent": "Mozilla/5.0 (compatible; JobFinder/1.0; reads public job feeds)"}  # said to companies' own careers sites
 SILENT_SECONDS, SILENT_TRIES = 60, 6  # a site that hasn't answered for this long, in this many tries, is left alone
 
 
@@ -211,12 +215,12 @@ def _settings(path):
 
 
 # What config.json and a run's results must look like. "*": every name; "?": it may be left out; object: anything.
-_CONFIG = {"cities": {"*": [str]}, "roles": {"*": [str]}, "exclude_title_words": [str], "companies": {"*": {"ats?": [str], "careers?": str, "found_via?": [str]}},
+_CONFIG = {"cities": {"*": [str]}, "roles": {"*": [str]}, "exclude_title_words": [str], "companies": {"*": {"ats?": [str], "careers?": str, "found_via?": [str], "also?": [str]}},
            "tech_parks?": {"*": [{"park": str, "area": object, "companies": [str], "sources?": [dict]}]}, "other_offices?": {"*": [str]},
            "fresher_programmes?": [{"company": str, "programme": object, "url": str}], "probe?": [str], "board_candidates?": dict, "open_jobs?": dict,
            "max_posting_age_days?": int}
 _RESULTS = {"ran_at": str, "date": str, "seconds": int, "cities": [str], "roles": [str], "profile?": dict, "timings?": dict,
-            **{k: [dict] for k in ("jobs", "runlog", "careers", "parks", "boards", "companies?", "park_lists?", "programmes?", "fresher_boards?")}}
+            **{k: [dict] for k in ("jobs", "runlog", "careers", "parks", "boards", "companies?", "park_lists?", "programmes?", "fresher_boards?", "checked?")}, "also?": {"*": [str]}}
 
 
 def _misfit(v, form, at=""):
@@ -307,7 +311,7 @@ def apply_skip(result, skip):
     if not result or not skip:
         return result
     out = dict(result)
-    for key in ("jobs", "careers", "programmes"):
+    for key in ("jobs", "careers", "programmes", "checked"):
         out[key] = [r for r in result.get(key) or [] if not skip_match(r.get("company"), skip)]
     for key in ("companies", "parks"):
         out[key] = [dict(r, how=SKIPPED, openings=0) if skip_match(r.get("company"), skip) else r
@@ -514,7 +518,7 @@ def _date_in(s):
     m = re.match(r"(\d{4}-\d{2}-\d{2})", s)
     if m:
         return dt.date.fromisoformat(m.group(1))
-    for fmt in ("%B %d, %Y", "%b %d, %Y", "%d %B %Y"):
+    for fmt in ("%B %d, %Y", "%b %d, %Y", "%d %B %Y", "%d %b %Y", "%d-%b-%Y"):
         try:
             return dt.datetime.strptime(s.strip(), fmt).date()
         except ValueError:
@@ -534,8 +538,8 @@ def _date_in(s):
 
 def _no_board(r):
     """None for a board that doesn't exist. A site that refuses, or is too busy or broken today, is an error instead."""
-    if r.status_code in (401, 403, 429) or r.status_code >= 500:
-        raise RuntimeError(f"HTTP {r.status_code}")
+    if r.status_code in (401, 403, 429) or r.status_code >= 500 or re.search(r"<title>[^<]*\b(?:outage|maintenance|temporarily unavailable)\b", r.text[:5000], re.I):
+        raise RuntimeError(f"HTTP {r.status_code}" if r.status_code >= 400 else "the job site is down today")
     return None
 
 
@@ -623,7 +627,7 @@ def fetch_smartrecruiters(slug):
                     url=f"https://jobs.smartrecruiters.com/{slug}/{j.get('id')}",
                     apply_url=f"https://jobs.smartrecruiters.com/{slug}/{j.get('id')}",
                     posted=parse_date(j.get("releasedDate")), description="",
-                    source="SmartRecruiters", _sr_ref=as_link(j.get("ref")))
+                    source="SmartRecruiters", _sr_ref=as_link(j.get("ref")), _india_only=True)
     while True:
         try:
             r = get(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100&offset={offset}&country=in")
@@ -736,7 +740,7 @@ def _json_ld_job(page):
     """The schema.org JobPosting a job page embeds for search engines, or {}."""
     for blk in re.findall(r'<script[^<>]*application/ld\+json[^<>]*>(.*?)</script>', page, re.S | re.I):
         try:
-            d = json.loads(blk)
+            d = json.loads(blk, strict=False)  # (some hold bare line breaks)
         except ValueError:
             continue
         for it in d if isinstance(d, list) else d.get("@graph", [d]):
@@ -1225,6 +1229,147 @@ def fetch_phenom(site):
             return PartOfAList(out, "only the first 3,000 jobs were read")
 
 
+# Some big companies (Optum, Synopsys, ServiceNow...) use a job system without an open feed. Their own careers site still lists
+# every job for search engines and visitors, so it is read like a visitor would: its rules (robots.txt) first, and without hurry.
+CAREERS_GAP, CAREERS_PAGES = 0.4, 80  # seconds between two pages of a job list, and pages at most
+TEASER = 400  # letters: a shorter job text is only the first lines, which don't say who can apply
+_CAREERS_JOB = re.compile(r"<loc>\s*(https://[^<\s]+?/job/([^/<]+)/([^/<]+)/\d+/\d{5,}/?)\s*</loc>", re.I)  # /job/hyderabad/ai-or-ml-engineer/34088/104451018768
+_CAREERS_JOB_2 = re.compile(r"<loc>\s*(https://[^<\s?]+?/job-details/[\d-]+-([^/<?]+)-([^-/<?]+))(?:\?[^<]*)?\s*</loc>", re.I)  # /job-details/2026-166072-data-analyst-pune
+_CAPITALS = re.compile(r"\b(?:ai|ml|genai|llm|qa|it|sql|etl|bi|sap|aws|api|ui|ux|ii|iii|iv|vlsi|asic|soc|rtl|hr|sde|sre|r&d)\b", re.I)
+
+
+def fetch_careers(slug):
+    """A company's own careers site. "careers:<host>" reads the site map it makes for search engines, where a job's address
+    holds its place and title ("careers:<host>|/jobs.xml" when that has another name); "careers:<host>|<path>" reads the
+    numbered pages of its job list (/jobs?page=2), or an Avature search with its filters ("careers:<host>|/en_US/careers/SearchJobs/India/")."""
+    host, _, path = slug.partition("|")
+    rules, r = RobotFileParser(), get(f"https://{host}/robots.txt", headers=OWN_NAME)
+    if r.status_code in (401, 403, 429) or r.status_code >= 500:
+        return _no_board(r)
+    rules.parse(r.text.splitlines() if r.ok else [])
+    if not rules.can_fetch("*", f"https://{host}{path or '/job/'}"):
+        raise RuntimeError("its rules ask programs not to read it")
+    if path and not path.endswith(".xml"):
+        return (_careers_avature if re.search("SearchJobs|listFilterMode", path) else _careers_list)(host, path)
+    r = get(f"https://{host}{path or '/sitemap.xml'}", headers=OWN_NAME)
+    if r.status_code != 200:
+        return _no_board(r)
+    if "<loc>" not in r.text:
+        return None
+
+    def job(found):
+        url, place, title = (html.unescape(x) for x in found)
+        place, title = (re.sub(r"[-_\s]+", " ", unquote(x)).strip().title() for x in (place, title))
+        return dict(title=_CAPITALS.sub(lambda m: m[0].upper(), title), location=place, url=url, apply_url=url, posted=None, description="", source="Company careers site", _detail=("careers", url))
+    found = _CAREERS_JOB.findall(r.text) + [(url, place, title) for url, title, place in _CAREERS_JOB_2.findall(r.text)]
+    return _each(list(dict.fromkeys(found)), job)
+
+
+def _careers_list(host, path):
+    out, seen = [], set()
+
+    def job(card):
+        link = re.search(r'<a\b[^>]*\bjs-view-job\b[^>]*>', card)
+        href = re.search(r'href="([^"]+)"', link[0]) if link else None
+        if not href:
+            return None
+        url = urljoin(f"https://{host}{path}", html.unescape(href[1]))
+        title = strip_html(card[link.end():].partition("</a>")[0])
+        places = re.findall(r'class="[^"]*\bjob-(?:location-item|meta-location)\b[^"]*"[^>]*>([^<]+)<', card) or re.findall(r'<li class="list-inline-item">([^<]+)</li>', card)[:1]
+        day = re.search(r'<time datetime="([^"]+)"', card)
+        return dict(title=title, location="; ".join(re.sub(r"\+ \d+ other locations?", "", " ".join(html.unescape(x).split())).strip() for x in places), url=url, apply_url=url,
+                    posted=parse_date(day[1]) if day else None, description="", source="Company careers site", _detail=("careers", url))
+    for page in range(1, CAREERS_PAGES + 1):
+        r = get(f"https://{host}{path}", params={"page": page}, headers=OWN_NAME, first=PAGE_BYTES)
+        if r.status_code != 200:
+            return PartOfAList(out, f"HTTP {r.status_code}") if out else _no_board(r)
+        new = [j for j in _each(re.split(r'<div class="card card-job\b', r.text)[1:], job) if j and j["url"] not in seen]
+        if not new:
+            return out if out or "job" in r.text else None
+        seen.update(j["url"] for j in new)
+        out += new
+        last = re.search(r'aria-label="Last page (\d+)"', r.text)
+        if last and page >= int(last[1]):
+            return out
+        time.sleep(CAREERS_GAP)
+    return PartOfAList(out, f"only the first {CAREERS_PAGES} pages were read")
+
+
+def _careers_avature(host, path):
+    """A search on an Avature site (Siemens, Siemens Energy, Macquarie), whose pages hold a few jobs each and link to the next ones."""
+    out, seen, url, at = [], set(), f"https://{host}{path}", 0
+
+    def job(card):
+        link = re.search(r'<a\b[^>]*href="([^"]+/(?:Job|Folder)Detail[^"]*)"[^>]*>(.*?)</a>', card, re.S)
+        if not link:
+            return None
+        address = html.unescape(link[1])
+        place = strip_html(_element(card, r'class="[^"]*(?:-|__)location\b[^"]*"')) or strip_html("".join(re.findall(r'alt="[^"]*Location[^"]*"[^>]*>\s*<p>(.*?)</p>', card, re.S)[:1]))
+        day = re.search(r'alt="[^"]*Date[^"]*"[^>]*>\s*<p>(.*?)</p>', card, re.S)
+        place = "" if re.match(r"multiple locations", place, re.I) else re.sub(r"\s*,\s*", ", ", " ".join(place.split()))
+        return dict(title=strip_html(link[2]), location=place, url=address, apply_url=address, posted=parse_date(strip_html(day[1])) if day else None, description="",
+                    source="Company careers site", _detail=("careers", address), _loc_pending=not place)
+    for _ in range(CAREERS_PAGES):
+        r = get(url, headers=OWN_NAME, first=PAGE_BYTES)
+        if r.status_code != 200:
+            return PartOfAList(out, f"HTTP {r.status_code}") if out else _no_board(r)
+        new = [j for j in _each(re.findall(r'<article\b[^>]*\barticle--result\b.*?</article>', r.text, re.S), job) if j and j["url"] not in seen]
+        seen.update(j["url"] for j in new)
+        out += new
+        pages = {int(n): html.unescape(u) for u, n in re.findall(r'href="([^"]*[?&](?:amp;)?(?:folder|job)Offset=(\d+)[^"]*)"', r.text)}
+        at = min((n for n in pages if n > at), default=None)
+        if not new or at is None:
+            return out if out or "article" in r.text else None
+        url = pages[at]
+        time.sleep(CAREERS_GAP)
+    return PartOfAList(out, f"only the first {CAREERS_PAGES} pages were read")
+
+
+def _avature_job(page):
+    """What an Avature job page says: its labelled facts ({"Job ID": "533186", "Posted since": "23-Dec-2026"}) and its text."""
+    facts, text = {}, []
+    for part in re.split(r'<div class="article__content__view__field\b(?!_)[^"]*"\s*>', page)[1:]:
+        label, value = (strip_html(_element(part, rf'class="[^"]*__view__field__{k}\b[^"]*"')) for k in ("label", "value"))
+        if label and len(value) < TEASER:
+            facts.setdefault(label.rstrip(": "), value)
+        elif value:
+            text.append(f"{label}\n{value}" if label else value)
+    return facts, "\n".join(text)
+
+
+def _detail_careers(j, url):
+    """The job's own page: the job data it holds for search engines, or else its main text. (Not for a senior role: its title says enough.)"""
+    if _SENIOR_T.search(j["title"]):
+        j["_link"] = ("LIVE (in feed)", "", "on the company's own job list today")
+        return
+    r = get(url, first=PAGE_BYTES, headers=OWN_NAME)
+    if not r.ok:
+        return
+    jp, parts = _json_ld_job(r.text), re.search(r"data-react-props='([^']*jobDescriptionSection[^']*)'", r.text)
+    if jp:
+        place = _json_ld_place(jp)
+        j["title"], j["description"] = strip_html(as_text(jp.get("title"))) or j["title"], strip_html(as_text(jp.get("description")))
+        j["posted"] = j.get("posted") or parse_date(jp.get("datePosted"))
+        if place:  # some name only the state there, and the city in the address
+            j["location"] = place if j["location"].lower() in place.lower() else f"{j['location']}, {place}"
+    if parts:  # Publicis Sapient: the whole text is with the page's settings
+        about = json.loads(html.unescape(parts[1]))
+        j["description"] = "\n".join(strip_html(about[k].get("body")) for k in ("jobDescriptionSection", "qualificationDescriptionSection") if isinstance(about.get(k), dict))
+    elif not j["description"] and "article__content__view__field" in r.text:  # Avature
+        facts, text = _avature_job(_PAGE_CODE.sub(" ", r.text))
+        level = [f"{k}: {v}" for k, v in facts.items() if re.search(r"experience|career level", k, re.I)]  # "Experience level: Recent College Graduate"
+        j["description"] = "\n".join(level + [text])
+        j["posted"] = j.get("posted") or next((parse_date(v) for k, v in facts.items() if re.search(r"\b(?:date|posted)\b", k, re.I)), None)
+        if j.get("_loc_pending") or not j["location"]:
+            j["location"] = "; ".join(x for k, v in facts.items() if re.search(r"\blocations?\b", k, re.I) for x in v.splitlines())
+    elif not j["description"]:
+        j["description"] = strip_html(_element(_PAGE_CODE.sub(" ", r.text), r'class="[^"]*\bcms-content\b[^"]*"'))
+    if len(j["description"]) < TEASER:
+        j["description"] = ""
+    elif not any(re.search(pat, _shown(r.text)) for pat in CLOSED_MARKERS):
+        j["_link"] = ("LIVE", r.status_code, "")  # it was open a moment ago: no need to ask again
+
+
 def _phenom_job(page):
     """The job that a Phenom page is about, or {} when it has closed."""
     held = re.search(r"phApp\.ddo\s*=\s*(\{.*?\});\s*phApp\.", page, re.S)
@@ -1278,7 +1423,7 @@ def _detail_darwinbox(j, url):
 
 DETAILERS = {"greenhouse": _detail_greenhouse, "freshteam": _detail_freshteam,
              "zohorecruit": _detail_zohorecruit, "darwinbox": _detail_darwinbox,
-             "oracle": _detail_oracle, "eightfold": _detail_eightfold, "successfactors": _detail_successfactors, "phenom": _detail_phenom}
+             "oracle": _detail_oracle, "eightfold": _detail_eightfold, "successfactors": _detail_successfactors, "phenom": _detail_phenom, "careers": _detail_careers}
 
 
 def _walk_facets(facets, parent=None):
@@ -1369,7 +1514,7 @@ def fetch_workday(spec, cities_kw, turns=None):
         all_kw = [k for kws in cities_kw.values() for k in kws]
         for param, desc, fid in facets:
             d = desc.lower()
-            if param and fid and "loc" in param.lower() and (any(k in d for k in all_kw) or "india" in d):
+            if param and fid and "loc" in param.lower() and (any(k in d for k in all_kw) or re.search(r"\bindia\b", d)):  # not "Indiana"
                 by_param.setdefault(param, []).append(fid)
         if by_param:
             p = max(by_param, key=lambda k: len(by_param[k]))
@@ -1468,12 +1613,12 @@ def fetch_amazon(cities):
 FULL_FEEDS = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "smartrecruiters": "SmartRecruiters", "workable": "Workable",
               "keka": "Keka", "freshteam": "Freshteam", "zohorecruit": "Zoho Recruit", "darwinbox": "Darwinbox", "mynexthire": "MyNextHire",
               "zwayam": "Zwayam", "recruitee": "Recruitee", "gem": "Gem", "oracle": "Oracle", "eightfold": "Eightfold", "successfactors": "SuccessFactors", "phenom": "Phenom",
-              "deshaw": "D. E. Shaw careers"}
+              "deshaw": "D. E. Shaw careers", "careers": "Company careers site"}
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby,
             "smartrecruiters": fetch_smartrecruiters, "workable": fetch_workable, "keka": fetch_keka,
             "freshteam": fetch_freshteam, "zohorecruit": fetch_zohorecruit, "darwinbox": fetch_darwinbox,
             "mynexthire": fetch_mynexthire, "zwayam": fetch_zwayam, "recruitee": fetch_recruitee, "gem": fetch_gem,
-            "oracle": fetch_oracle, "eightfold": fetch_eightfold, "successfactors": fetch_successfactors, "phenom": fetch_phenom, "deshaw": fetch_deshaw}
+            "oracle": fetch_oracle, "eightfold": fetch_eightfold, "successfactors": fetch_successfactors, "phenom": fetch_phenom, "deshaw": fetch_deshaw, "careers": fetch_careers}
 PROBE_KINDS = ("greenhouse", "lever", "ashby", "smartrecruiters", "workable")  # where a bare name is looked up
 
 
@@ -1491,15 +1636,16 @@ def _other_work(title, is_other):
     return not any(says_software(job) and not is_other(job) for job in (own_part(title), re.split(r"\s+for\s+", title, maxsplit=1)[0]))
 
 
+def _as_titled(words):
+    """A pattern for role words the way titles have them: "data analyst" is in "Data Analysts" and "Data-Analyst" too."""
+    return "(?:" + "|".join(re.escape(w).replace(r"\ ", r"(?:\s+|-)") for w in words) + ")s?"
+
+
 def match_role(title, roles, excludes):
-    t = " " + title.lower() + " "
+    t = title.lower().replace("_", " ")
     if _other_work(title, lambda x: any(w in f" {x.lower()} " for w in excludes)):
         return None
-    for role, kws in roles.items():
-        for kw in kws:
-            if re.search(r"(?<![a-z])" + re.escape(kw) + r"(?![a-z])", t):
-                return role
-    return None
+    return next((role for role, kws in roles.items() if kws and re.search(r"(?<![a-z])" + _as_titled(kws) + r"(?![a-z])", t)), None)
 
 
 # "Campus Hiring", but not a building: "Mumbai (I-Think Techno Campus)"
@@ -1512,12 +1658,12 @@ EARLY_TITLE = (r"\b(?:interns?|internships?|trainees?|apprentice\w*|freshers?|gr
                r"cyber|information security|technical consultant|solutions? engineer|quality assurance|quality engineer|automation|member of tech|member tech)\w*)\b")
 _EARLY_TITLE = re.compile(EARLY_TITLE.replace("|campus|", f"|{_CAMPUS}|") + r"|(?-i:\bGET\b)", re.I)
 _NOT_TECH_T = re.compile(
-    r"\b(?:sales|marketing|hr|human resources?|talent|recruit\w*|financ\w+|account(?:s|ing|ant|ancy)?|tax\w*|audit|legal|law|procurement|sourcing|purchase|buyer|supply|suppliers?|logistics|shipping|warehouse|stores?|"
+    r"\b(?:sales|marketing|hr|human resources?|(?<!early[ -])talent(?! pool)|recruit\w*|financ\w+|account(?:s|ing|ant|ancy)?|tax\w*|audit|legal|law|procurement|sourcing|purchase|buyer|supply|suppliers?|logistics|shipping|warehouse|stores?|"
     r"mechanical|civil|electrical|chemical|structur\w+|production|manufactur\w*|maintenance|machin\w+|mould\w*|weld\w*|paint\w*|masking|crane|propulsion|hvac|mep|bim|cad|site|field|installation|service engineer|"
     r"quality control|ipqa|nurse|clinical|pharma\w*|medical|bio\w*|lab|hotel|guest|food|kitchen|culinary|housekeeping|front office|customer (?:service|care)|voice process|tele\w*|collections|"
     r"business development|growth|social media|content|graphic|video|animation|3d|2d|artist|cgi|admin\w*|secretar\w*|communications?|public relations?|driver|retail|teach\w*|faculty|professor|curriculum|trainer|"
     r"insurance|underwrit\w*|actuar\w*|compliance|kyc|aml|payroll|event|fashion|merchandis\w*|market research|architecture|urban planner|planning|ca fresher|diploma|iti|homologation|acoustic|solar|oil|gas|people|"
-    r"data (?:operator|entry|collect\w+)|computer operator|ad operations|product (?:support|research)|representative|raters?|annotat\w*|sme|subject matter expert|seo|hardware|hw|training(?! engineer)|course|bootcamp|unpaid|volunteers?|fp&a|shareholder|consumer|designer|game design|bms|project management)\b", re.I)
+    r"data (?:operator|entry|collect\w+)|computer operator|ad operations|product (?:support|research)|representative|raters?|evaluators?|annotat\w*|transportation specialist|project coordinator|coaching|webinar|sme|subject matter expert|seo|hardware|hw|training(?! engineer)|course|bootcamp|unpaid|volunteers?|fp&a|shareholder|consumer|designer|game design|bms|project management)\b", re.I)
 _FAMILY_T = (
     ("AI Engineer", re.compile(r"\b(?:ai|ml|aiml|gen ?ai|agentic|machine learning|deep learning|nlp|llms?|computer vision|image processing|artificial intelligence|generative|fde|forward[- ]deployed)\b", re.I)),
     ("Data Scientist", re.compile(r"\bdata scien", re.I)),
@@ -1525,11 +1671,14 @@ _FAMILY_T = (
     ("Data / Product Analyst", re.compile(r"\b(?:data(?! cent(?:er|re))|analytics|business analy\w+|bi|power bi|reporting|insights|product (?:management|operations|analy\w+|intern|trainee|specialist))\b", re.I)),
     ("Software Engineer", re.compile(r"\b(?:software|developer|programm(?:er|ing)|sde|swe|full[- ]?stack|back[- ]?end|front[- ]?end|web|android|ios|mobile app\w*|python|java|javascript|dot ?net|react|node|angular|php|shopify|flutter|golang|salesforce|power platform|abap|(?:pl/?)?sql|"
                                      r"computer scientist|systems? development engineer|member (?:of )?technical staff|applications? develop\w+)\b|\.net\b", re.I)),
-    (OTHER_TECH, re.compile(r"\b(?:qa|sdet|quality (?:assurance|analyst)|software test\w*|test(?:ing)? (?:engineer|analyst|automation|associate)|automation (?:engineer|test\w*)|devops|sre|site reliability|cloud|cyber\w*|"
-                            r"security (?:engineer|analyst|research\w*|consultant|platform)|embedded|firmware|vlsi|network engineer|it (?:intern|apprentice|development|trainee)|tech(?:nology)? consulting|technology (?:intern|apprentice|analyst|trainee)|"
+    (OTHER_TECH, re.compile(r"\b(?:qa|sdet\d?|quality (?:assurance|analyst)|software test\w*|test(?:ing)? (?:engineer|analyst|automation|associate)|automation (?:engineer|test\w*)|dev[- ]?ops|sre|site reliability|cloud|cyber\w*|"
+                            r"security (?:engineer|analyst|research\w*|consultant|platform)|soc analyst|noc engineer|embedded|firmware|vlsi|network engineer|it (?:intern|apprentice|development|trainee)|tech(?:nology)? consulting|technology (?:intern|apprentice|analyst|trainee)|"
                             r"(?:intern|apprentice|trainee)\W+(?:it|technology)|robotics|research engineer\w*)\b", re.I)))
-_OPEN_T = re.compile(r"\b(?:engineer\w*|technolog\w+|technical|it|r&d|research|consultant|analyst|programmes?|programs?|interns?|internships?|trainees?|campus|freshers?|graduate|systems?|solutions?|platform)\b", re.I)
+_OPEN_T = re.compile(r"\b(?:engineer\w*|technolog\w+|technical|it|r&d|research|consultant|analyst|programmes?|programs?|interns?|internships?|trainees?|campus|freshers?|graduate|systems?|solutions?|platform|applications?)\b|(?-i:\bGET\b)", re.I)
 _SOFTWARE = re.compile(r"\b(?:computer science|software|programming|coding|python|java(?:script)?|sql|html|react|node|cloud|aws|azure|apis?|databases?|data structures|algorithms|machine learning|web|linux|git|scripting|information technology)\b|c\+\+|\.net\b", re.I)
+_SOFTWARE_TOO = re.compile(r"\b(?:typescript|mysql|postgres\w*|mongodb|nosql|angular|data science|data engineering|application develop\w+|rpa|devops|micro-?services|full[- ]?stack|front[- ]?end|back[- ]?end|"
+                           r"docker|kubernetes|sdlc|debugging|operating systems?)\b", re.I)
+_ELECTRONICS = re.compile(r"\b(?:rf|microwave|antennas?|pcbs?|circuits?|analog|schematics?|oscilloscopes?|verilog|vlsi)\b", re.I)
 _HARDWARE = re.compile(r"\b(?:mechanical|civil|electrical|chemical|autocad|solidworks|hvac|plc|welding|machining|assembly line|shop ?floor|production line|tooling|casting|gd&t|hydraulics?|pneumatics?)\b", re.I)
 
 
@@ -1550,10 +1699,10 @@ def _terms(rx, text):
     return {m.group(0).lower() for m in rx.finditer(text or "")}
 
 
-def about_software(text):
+def about_software(text, enough=3):
     """True when a posting's text is plainly about software or data, for titles that don't say ("Graduate Engineer Trainee")."""
-    soft, hard = _terms(_SOFTWARE, text), _terms(_HARDWARE, text)
-    return len(soft) >= 4 and len(soft) > 2 * len(hard)
+    soft = {w.rstrip("s") for rx in (_SOFTWARE, _SOFTWARE_TOO) for w in _terms(rx, text)}  # "database" and "databases" are one word
+    return len(soft) >= enough and len(soft) > 2 * len(_terms(_HARDWARE, text) | _terms(_ELECTRONICS, text))
 
 
 def other_work(title, text):
@@ -1597,10 +1746,8 @@ def fresher_role(title, excludes=()):
     if office_work(t, excludes):
         return None
     family = tech_family(t)
-    if _EARLY_TITLE.search(t):
+    if _EARLY_TITLE.search(t) or _LEVEL1_T.search(t) or coming_years(t):  # ... "Cloud Engineer I", "Technology Consulting - Associate - 2027"; "Systems Engineer I" can be any work
         return family or ("?" if _OPEN_T.search(t) else None)
-    if family and (_LEVEL1_T.search(t) or coming_years(t)):  # "Cloud Engineer I", "Technology Consulting - Associate - 2027"
-        return family
     return "?" if family and _ASSOC_T.search(t) else None  # "Associate, Data Operations" can be software or office work
 
 
@@ -1619,40 +1766,106 @@ def bank_associate(job):
     return bool(_BANKS.search(job.get("company") or "") and re.search(r"\bassociate\b", job["title"], re.I) and not _LEARNER_T.search(job["title"]))
 
 
-# the same names abroad: Hyderabad in Pakistan, the Delhis of New York, Louisiana, California and Iowa, and BLR for Belarus
-_ABROAD = re.compile(r"\bminsk\b.*\bblr\b|\bhyderabad\W+(?:sindh|pakistan)\b|\bdelhi,\s*(?:new york|ny|louisiana|la|california|ca|iowa|ia)\b")
-# a state alone ("Karnataka, India") counts when one of your cities is in it
-_STATES = {"karnataka": "bengaluru bangalore mysuru mysore", "telangana": "hyderabad", "tamil nadu": "chennai coimbatore madurai", "tamilnadu": "chennai coimbatore madurai",
-           "maharashtra": "mumbai pune nagpur", "haryana": "gurugram gurgaon", "uttar pradesh": "noida lucknow", "kerala": "kochi trivandrum thiruvananthapuram",
-           "west bengal": "kolkata", "gujarat": "ahmedabad vadodara", "rajasthan": "jaipur", "andhra pradesh": "visakhapatnam vizag vijayawada",
-           "odisha": "bhubaneswar", "madhya pradesh": "indore bhopal", "punjab": "mohali chandigarh"}
-# "India", "Pan India", "Multiple Locations, India", "Karnataka, India": a place in India that names no city
-_NO_CITY = (r"(?i)^\W*(?:\b(?:india|ind|in|pan|all|across|anywhere|multiple|various|several|any|other|locations?|cities|city|offices?|wide|asia|apac|and|or|"
-            r"hybrid|onsite|remote|wfh|work|from|home|based|virtual|" + "|".join(_STATES) + r")\b\W*)+$")
+# the same names abroad: Hyderabad in Pakistan, the Delhis of New York, Louisiana, California, Iowa and Ontario, BLR for Belarus,
+# the NCR around Manila, Boston's Financial District, and small towns in America
+_ABROAD = re.compile(r"\bminsk\b.*\bblr\b|\bhyderabad\W+(?:sindh|pakistan|pk)\b|\bdelhi,\s*(?:new york|ny|louisiana|la|california|ca|iowa|ia|ontario|on)\b|\bca-delhi\b|"
+                     r"\bncr\W+(?:philippines|ph|manila|makati|taguig|quezon|pasig|wgc|wcc|qc)\b|\bphl?\W+ncr\b|\b(?:philippines|manila|makati|taguig|quezon|pasig|mandaluyong|muntinlupa)\b.*\bncr\b|"
+                     r"\bfinancial district\b|\bmadras\W+(?:or|oregon)\b|\bwhitefield\W+(?:nh|new hampshire|me|maine)\b|\bmalad city\b|\bgolconda\W+(?:il|ill?inois|nv|nevada)\b")
+# The states with their big cities. A state alone ("Karnataka, India") counts when one of your cities is in it, and a place
+# that names another of these cities isn't one of yours.
+_STATES = {"karnataka": "bengaluru bangalore mysuru mysore mangaluru mangalore hubballi hubli belagavi belgaum tumkur udupi", "telangana": "hyderabad warangal", "telengana": "hyderabad",
+           "tamil nadu": "chennai coimbatore madurai trichy tiruchirappalli salem vellore hosur tiruppur erode", "tamilnadu": "chennai coimbatore madurai",
+           "maharashtra": "mumbai pune nagpur nashik nasik kolhapur sambhajinagar aurangabad", "haryana": "gurugram gurgaon faridabad panipat sonipat rohtak jhajjar",
+           "uttar pradesh": "noida ghaziabad lucknow kanpur agra varanasi meerut", "delhi": "delhi", "kerala": "kochi cochin trivandrum thiruvananthapuram kozhikode calicut thrissur kottayam",
+           "west bengal": "kolkata howrah durgapur siliguri", "gujarat": "ahmedabad vadodara baroda surat rajkot gandhinagar sanand", "rajasthan": "jaipur jodhpur udaipur kota",
+           "andhra pradesh": "visakhapatnam vizag vijayawada tirupati guntur nellore", "odisha": "bhubaneswar cuttack", "madhya pradesh": "indore bhopal gwalior jabalpur",
+           "punjab": "mohali chandigarh ludhiana amritsar jalandhar", "assam": "guwahati", "bihar": "patna", "chhattisgarh": "raipur", "goa": "panaji", "himachal pradesh": "shimla",
+           "jharkhand": "ranchi jamshedpur", "uttarakhand": "dehradun haridwar", "puducherry": "pondicherry", "dadra": "silvassa",
+           **dict.fromkeys(("arunachal pradesh", "jammu", "manipur", "meghalaya", "mizoram", "nagaland", "sikkim", "tripura"), "")}
+_STATE_CODES = {"ka": "karnataka", "tg": "telangana", "ts": "telangana", "tn": "tamil nadu", "mh": "maharashtra", "hr": "haryana", "up": "uttar pradesh", "dl": "delhi", "kl": "kerala", "wb": "west bengal",
+                "gj": "gujarat", "rj": "rajasthan", "ap": "andhra pradesh", "or": "odisha", "od": "odisha", "mp": "madhya pradesh", "pb": "punjab", "ch": "punjab", "as": "assam", "br": "bihar",
+                "ct": "chhattisgarh", "cg": "chhattisgarh", "ga": "goa", "hp": "himachal pradesh", "jk": "jammu", "jh": "jharkhand", "uk": "uttarakhand", "ut": "uttarakhand", "ul": "uttarakhand", "py": "puducherry"}
+_IN_AMERICA = set("al ak az ar ca co de fl hi id il ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok pa ri sc sd tx vt va wa wv wi wy dc us usa".split())  # state codes that aren't India's too
+# how a place in India can say its city without naming it: a PIN code ("Haryana, IN, 122002"), or a few letters ("IND CHNN 32", "BOM V")
+_SHORT = {word: re.compile(rf"(?<![a-z\d])(?:{rx})(?![a-z\d])") for word, rx in {
+    "bengaluru": r"56[02]\d{3}|blr|bngl|bng", "hyderabad": r"50[01]\d{3}|hyd", "chennai": r"60[0-3]\d{3}|maa|chnn?", "mumbai": r"400\d{3}|421\d{3}|bom|mum", "pune": r"41[12]\d{3}|4105\d\d|pnq|pun",
+    "noida": r"2013\d\d|noid?", "ghaziabad": r"2010\d\d", "gurugram": r"122\d{3}|gur|ggn", "faridabad": r"121\d{3}", "new delhi": r"110\d{3}|del", "coimbatore": r"641[0-4]\d\d|cjb|cmb"}.items()}
+_MISSPELLED = ("bengaluru", "bangalore", "hyderabad", "secunderabad", "chennai", "mumbai", "gurugram", "gurgaon", "ghaziabad", "faridabad", "coimbatore")  # often: "Hyedrabad", "Bangalor"
+_A_PIN = re.compile(r"(?<!\d)[1-8]\d{5}(?!\d)")
+_SAYS_INDIA = re.compile(r"(?<![a-z])(?:india|(?<!pol\. )(?<!pol\.)(?<!pol )ind(?!\.? ?(?:pk|park|estate|complex|layout|area|zone)\b))(?![a-z])")  # not "Pol. Ind." or "Ind Park": industrial
+# words of a place that name no city, and what the name of an office looks like: "Support Office India", "IN - TDC 1 (IN110)"
+_NAMES_NOTHING = re.compile(r"(?<![a-z])(?:india|ind|in|pan|all|across|over|anywhere|multiple|various|several|any|other|locations?|cities|city|offices?|wide|asia|apac|global|worldwide|international|and|or|na|n/a|"
+                      r"hybrid|on-?site|remote|wfh|work|working|job|role|from|home|based|virtual|not|specific|stated|default|head|main|corporate|registered|support|headquarters?|hq|field|"
+                      + "|".join(_STATES) + r")(?![a-z])|[\W_]+")
+_AN_OFFICE = re.compile(r"\d|(?<![a-z])(?:offices?|tower|twr|park|campus|building|bldg|block|floor|hub|cent(?:er|re))(?![a-z])")
+NO_CITY, REMOTE = "India (city not stated)", "Remote (India)"
+
+
+@functools.lru_cache(200)
+def _any_of(words):
+    return re.compile(r"(?<![^\W\d_])(?:" + "|".join(map(re.escape, words)) + r")(?![^\W\d_])")  # no letter before or after: not the Thane in "Kağıthane"
 
 
 def match_cities(loc, cities_kw):
-    l = (loc or "").lower()
-    if "india" not in l:
+    l = re.sub(r"\bnag[ae]r haveli\b", " ", (loc or "").lower())  # not Haveli in Pune
+    if not re.search("india|telangana", l):
         l = _ABROAD.sub(" ", l)
-    return [c for c, kws in cities_kw.items()
-            if any(re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", l) for k in kws)]
+    return [c for c, kws in cities_kw.items() if kws and _any_of(tuple(k.lower() for k in kws)).search(l)]
 
 
-def where_label(loc, cities_kw, cfg):
-    """Returns (cities matched, label) or ([], None) when the job is not in a wanted place."""
+def where_label(loc, cities_kw, cfg, india=False):
+    """Returns (cities matched, label) or ([], None) when the job is not in a wanted place. `india`: its list says that the job is in India."""
     hit = match_cities(loc, cities_kw)
     if hit:
         return hit, ", ".join(hit)
-    l = (loc or "").lower().strip()
-    if re.search(r"(?<![a-z])(?:india|ind)(?![a-z])", l) or l == "in" or l in _STATES:  # not "Indiana"
-        if cfg.get("accept_remote_india", True) and re.search(r"remote|anywhere|work from home|virtual|\bwfh\b|\bhome[- ]based\b", l):
-            return [], "Remote (India)"
-        if cfg.get("accept_india_unspecified", True) and re.search(_NO_CITY, l):
-            states, mine = [cs.split() for s, cs in _STATES.items() if s in l], {k.lower() for kws in cities_kw.values() for k in kws}
-            if not states or any(mine & set(cs) for cs in states):
-                return [], "India (city not stated)"
+    plain = "".join(c for c in unicodedata.normalize("NFKD", loc or "") if not unicodedata.combining(c)).strip()  # "Telangāna"
+    plain = re.sub(r"(?i)\bwest india (?:docks?|quay)\b", " ", plain)  # in London
+    l = re.sub(r"\([^)]*\)", " ", plain.lower()).strip() or plain.lower()  # "Telangana (Sandoz)"
+    if re.fullmatch(r"\d+ locations?", l):  # its own page says where
+        return [], None
+    parts = [re.sub(r"^ind?-(?=[a-z]{2}$)", "", p.strip()) for p in re.split(r"[,;|()]|\s-\s", l) if p.strip()]  # "IN-TS" is Telangana
+    states = [s for s in _STATES if _any_of((s,)).search(l)] + [_STATE_CODES[p] for p in parts if p in _STATE_CODES]
+    # "Remote, IN" may be Indiana, and "IN, KY, OH" is. A small "in" is the country code of SmartRecruiters
+    says = bool(_SAYS_INDIA.search(plain.lower()) or l in _STATES or "in" in parts and not _IN_AMERICA & set(parts) and (
+        states or any(map(_A_PIN.fullmatch, parts)) or re.search(r"(?:^|[,|;]\s*)in$", plain) or all(len(p) == 2 for p in parts)))
+    if not (says or india):
+        return [], None
+    left = _NAMES_NOTHING.sub(" ", " , ".join(p for p in parts if p not in _STATE_CODES)).strip()
+    if re.search(r"remote|anywhere|work (?:from|at) home|virtual|\bwfh\b|\bhome[- ]based\b", plain.lower()) and (says or not left):
+        return ([], REMOTE) if cfg.get("accept_remote_india", True) else ([], None)
+    mine = {k.lower() for kws in cities_kw.values() for k in kws}
+    if (states and not any(c in mine for s in states for c in _STATES[s].split())) or _any_of(tuple(sorted({c for cs in _STATES.values() for c in cs.split()} - mine))).search(l):
+        return [], None  # another part of India
+    meant = [word for word, rx in _SHORT.items() if rx.search(l)] or [
+        m for w in re.findall(r"[a-z]{6,}", l) for m in _MISSPELLED if m[0] == w[0] and difflib.SequenceMatcher(None, w, m).ratio() > 0.85]  # (not Faizabad)
+    hit = list(dict.fromkeys(c for word in meant for c in match_cities(word, cities_kw)))
+    if hit:
+        return hit, ", ".join(hit)
+    no_name = not left or all(len(p) == 2 for p in parts) or re.search(r"(?:^|[;|])\s*(?:pan |all |across )?india\s*(?:$|[;|])", l)  # "IN; GB; PL", "India; United Kingdom"
+    if cfg.get("accept_india_unspecified", True) and (no_name or not states and (india or "india" in l) and _AN_OFFICE.search(_A_PIN.sub(" ", l))):  # ("IND 3" can be Indianapolis)
+        return [], NO_CITY
     return [], None
+
+
+def places(cities_kw, cfg):
+    """where_label() that remembers the places it has seen: thousands of jobs share a few hundred."""
+    known = functools.lru_cache(20_000)(lambda loc, india: where_label(loc, cities_kw, cfg, india))
+
+    def look(loc, india=False):
+        hit, label = known(loc or "", bool(india))
+        return list(hit), label
+    return look
+
+
+_SITS_IN = re.compile(r"(?im)^\W*(?:\w+ )?locations?(?: ?\(s\))?[\s:*|–—-]+([^\n]{2,60})|\blocations?(?: is| of (?:the )?(?:job|role|work))?\s*[:–—-]+\s*([^\n]{2,60})|"
+                      r"\b(?:based|located|team|group|engineers|offices?|site|cent(?:er|re)(?: of excellence)?) (?:out of|in|at) ([^\n.;]{2,40})|"
+                      r"\b(?:our|the|in|at) ([^\n.;]{3,30}) (?:offices?|hub|campus|cent(?:er|re))\b")
+
+
+def city_it_names(title, text, cities_kw):
+    """The cities that a posting gives in its own words, for when its place names none: "QA Engineer - Chennai", "Location: Pune",
+    "join our team in Mumbai"."""
+    return match_cities(title, cities_kw) or match_cities(" ; ".join("".join(x) for x in _SITS_IN.findall(text or "")), cities_kw)
 
 
 # ----------------------------------------------------------------- can you apply? (checked against your profile)
@@ -1857,7 +2070,7 @@ _INTAKE_T = re.compile(r"(?=.*\b(20(?:2[4-9]|30))\b).*\b(?:development|leadershi
 _LEVEL1_T = re.compile(r"(?<=[A-Za-z] )I\b(?=\s*(?:$|[,(\-–]))|(?<![\w.-])1(?=\s*(?:$|[,(\-–]))|\((?:I|1)\)|"
                        r"(?i:engineer|developer|scientist|programmer)\s?[-–]\s?(?:I|1)\b(?!\s?[-–/&]\s?(?:I|\d))")
 _ASSOC_T = re.compile(r"\bassoc(?:iate)?\b(?!\.?\s+(?:director|manager|principal|vice|vp|partner|architect|lead|(?:dir|mgr|prin)\b))", re.I)
-_EARLY_D = re.compile(r"\b(?:freshers?|fresh graduates?|recent graduates?|new grads?|new graduates?|entry[- ]level(?! (?:proficien\w+|knowledge|understanding|skills?|familiarity|expertise|certificat\w+|experience (?:with|using))\b)|early[- ]career|"
+_EARLY_D = re.compile(r"\b(?:freshers?|(?:fresh|recent|new) (?:(?:college|university|engineering|b\.?tech|computer science|cs) )?grad(?:uate)?s?|not yet graduated|entry[- ]level(?! (?:proficien\w+|knowledge|understanding|skills?|familiarity|expertise|certificat\w+|experience (?:with|using))\b)|early[- ]career|"
                       r"no (?:(?:prior|previous|work|professional|industry|relevant) ){0,2}experience (?:is )?(?:required|needed|necessary|mandatory)|"
                       r"(?:(?<![\s\S])|(?<=\n)|(?<=[.;:!(•*–-] ))(?:(?:prior|previous|work|professional|any) ){0,2}experience (?:is )?not (?:required|needed|necessary|mandatory)|"
                       r"without (?:(?:any|prior|previous|work|professional) ){0,2}experience (?:can|may|are|is|will|should|welcome)|"
@@ -1872,12 +2085,19 @@ _INVITES = re.compile(r"\b(?:freshers?\b[^.\n]{0,90}?|(?:recent|fresh|new) (?:\w
                       r"\bopen (?:to|for) (?:all )?freshers?\b|\bfreshers? only\b|\bonly freshers?\b|\b(?:welcom|accept)\w* freshers?\b", re.I)
 
 
+# "Guide entry-level developers", "lead a team of freshers": that takes someone experienced. ("We train freshers" is an offer.)
+_TEACHES = re.compile(r"(?P<we>\bwe(?:'ll|'re)?\b(?: \w+){0,3} )?\b(?:(?:guid(?:e|es|ing)|coach(?:es|ing)?|train(?:s|ing)?|supervis(?:e|es|ing)|manag(?:e|es|ing)|onboard(?:s|ing)?|teach(?:es|ing)?|groom(?:s|ing)?|"
+                      r"(?:guidance|direction|training|support) to) |lead(?:s|ing)? (?=(?:an? |the |our )?(?:\w+ )?(?:team|group|batch)))"
+                      r"(?:(?:the|an?|our|your|new|other|and|or|/|&|small|young|juniors?|interns?|trainees?|students|less experienced|(?:teams?|groups?|batch(?:es)?) of),? ){0,5}$", re.I)
+
+
 def _early_wording(desc, words=_EARLY_D):
     """The first place where a posting itself says it takes freshers, or None. `words=_INVITES`: only a plain invitation."""
     for m in words.finditer(desc):
         line = desc[desc.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0]
         at = m.start() - (desc.rfind("\n", 0, m.start()) + 1)
-        if not _BLURB.search(line[max(0, at - 110):at + 80]) and not _SLOGAN.search(line[:at]) and "whether you" not in line[at:at + 80].lower():
+        teaches = _TEACHES.search(line[max(0, at - 110):at])
+        if not _BLURB.search(line[max(0, at - 110):at + 80]) and not (teaches and not teaches["we"]) and not _SLOGAN.search(line[:at]) and "whether you" not in line[at:at + 80].lower():
             return m
     return None
 
@@ -2125,9 +2345,47 @@ def _clip(s, n=150):
     return s if len(s) <= n else s[:n - 1].rstrip() + "…"
 
 
+# A posting that names no years may still show that it's for someone who starts out. Of 2,366 Indian tech postings that do name them,
+# this wording was in 13.5% of those for 0-1 years and in 0.8% of those for 3 or more (Dec 2026).
+_GUIDED = re.compile(r"\b(?:under|with|receiv\w+|follow\w*) (?:the |some |close |direct |regular |appropriate )?(?:guidance|supervision|mentorship|mentoring|direction)(?: and \w+)?(?: (?:of|from|by|on)\b|\s*[.,;\n])|"
+                     r"\b(?:guidance|mentorship|mentoring|coaching) (?:from|of|by) (?:the |our |your |an? )?(?:senior|experienced|principal|seasoned|expert|lead|mentors?|team (?:leads?|members?))\b|"
+                     r"\b(?:assist\w*|support\w*|help\w*|learn\w* from|shadow\w*|work\w* (?:closely )?(?:under|alongside)) (?:the |our |an? )?(?:senior|experienced|seasoned) \w+|"
+                     r"\b(?:training|mentorship) (?:will be |is )?(?:provided|given)\b|\bwe(?:'ll| will) (?:train|teach|mentor) you\b|\b(?:start|begin|launch|kick-?start)(?:ing)? (?:of )?your career\b", re.I)
+_STARTS_OUT = [re.compile(x, re.I | re.M) for x in (
+    r"\b(?:basic|foundational|fundamental|theoretical|academic) (?:\w+ )?(?:understanding|knowledge|exposure|familiarity|concepts?|programming|coding|skills?)\b",
+    r"\b(?:willing\w*|eager\w*|desire|keen\w*|passion\w*|zeal|ability|able|attitude|hungry) (?:to|for|about) (?:quickly |continuously )?learn\w*\b|\b(?:quick|fast) learners?\b",
+    r"\b(?:academic|college|university|course|capstone|personal|final[- ]year|internship|hackathon|side) projects?\b|\bcoursework\b|\bhackathons?\b|\binternships?\b",
+    r"(?:^|[\n.;:•*-]\s*)assist(?:ing)? (?:in|with|the)\b")]
+_LEADS = re.compile(r"\b(?:mentor(?:s|ing)?|coach(?:es|ing)?|guid(?:e|es|ing)|lead(?:s|ing)?|manag(?:e|es|ing)|supervis(?:e|es|ing)|train(?:s|ing)?|onboard(?:ing)?) (?:and (?:\w+ ){1,3})?(?:the |an? |other |our |more )?"
+                    r"(?:juniors?|less experienced|team members|engineers|developers|teams?|analysts|others|peers|freshers|new (?:hires|joiners)|cross[- ]functional team)\b|"
+                    r"\b(?:architect(?:s|ing)? (?:and|scalable|the|solutions|end)|set(?:s|ting)? (?:the )?(?:technical )?(?:direction|vision|strategy)|(?:technical|thought) leadership|subject matter expert|"
+                    r"drive (?:the )?(?:strategy|architecture|roadmap|technical)|own(?:s|ing)? (?:the )?(?:end[- ]to[- ]end|roadmap|architecture|delivery|strategy)|stakeholder management|people management|pre-?sales|"
+                    r"minimal (?:supervision|guidance|direction))\b", re.I)
+_SEASONED = re.compile(r"\b(?:extensive|proven|deep|significant|in[- ]depth|advanced|expert(?:[- ]level)?|solid|strong|demonstrated|substantial|rich|considerable|prior|previous|relevant|professional|industry|commercial|"
+                       r"real[- ]world|hands[- ]on|practical|working|production) (?:\w+ ){0,2}?(?:experience|expertise|track record)\b|\bexperienced? (?:in|with|as|building|designing|developing|working|using|leading|integrating)\b|"
+                       r"\bexpertise\b|\btrack record\b|\bexpert (?:in|with|knowledge)\b|\bseasoned\b", re.I)
+_JUNIOR_MARK = "(Reads like a junior role)"  # brief() puts it before the sentence that shows it
+
+
+def reads_junior(text):
+    """The sentence that shows a posting is for someone who starts out ("with guidance from senior team members"), or "". One that also
+    asks to lead others, or for much experience, doesn't count."""
+    if _JUNIOR_MARK in text:
+        return text.partition(_JUNIOR_MARK)[2].strip().split("\n")[0]
+    if _LEADS.search(text):
+        return ""
+    guided, signs, asks = _GUIDED.search(text), [m for m in (rx.search(text) for rx in _STARTS_OUT) if m], len(_SEASONED.findall(text))
+    if not (guided and (asks <= 1 or signs and asks <= 3) or len(signs) >= 2 and asks <= 1 or len(signs) >= 3 and asks <= 3):
+        return ""
+    m = guided or signs[0]
+    line = text[text.rfind("\n", 0, m.start()) + 1:].partition("\n")[0] if "\n" in text else text
+    return next((" ".join(x.split()).strip(" -•*·") for x in _sentences(line) if m[0].strip().lower()[:25] in x.lower()), " ".join(m[0].split()))
+
+
 _PATENT_BLURB = re.compile(r"\b(?:we|our|us|hundreds|thousands|\d{2,}\+?)\b[^.]{0,70}\b(?:patents?|publications?)\b", re.I)  # about the company, not you
 _GRADS = r"(?:recent|fresh|new)\s+(?:college\s+|university\s+)?grad(?:uate)?s?\b"
 _OR_FRESHER = re.compile(rf"\bfreshers?\b|\bfinal[- ]year (?:\w+ )?students?\b[^.;]{{0,30}}\bor\b|\bor\b[^.;]{{0,40}}\b{_GRADS}|\b{_GRADS}[^.;]{{0,30}}\bor\b", re.I)
+_WITH_MBA = re.compile(r"\bexp(?:erience)?,? (?:with|and|\+) (?:an? )?(?:MBA|PGDM)\b(?! (?:students?|graduates?|teams?))", re.I)  # "0-1 years' experience with MBA"
 _WITH_MASTERS = re.compile(r"\s*(?:with|having|from)\s+(?:an?\s+|regular\s+|full[- ]time\s+)*(?:mba|pgdm|master|m\.?\s?tech|post[- ]?graduat|ph\.?\s?d)", re.I)
 # "not for freshers", "except tech freshers", "freshers need not apply" (but not "freshers with no PF account")
 _NOT_FRESHER = re.compile(r"\b(?:not (?:for|open to|suitable for|considering|hiring|accepting)|no|non|except|excluding)[\s-]+(?:(?!experience)\w+[\s-]+)?freshers?\b|"
@@ -2247,7 +2505,7 @@ def assess(title, desc, profile=None, campus=False, manager=False):
                 bare_bachelor = not ys
                 if ys:
                     bach_years.append((min(y[0] for y in ys), ys, clause))
-            elif deg and ys and _ASKS_YEARS.match(clause):  # "5+ years of ML experience, or relevant work in a PhD"
+            elif deg and ys and _ASKS_YEARS.match(clause) and not (_WITH_MBA.search(clause) and "bachelor" not in _degrees(line)):  # "5+ years of ML experience, or relevant work in a PhD"
                 gen_years.append((max(y[0] for y in ys), ys, clause))
             elif deg:
                 if ys and bare_bachelor:
@@ -2375,7 +2633,7 @@ def assess(title, desc, profile=None, campus=False, manager=False):
     elif unread:
         fit, why = "Maybe", "couldn't read the requirements here: open the posting"
     else:
-        fit, why = "Maybe", "no years or degree asked: read the posting"
+        fit, why = "Maybe", NO_YEARS
     if fit in ("Apply", "Stretch") and _LEVEL2_T.search(t) and min_years is None:
         fit, why = "Stretch", "level II role: these usually want 2+ yrs"
     if min_years is None and fit in ("Apply", "Maybe") and not (batch_ok or intern or early_d or campus or intake or fit == "Maybe" and unread):
@@ -2403,6 +2661,10 @@ def assess(title, desc, profile=None, campus=False, manager=False):
         # show the years or the batch asked: "Associate Engineer" postings often want 2-3 years.
         fit, why = "Maybe", ("couldn't read the posting: it's an internship, but check which batch it takes" if intern
                              else "couldn't read the posting: the title looks entry-level, but check the years asked")
+    if why.startswith(NO_YEARS):
+        junior = _clip(reads_junior(desc))
+        if junior:
+            why, out["evidence"] = SEEMS_JUNIOR + why[len(NO_YEARS):], junior
     if fit != "Not eligible":  # what a student should know before applying
         low = desc.lower()
         if ("bond" in low or "agreement" in low) and _BOND.search(desc) and not _NO_BOND.search(desc):
@@ -2455,10 +2717,13 @@ def brief(text, title=""):
             if any(rx.search(sent) for rx in _DECIDES):
                 keep.append(sent)
                 after_heading, found = False, True
-    return _CONTACT.sub("", "\n".join(keep)) if found else READ_IN_FULL
+    junior = reads_junior(text)
+    return _CONTACT.sub("", "\n".join(keep + ([f"{_JUNIOR_MARK} {junior}"] if junior else []))) if found or junior else READ_IN_FULL
 
 
 READ_FIELDS = ("fit", "why", "exp_text", "degree", "batch", "evidence")
+NO_YEARS = "no years or degree asked: read the posting"
+SEEMS_JUNIOR = "doesn't say how many years it wants, but reads like a junior role"
 _READ_NOTE = re.compile(r" \(posting as read on [^)]*\)$")
 
 
@@ -2677,7 +2942,7 @@ def check_workday(job):
 
 FEED_SOURCES = ("Greenhouse", "Lever", "Ashby", "SmartRecruiters", "Workable", "Workday", "Amazon Jobs",
                 "Keka", "Freshteam", "Zoho Recruit", "Darwinbox", "MyNextHire", "Zwayam", "Recruitee", "Gem", "Oracle", "Eightfold", "SuccessFactors", "Phenom",
-                "D. E. Shaw careers")
+                "D. E. Shaw careers", "Company careers site")
 NEGATION = re.compile(r"\b(no|not|never|don't|doesn't|won't|will not|do not|does not|without|any)\b[^.]{0,60}$")
 
 
@@ -2722,6 +2987,8 @@ def legit(job, company_cfg):
 OPEN_JOBS_URL = "https://storage.stapply.ai/jobs/v1/manifest.json"
 OPEN_JOBS_FILE = "fresher_jobs.json"
 OPEN_JOBS_DAYS = 3  # a list that wasn't refreshed for longer than this isn't used
+UNSURE_SHOWN = 5  # openings that don't say who can apply, named per company when someone searches for it
+VAGUE_LISTED = 10  # ... and this many are listed with the others when they come from the company's own job list
 OPEN_JOBS_KINDS = {
     "workday": "Workday", "successfactors": "SuccessFactors", "oracle": "Oracle", "phenom": "Phenom", "eightfold": "Eightfold",
     "avature": "Avature", "taleo_enterprise": "Taleo", "cornerstone": "Cornerstone", "icims": "iCIMS", "jobvite": "Jobvite",
@@ -2729,9 +2996,12 @@ OPEN_JOBS_KINDS = {
     "smartrecruiters": "SmartRecruiters", "greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "workable": "Workable",
     "recruitee": "Recruitee", "bamboohr": "BambooHR", "teamtailor": "Teamtailor", "rippling": "Rippling",
     "talentbrew": "TalentBrew", "pinpoint": "Pinpoint", "jazzhr": "JazzHR", "breezy": "Breezy", "adp": "ADP", "gem": "Gem",
-    "google": "Google careers", "apple": "Apple careers", "meta": "Meta careers", "uber": "Uber careers"}
-_ENTRY_TEXT = (r"(?i)(fresher|entry[- ]level|new grad|recent graduate|fresh graduate|final[- ]year|BATCH_YEARS (batch|graduat|pass)|(batch|graduat[a-z]*|class)( of| in)? BATCH_YEARS|"
-               r"\b0 ?(\+|-|–|to) ?\d{0,2} ?\+? ?(years|yrs)|up ?to (1|2|one|two) (year|yr)|less than (1|one|2|two) year|\b(6|six) months|\b(1|one) ?(\+|-|–|to)? ?\d{0,2} ?\+? ?(year|yr)|no (prior |previous )?experience)")
+    "google": "Google careers", "apple": "Apple careers", "meta": "Meta careers", "uber": "Uber careers", "tesla": "Tesla careers",
+    "brassring": "BrassRing", "jibe": "Jibe", "career_site": "Company careers site"}
+_ENTRY_TEXT = (r"(?i)(fresher|entry[- ]level|(new|recent|fresh) (college |university |engineering |b\.?tech |computer science |cs )?grad|final[- ]year|early[- ](in[- ])?(your[- ]|their[- ])?career|BATCH_YEARS (batch|graduat|pass)|(batch|graduat[a-z]*|class)( of| in)? BATCH_YEARS|"
+               r"\b0 ?(\+|-|–|to)? ?\d{0,2} ?\+? ?(years|yrs)|up ?to ([1-5]|one|two|three) (year|yr)|less than (1|one|2|two) year|\b(6|six) months|\b(1|one) ?(\+|-|–|to)? ?\d{0,2} ?\+? ?(year|yr)|"
+               r"no (prior |previous )?([a-z]+ )?experience)")
+_YEARS_SQL = r"(?i)(\b\d{1,2} ?(\+|plus|-|–|to|or more)? ?\d{0,2} ?\+? ?(or more )?(years?|yrs?)\b|\b(two|three|four|five|six|seven|eight|ten)\b[^.\n]{0,12}years)"
 _TECH_SQL = "|".join(re.sub(r"\(\?![^()]*(?:\([^()]*\)[^()]*)*\)", "", rx.pattern) for _, rx in _FAMILY_T)  # DuckDB has no "not followed by"
 _SENIOR_SQL = r"(?i)\b(senior|sr|lead|leader|staff|principal|manager|mgr|director|head|avp|svp|vp|vice president|architect|chief|iii|iv|professor)\b"
 _AGENCY = re.compile(r"training|academy|academia|institute|bootcamp|consultanc|staffing|recruit|placement|manpower|talent|hiring|\bhr\b|human resource|\bjobs?\b|careers? (?:services|consult)|search partners", re.I)
@@ -2740,15 +3010,49 @@ _SAME_COMPANY = {"tata consultancy services": "TCS", "hcl technologies": "HCLTec
 
 
 def _plain(s):
-    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+    """Only the letters and digits: "Société Générale" -> "societegenerale". Without "and": people write it for "&"."""
+    s = re.sub(r"\band\b", " ", (s or "").lower())
+    return re.sub(r"[^a-z0-9]", "", s if s.isascii() else unicodedata.normalize("NFKD", s))
+
+
+# what stands behind a name, and people leave out: "Bosch Group", "NVIDIA Corporation", "PwC Asia"; "Razorpay Software"
+_LEGAL = r"corporation|corp|incorporated|company|group|se|ag|a/?s|llc|sas|s\.?a\.?|s\.?p\.?a\.?|s\.?a\.?r\.?l\.?|n\.?v\.?|b\.?v\.?|pte|india|asia|apac"
+_FILLER = r"technolog(?:y|ies)|solutions?|software|services?|international|worldwide|analytics|labs?"
+
+
+def _shorter(name, endings):
+    """The name, and then with less and less behind it: "Acme Software (India) SE", "Acme Software SE", "Acme Software", "Acme"."""
+    out = [name, re.sub(r"\s*\([^)]*\)", "", name).strip()]
+    out.append(re.split(r"\s+[-–|:]\s|,\s", out[1])[0])
+    while out[-1]:
+        n = re.sub(rf"(?i)[\s,.\-–|_]+(?:{endings})\W*$", "", out[-1])
+        if n == out[-1]:
+            break
+        out.append(n)
+    return out
+
+
+def company_names(cfg):
+    """The ways to write each company on the lists, as _plain() has them: {"optumunitedhealthgroup", "uhg", "optum" -> "Optum (UnitedHealth Group)"}"""
+    listed, out = [*company_parks(cfg), *cfg["companies"]], {}
+    for n in listed:
+        for short in _shorter(n, _LEGAL)[1:] + [x for x in called(n)[1:] if len(_plain(x)) > 2]:  # ... and "Elevance Health" -> "Carelon (Elevance Health)"
+            out.setdefault(_plain(short), n)
+    others = [(a, n) for n, c in cfg["companies"].items() for a in c.get("also") or []]
+    out |= {_plain(n): n for n in listed} | {_plain(x): n for a, n in others if len(_plain(a)) > 2 for x in (tidy_company(a, {}), a)}
+    out |= {_plain(n): n for n in cfg["companies"]}
+    out |= {f"={a.lower()}": n for a, n in others if len(_plain(a)) <= 2}  # "D&B" only as a whole name: "DB Group" is another company
+    out.pop("", None)  # a name in other letters than ours
+    return out
 
 
 def tidy_company(name, known):
-    """"Birlasoft Limited" -> "Birlasoft", spelled the way the park and company lists spell it."""
-    n = html.unescape(name or "")[:200].strip()
+    """"Birlasoft Limited" -> "Birlasoft", spelled the way the park and company lists spell it. `known`: see company_names()."""
+    n = re.sub(r"(?i)^careers at (?=\w)", "", html.unescape(name or "")[:200].strip())
     for _ in range(3):
         n = _COMPANY_TAIL.sub("", n).strip(" ,.-|")
-    return _SAME_COMPANY.get(n.lower()) or known.get(_plain(n)) or n or (name or "").strip()
+    listed = (known.get(f"={n.lower()}") or next((known[_plain(x)] for x in _shorter(n, f"{_LEGAL}|{_FILLER}") if _plain(x) in known), "")) if known else ""
+    return _SAME_COMPANY.get(n.lower()) or listed or n or (name or "").strip()
 
 
 def _open_jobs_row(kind, status, total=0, matched=0, note=""):
@@ -2757,18 +3061,34 @@ def _open_jobs_row(kind, status, total=0, matched=0, note=""):
 
 def fits_a_fresher(title, text):
     """True when someone who graduates around now, with up to a year of work, could apply."""
-    return _suits(title, text, ("Apply", "Stretch"), degree_level="master", experience_years=1)
+    return _best_fit(title, text, degree_level="master", experience_years=1)["fit"] in ("Apply", "Stretch")
 
 
-def _suits(title, text, fits, **who):
-    year = today().year
+def _best_fit(title, text, **who):
+    """The best verdict that someone who graduates this year, next year or graduated last year would get."""
+    year, best = today().year, None
     for y in (year, year + 1, year - 1):
         verdict = assess(title, text, dict(who, graduation_year=y))
-        if verdict["fit"] in fits:
-            return True
+        if not best or FITS.index(verdict["fit"]) < FITS.index(best["fit"]):
+            best = verdict
         if not verdict["batch"] and not re.search(r"20\d\d", title):  # it names no year, so the others give the same answer
             break
-    return False
+    return best
+
+
+def by_its_text(title, text, excludes=()):
+    """The role family of a job that only its text shows to be tech work for freshers, or None: a "Firmware Engineer" or a
+    "Technical Analyst" with 0-1 years of experience. When a title says nothing ("Specialist"), its text has to say more."""
+    if not text or office_work(title, excludes) or other_work(title, text):
+        return None
+    if not says_software(title) and not about_software(text, 3 if _OPEN_T.search((title or "").replace("_", " ")) else 4):
+        return None
+    return (tech_family(title) or OTHER_TECH) if _best_fit(title, text, degree_level="bachelor", experience_years=0)["fit"] == "Apply" else None
+
+
+def _in_india(country, place):
+    """Whether an opening of the open jobs list is in India. Its country alone doesn't tell: some files give "US" for "Hyderabad, IN"."""
+    return country == "IN" or bool(re.search(r"\bindia\b|\bIND?\b|bengaluru|bangalore|chennai|mumbai|pune|gurgaon|gurugram|noida|coimbatore|telangana|new delhi", place or "", re.I))
 
 
 def for_a_coming_batch(title, text):
@@ -2823,6 +3143,11 @@ def board_of(url):
     return ""
 
 
+def _board_key(spec):
+    """One way to write a job board's address: some of Zoho Recruit's have two (acme, acme.zohorecruit.in)."""
+    return re.sub(r"\.zohorecruit\.(in|com)$", "", spec.lower())
+
+
 class FresherRoles:
     """Picks the fresher-level roles out of any list of postings, by one set of rules. A role that is there twice counts once."""
 
@@ -2830,8 +3155,18 @@ class FresherRoles:
         self.cfg, self.jobs, self.seen, self.asks = cfg, [], {}, functools.lru_cache(None)(brief)
         self.boards = {} if boards is None else boards  # job boards with roles like these: "keka:acme" -> [company, last day it had one for freshers]
         self.spelled = {b.lower(): b for b in self.boards}
+        self.place = places(cfg["cities"], cfg)
+        self.counts, self.unsure = {}, {}  # company -> {job system: [openings in the cities, those in tech, the cities of these]}; company -> its AI, data and software roles that don't say who can apply
         self.excludes = [x.lower() for x in cfg["exclude_title_words"]]
-        self.known = {_plain(n): n for n in company_parks(cfg)} | {_plain(n): n for n in cfg["companies"]}
+        known, spelled = company_names(cfg), {}
+
+        def name_of(company):
+            name = tidy_company(company, known)
+            return spelled.setdefault(_plain(name) or name, name)  # "ACME LABS" and "Acme Labs" are one
+        self.name_of = functools.lru_cache(None)(name_of)
+        self.listed = {*company_parks(cfg), *cfg["companies"]}
+        self.own_boards = {_board_key(a): n for n, c in cfg["companies"].items() for a in c.get("ats") or []}
+        self.same = {}  # see same_board()
         days = cfg.get("max_posting_age_days", 120)
         self.oldest, self.oldest_ours, self.oldest_coming = (today() - dt.timedelta(days=n) for n in ((cfg.get("open_jobs") or {}).get("max_age_days", days), days, COMING_BATCH_DAYS))
 
@@ -2842,9 +3177,36 @@ class FresherRoles:
             seen = self.boards.setdefault(self.spelled.setdefault(board.lower(), board), [company, ""])
             seen[1] = today().isoformat() if fits else seen[1]
 
-    def look(self, title, location):
+    def same_board(self, company, ours):
+        """What to call a company of the open jobs list whose posting is on the job board of `ours`, one of our companies: "SPGI"
+        there is S&P Global. A name that is on our lists itself stays (Elsevier's jobs are on its parent's board)."""
+        if self.name_of(company) in self.listed:
+            return company
+        self.same[company] = ours if self.same.get(company, ours) == ours else ""  # a name that postings on other boards have too ("Careers") tells nothing
+        return ours or company
+
+    def count(self, kind, company, location, openings, tech, india=False):
+        """Notes how many openings a company has in a place on one job system, and how many of them are in tech."""
+        hit, label = self.place(location, india)
+        if label and company and not _AGENCY.search(company):
+            seen = self.counts.setdefault(self.same.get(company) or self.name_of(company), {}).setdefault(kind, [0, 0, set()])
+            seen[0], seen[1] = seen[0] + openings, seen[1] + tech
+            seen[2].update(hit if tech else ())
+
+    def checked(self):
+        """What was found of each company: {name: [openings in the cities, those in tech, AI, data and software roles that don't say who can apply (each once), the newest of these, the cities with tech openings]}"""
+        out = {}
+        for c in sorted({*self.counts, *self.unsure}):
+            # the list often has the same openings twice, from the company's site and from the job system behind it (Uber): the longer one counts
+            found = list(self.counts.get(c, {}).values()) or [(0, 0, ())]
+            openings, tech, where = max(x[0] for x in found), max(x[1] for x in found), {city for x in found for city in x[2]}
+            unsure = sorted(self.unsure.get(c, ()), key=lambda x: x[3], reverse=True)
+            out[c] = [openings, tech, len(unsure), unsure[:UNSURE_SHOWN], sorted(where)]
+        return out
+
+    def look(self, title, location, india=False):
         """(role family or None, whether only its text can tell that it suits a fresher, cities, place)"""
-        hit, label = where_label(location, self.cfg["cities"], self.cfg)
+        hit, label = self.place(location, india)
         role = (match_role(title, self.cfg["roles"], self.excludes) or fresher_role(title, self.excludes)) if label else None
         by_text = bool(label and not role and tech_family(title) and not office_work(title, self.excludes))  # "Firmware Engineer"
         return tech_family(title) if by_text else role, by_text, hit, label
@@ -2856,24 +3218,31 @@ class FresherRoles:
             return False
         if j.get("_loc_pending") or (j.get("_india_only") and re.match(r"\d+ locations?$", j["location"].strip(), re.I)):  # the place is on its own page
             return bool(match_role(title, self.cfg["roles"], self.excludes) or fresher_role(title, self.excludes))
-        return bool(self.look(title, j["location"])[0])
+        return bool(self.look(title, j["location"], j.get("_india_only"))[0])
 
     def add(self, j, company, owner=None, day=None):
         """Adds a posting, with its text, when it is a fresher-level role in one of the cities. Of `owner`, one of the config's
         companies, every opening is added. `day`: when a posting without a date was first seen. True when it suits a fresher."""
         title, text, day = j["title"], j["description"], j["posted"] or day
-        role, by_text, hit, label = self.look(title, j["location"])
+        role, by_text, hit, label = self.look(title, j["location"], j.get("_india_only"))
+        if label and not role:  # "Technical Analyst": its text may tell more
+            role = by_its_text(title, text, self.excludes)
+            by_text = bool(role)
         vague = role == "?" or (not says_software(title) and (not owner or re.search(r"\bassociate engineer\b", title, re.I)))
         if not role or (vague and not about_software(text)) or other_work(title, text):
             return False
         self.saw(j, company)
+        if label == NO_CITY and (named := city_it_names(title, text, self.cfg["cities"])):
+            hit, label = named, ", ".join(named)
         # one job on two career sites, or listed per city. Many companies open every posting with the same long
         # introduction, so what it asks for has to match too
         alike = self.seen.setdefault((_plain(title), _plain(text)[:600]), {})
         twin = next((x for x in alike if x == text or self.asks(x) == self.asks(text)), None)
         if twin:
             job = alike[twin]
-            if job:
+            if isinstance(job, list) and day and day.isoformat() > job[3]:  # it doesn't say who can apply: the newest copy is named
+                job[1:] = [label, j["apply_url"], day.isoformat()]
+            elif isinstance(job, dict):
                 job["cities"] = job["cities"] + [c for c in hit if c not in job["cities"]]
                 job["where"] = ", ".join(job["cities"]) or job["where"]
             return False
@@ -2881,13 +3250,22 @@ class FresherRoles:
         if (old and not (owner and day >= self.oldest_ours)) or has_ended(j) or scam_flags((title + " " + text).lower()):
             return False
         alike[text] = None
-        fits = not old and (_suits(title, text, ("Apply",), degree_level="bachelor", experience_years=0) if by_text else fits_a_fresher(title, text))
+        if old:
+            fits = False
+        elif by_text:
+            fits = _best_fit(title, text, degree_level="bachelor", experience_years=0)["fit"] == "Apply"
+        else:
+            verdict = _best_fit(title, text, degree_level="master", experience_years=1)
+            fits = verdict["fit"] == "Apply" or verdict["fit"] == "Stretch" and says_early(title, text) or verdict["why"].startswith(SEEMS_JUNIOR)
+            if not fits and not owner and verdict["fit"] == "Maybe":
+                alike[text] = [title, label, j["apply_url"], day.isoformat() if day else ""]
+                self.unsure.setdefault(self.name_of(company), []).append(alike[text])
         if fits:
             self.saw(j, company, True)
         if not fits and (by_text or not owner):
             return False
         alike[text] = dict({k: v for k, v in j.items() if k in ("title", "location", "url", "apply_url", "posted", "closes", "source", "via", "board", "_wd_resp")}, description=text[:12000],
-                           company=owner or tidy_company(company, self.known), cities=hit, where=label, role_family=(tech_family(title) or OTHER_TECH) if role == "?" else role,
+                           company=owner or self.name_of(company), cities=hit, where=label, role_family=(tech_family(title) or OTHER_TECH) if role == "?" else role,
                            _fits=fits, _standin=bool(owner), **({"by_text": True} if by_text else {}), **({"first_seen": day.isoformat()} if day and not j["posted"] else {}))
         self.jobs.append(alike[text])
         return fits
@@ -2915,14 +3293,18 @@ def read_dataset(cfg, log=print, pick=None, read=()):
         db = duckdb.connect()
     except Exception as e:  # the list is an extra: a problem with it must not stop the run
         return pick.jobs, [_open_jobs_row("open_jobs", "error", note=f"{type(e).__name__}: {str(e)[:120]}")]
-    words = "|".join(re.escape(k) for kws in cfg["roles"].values() for k in kws)
+    words = _as_titled([k for kws in cfg["roles"].values() for k in kws])
     title_sql, batches = "replace(title, '_', ' ')", f"({today().year}|{today().year + 1})"  # PwC: "IN_Intern_Java Developer_Advisory"
-    # the country isn't asked for here: some files give "US" for "Hyderabad, IN"
-    where = ["(regexp_matches(location, ?) OR (country_iso = 'IN' AND regexp_matches(location, ?)))", f"regexp_matches({title_sql}, ?)", f"NOT regexp_matches({title_sql}, ?)",
+    # the country alone doesn't tell (see _in_india()), and neither do the names of the cities: where_label() decides
+    where = ["(country_iso = 'IN' OR regexp_matches(location, ?))",
+             f"(regexp_matches({title_sql}, ?) OR (regexp_matches(coalesce(description, ''), ?) AND len(list_distinct(regexp_extract_all(lower(coalesce(description, '')), ?))) >= 3))",  # see by_its_text()
+             f"NOT regexp_matches({title_sql}, ?)",
              f"(posted_at IS NULL OR try_cast(posted_at AS TIMESTAMP) >= ? OR (try_cast(posted_at AS TIMESTAMP) >= ? AND regexp_matches({title_sql} || ' ' || coalesce(description, ''), ?)))",
-             f"(regexp_matches({title_sql}, ?) OR regexp_matches(coalesce(description, ''), ?) OR %s)"]
-    args = [r"(?i)\b(" + "|".join(re.escape(k) for kws in cities_kw.values() for k in kws) + r")\b", _NO_CITY, rf"(?i)(\b({words})\b|{EARLY_TITLE}|{_TECH_SQL})", _SENIOR_SQL,
-            pick.oldest.isoformat(), pick.oldest_coming.isoformat(), batches, rf"(?i:{EARLY_TITLE})|\b(I|1|{batches})\b", _ENTRY_TEXT.replace("BATCH_YEARS", batches)]
+             f"(regexp_matches({title_sql}, ?) OR regexp_matches(coalesce(description, ''), ?) OR NOT regexp_matches(coalesce(description, ''), ?) OR %s)"]
+    entry = _ENTRY_TEXT.replace("BATCH_YEARS", batches)
+    args = [r"(?i)\b(india|" + "|".join(re.escape(k) for kws in cities_kw.values() for k in kws) + r")\b", rf"(?i)(\b{words}\b|{EARLY_TITLE}|{_TECH_SQL})",
+            entry, "|".join(rx.pattern for rx in (_SOFTWARE, _SOFTWARE_TOO)), _SENIOR_SQL, pick.oldest.isoformat(), pick.oldest_coming.isoformat(), batches,
+            rf"(?i:{EARLY_TITLE})|\b(I|1|{batches})\b", entry, _YEARS_SQL]
     rows = []
     for kind in opts.get("kinds") or OPEN_JOBS_KINDS:
         meta = files.get(kind)
@@ -2952,10 +3334,11 @@ def read_dataset(cfg, log=print, pick=None, read=()):
             owner, own_sites = ours.get(urlparse(link).netloc) or (None, {})
             if owner:
                 url = link = own_workday_url(link, own_sites)
-            if not link.startswith("https://") or not text or (_AGENCY.search(company or "") and not owner) or (
-                    iso != "IN" and not re.search(r"india|\bIND?\b|bengaluru|bangalore|chennai|mumbai|pune|gurgaon|gurugram|noida|coimbatore|telangana|new delhi", location or "", re.I)):
+            if not link.startswith("https://") or not text or (_AGENCY.search(company or "") and not owner) or not _in_india(iso, location):
                 continue
-            if read and board_of(link).lower() in read:
+            board = board_of(link)
+            company = pick.same_board(company, owner or pick.own_boards.get(_board_key(board)))
+            if read and board.lower() in read:
                 continue
             text = strip_html(text) if re.search(r"<\w+[^>]*>", text) else text
             if exp and (exp, kind) != ("0", "darwinbox"):  # Darwinbox gives 0 when nobody filled it in
@@ -2963,9 +3346,16 @@ def read_dataset(cfg, log=print, pick=None, read=()):
             given = parse_date(posted)  # some systems (SuccessFactors) give no date: use the day the list first had the job
             day = given or (dt.datetime.fromtimestamp(int(uid.replace("-", "")[:12], 16) / 1000, dt.timezone.utc).date() if uid and uid[14:15] == "7" else None)
             n += pick.add(dict(title=title, location=location, url=url or link, apply_url=link, posted=given, closes=closes, description=text,
-                               source=f"{OPEN_JOBS_KINDS.get(kind, kind)}, via Stapply", via=f"stapply:{kind}"), company, owner, day)
+                               source=f"{OPEN_JOBS_KINDS.get(kind, kind)}, via Stapply", via=f"stapply:{kind}", _india_only=iso == "IN"), company, owner, day)
         rows.append(_open_jobs_row(kind, "ok", len(found), n))
         log(f"  {'Open jobs list':<28} {kind:<15} {len(found):>4} jobs, {n} match")
+        try:  # how many openings each company has here, so that the page can say who was checked
+            for iso, *row in db.execute(f"SELECT country_iso, company, location, count(*), count(*) FILTER (WHERE regexp_matches({title_sql}, ?)) FROM read_parquet('{meta['parquet']}') WHERE {where[0]}" + (
+                    " AND coalesce(is_stale, false) = false" if "is_stale" in cols else "") + " GROUP BY ALL", [rf"(?i)(\b({words})\b|{_TECH_SQL})"] + args[:1]).fetchall():
+                if _in_india(iso, row[1]):
+                    pick.count(kind, *row, iso == "IN")
+        except Exception as e:
+            log(f"  Couldn't count the openings in {kind}: {type(e).__name__}: {str(e)[:120]}")
     return pick.jobs, rows
 
 
@@ -3005,9 +3395,7 @@ def read_boards(cfg, pick, systems, log=print, progress=None, minutes=BOARDS_MIN
     start out, the day of the note]}. Those that are old or not for freshers aren't opened again, so each run gets further."""
     notes = {} if notes is None else notes
     names = {BOARD_SYSTEMS[k]: k for k in systems}
-    short = lambda spec: re.sub(r"\.zohorecruit\.(in|com)$", "", spec.lower())  # noqa: E731
-    own = {short(a) for c in cfg["companies"].values() for a in c.get("ats") or []}  # read with the companies' own feeds
-    todo = [(b, *seen) for b, seen in pick.boards.items() if b.partition(":")[0] in names and short(b) not in own]
+    todo = [(b, *seen) for b, seen in pick.boards.items() if b.partition(":")[0] in names and _board_key(b) not in pick.own_boards]  # those are read with the companies' own feeds
     lately, turn = (today() - dt.timedelta(days=30)).isoformat(), today().toordinal() * 997
     todo.sort(key=lambda t: (t[2] < lately, (zlib.crc32(t[0].encode()) + turn) % 1009))  # in another order each day, so a short time limit isn't always for the same ones
     stop, turns, read = time.monotonic() + minutes * 60, WorkdayTurns(), set()
@@ -3040,13 +3428,13 @@ def read_boards(cfg, pick, systems, log=print, progress=None, minutes=BOARDS_MIN
                 except Exception:  # one page that can't be read
                     missed = True
                     continue
-                if j["description"] and not says_early(j["title"], j["description"]):
+                if j["description"] and not says_early(j["title"], j["description"]) and not reads_junior(j["description"]):
                     notes[j["apply_url"]] = ["", today().isoformat()]
                 elif undated and j["posted"]:
                     notes[j["apply_url"]] = [j["posted"].isoformat(), today().isoformat()]
             status, info = j.get("_wd_resp") or (200, {})
             missed = missed or status == 429
-            if j["description"] and info.get("canApply") is not False and says_early(j["title"], j["description"]):
+            if j["description"] and info.get("canApply") is not False:
                 good.append(j)
         return jobs or [], good, missed
 
@@ -3086,8 +3474,16 @@ def read_boards(cfg, pick, systems, log=print, progress=None, minutes=BOARDS_MIN
     return rows, read
 
 
-def read_shared_list(url):
-    """The same roles from the small file that the website's daily run shares: (jobs, run log rows, job systems it covers)."""
+def _checked_row(v):
+    """One company's numbers as FresherRoles.checked() gives them, from a saved file."""
+    openings, tech, unsure, newest, where = v
+    return [int(openings), int(tech), int(unsure), [[one_line(title, 300), one_line(place, 120), as_link(link), one_line(day, 10)] for title, place, link, day in newest if as_link(link)],
+            [one_line(c, 60) for c in where]]
+
+
+def read_shared_list(url, checked=None):
+    """The same roles from the small file that the website's daily run shares: (jobs, run log rows, job systems it covers).
+    What it found of each company goes into `checked`."""
     row = lambda *a, **k: dict(_open_jobs_row("shared list", *a, **k), source="Shared list")  # noqa: E731
     r = None
     try:
@@ -3103,27 +3499,35 @@ def read_shared_list(url):
         return [], [row("error", note=f"HTTP {r.status_code}" if refused else f"{type(e).__name__}: {str(e)[:120]}")], []
     if (today() - made).days > 2:  # the website's run has stopped, so these may have closed
         return [], [row("not read", len(jobs), note=f"the website's list hasn't been refreshed since {_day(shared['date'])}")], []
+    for name, v in (shared.get("checked") or {}).items() if checked is not None and isinstance(shared.get("checked"), dict) else ():
+        try:
+            checked[one_line(name, 120)] = _checked_row(v)
+        except (TypeError, ValueError):  # one odd entry
+            continue
     return jobs, [row("ok", len(jobs), note=f"made by the website's run on {_day(shared['date'])}")], systems
 
 
-def share_open_jobs(jobs, covered, path):
+def share_open_jobs(jobs, covered, path, checked=None):
     """Write what read_shared_list() reads: each role with only the part of its posting that decides who can apply. The
     fresher-level ones are `jobs`; `others` are the rest at the config's Workday companies, except senior titles. `covered`:
-    the job systems and boards they were read from."""
+    the job systems and boards they were read from. `checked`: what was found of each company."""
     keep = ("title", "company", "location", "cities", "where", "role_family", "url", "apply_url", "first_seen", "closes", "source", "via", "board", "by_text")
     def tidy(j):
         return dict({k: j[k] for k in keep if k in j}, posted=j["posted"].isoformat() if j["posted"] else None, description=brief(j["description"], j["title"]), **({"standin": True} if j.get("_standin") else {}))
     out = dict(about="Fresher-level openings in Indian cities from Stapply's public-domain job dataset (github.com/kalil0321/ats-scrapers) and companies' own job boards, picked by Job Finder",
                date=today().isoformat(), read=list(covered), jobs=[tidy(j) for j in jobs if j.get("_fits", True)],
-               others=[tidy(j) for j in jobs if not j.get("_fits", True) and not _SENIOR_T.search(j["title"])])
+               others=[tidy(j) for j in jobs if not j.get("_fits", True) and not _SENIOR_T.search(j["title"])], checked=checked or {})
     _save_json(path, out, ensure_ascii=False, separators=(",", ":"))
 
 
-def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print, refused=(), progress=None):
+def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print, refused=(), progress=None, checked=None, searched=()):
     """This run's fresher roles from the open jobs list, and from the known job boards of the systems it doesn't bring today:
-    (jobs, run log rows, the job systems and boards read). Each is judged by its own text for this profile, and only Apply
-    and Stretch are kept. Of the companies in `refused`, whose own list couldn't be read today, every opening is kept: the
-    best ones first, and only those are checked one by one."""
+    (jobs, run log rows, the job systems and boards read). Each is judged by its own text for this profile, and only Apply,
+    Stretch and those that read like a junior role are kept. Of the companies in `refused`, whose own list couldn't be read
+    today, every opening is kept: the best ones first, and only those are checked one by one. Of those in `searched`, whose
+    own list is too long to read whole, openings that name no years are kept too. What was found of each company goes into
+    `checked`, a dictionary."""
+    checked = {} if checked is None else checked
     opts = cfg["open_jobs"]
     pick = FresherRoles(cfg, known_boards(data_dir) if opts.get("known_boards") else None)
     month_ago = (today() - dt.timedelta(days=30)).isoformat()
@@ -3142,8 +3546,9 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print, refused=(
         rows, covered = directly(ALWAYS_READ)
         jobs, done = read_dataset(cfg, log, pick, set(covered))
         rows, covered = rows + done, covered + [r["feed"] for r in done if r["status"] == "ok"]
+        checked.update(pick.checked())
     elif opts.get("url"):
-        jobs, rows, covered = read_shared_list(opts["url"])
+        jobs, rows, covered = read_shared_list(opts["url"], checked)
         for j in jobs:
             pick.saw(j, j["company"], j["_fits"])
     else:
@@ -3158,7 +3563,7 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print, refused=(
             rows[0]["note"] += "; the app read the job boards itself instead"
     try:
         if opts.get("read_dataset") and covered:  # nothing could be read: the last list is better than an empty one
-            share_open_jobs(jobs, covered, os.path.join(data_dir, OPEN_JOBS_FILE))
+            share_open_jobs(jobs, covered, os.path.join(data_dir, OPEN_JOBS_FILE), checked)
         if opts.get("known_boards"):
             _save_json(os.path.join(data_dir, BOARDS_FILE), {b: " | ".join(seen) for b, seen in sorted(pick.boards.items())}, ensure_ascii=False, indent=0)
             _save_json(os.path.join(data_dir, BOARD_NOTES_FILE), notes, indent=0)
@@ -3167,16 +3572,17 @@ def read_open_jobs(cfg, cities, role_of, profile, data_dir, log=print, refused=(
     mine = []
     for j in jobs:
         j["cities"] = [c for c in j["cities"] if c in cities]
-        if not (role_of(j["title"]) or (j.get("by_text") and role_of(j["title"], j["role_family"]))) or has_ended(j) or not (j["cities"] or j["where"] in ("Remote (India)", "India (city not stated)")):
+        if not (role_of(j["title"]) or (j.get("by_text") and role_of(j["title"], j["role_family"]))) or has_ended(j) or not (j["cities"] or j["where"] in (REMOTE, NO_CITY)):
             continue
         if workday_api(j["url"]):
             j["wd_detail"] = workday_api(j["url"])  # one gentle check with the company itself
         j["where"] = ", ".join(j["cities"]) or j["where"]
         verdict = assess(j["title"], j["description"], profile)
-        good = verdict["fit"] in ("Apply", "Stretch") and not bank_associate(dict(verdict, company=j["company"], title=j["title"]))
+        good = (verdict["fit"] in ("Apply", "Stretch") or verdict["why"].startswith(SEEMS_JUNIOR)) and not bank_associate(dict(verdict, company=j["company"], title=j["title"]))
+        missed = bool(j.get("_standin")) and j["company"] in searched and verdict["fit"] == "Maybe"  # a search by role words can miss it (Genpact)
         j["_standin"] = bool(j.get("_standin")) and j["company"] in refused
-        if j["_standin"] or (good and j.get("_fits", True)):
-            j["_no_check"], j["_order"] = not good, FITS.index(verdict["fit"])
+        if j["_standin"] or missed or (good and j.get("_fits", True)):
+            j["_no_check"], j["_order"] = not (good or missed), FITS.index(verdict["fit"])
             mine.append(j)
     mine.sort(key=lambda j: (j["_no_check"], j["_order"]))
     if not opts.get("read_dataset"):
@@ -3249,6 +3655,8 @@ def plain_note(note):
         return {"401": refused, "403": refused, "429": "The job site asked for fewer requests: it's tried again on the next run"}.get(m.group(1), f"The job site answered with an error ({m.group(1)})")
     if re.search(r"ProxyError|ConnectionError|SSLError|Max retries", note):
         return "Couldn't connect to the job site"
+    if "is down today" in note:
+        return "The job site is down today"
     if "Timeout" in note or "timed out" in note:
         return "The job site took too long to answer"
     if note.startswith("TooMuch"):
@@ -3280,10 +3688,10 @@ def company_parks(cfg):
 
 
 def linkedin_search(company, city):
-    """LinkedIn job search for one company in one city, internship and entry level (a link only: LinkedIn forbids bots)."""
+    """LinkedIn job search for one company in one city ("": all of India), internship and entry level (a link only: LinkedIn forbids bots)."""
     name = re.sub(r"\s*\(.*?\)", "", company).strip() or company
     return (f"https://www.linkedin.com/jobs/search/?keywords={quote(name)}"
-            f"&location={quote(city + ', India')}&f_E=1%2C2")
+            f"&location={quote(city + ', India' if city else 'India')}&f_E=1%2C2")
 
 
 # Internshala category pages per role family; a role not listed here gets LinkedIn internship links only
@@ -3573,7 +3981,9 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         except Exception as e:  # one broken feed must not stop the run
             return task, None, f"{type(e).__name__}: {str(e)[:120]}"
 
-    runlog, raw = [], []
+    place = places(cities_kw, cfg)
+    runlog, raw, on_own = [], [], {}  # on_own: company -> [openings in the cities, those in tech], from its own job list
+    searched = set()  # companies whose own list is too long to read whole
     done = 0
     log(f"Fetching from {len(tasks)} company job feeds for {', '.join(cities)}...")
     prog("Reading company job feeds", 0, len(tasks))
@@ -3640,21 +4050,26 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         display = name
         if probed:
             display = next((j["_company"] for j in jobs if j.get("_company")), None) or name.replace("-", " ").title()
-        n_match = 0
+        n_match, seen_of = 0, on_own.setdefault(display, [0, 0])
         for j in jobs:
             role = role_of(j["title"])
-            if not role:
-                continue
-            hit, label = where_label(j["location"], cities_kw, cfg)
+            hit, label = ([], "pending") if j.get("_loc_pending") else place(j["location"], j.get("_india_only"))  # pending: its place is only on its own page
             if label is None and j.get("_india_only") and re.match(r"^\d+ locations?$", j["location"].strip(), re.I):
                 label = "pending"  # Workday "2 Locations": resolved from the job's own details below
-            if label is None and j.get("_loc_pending"):
-                label = "pending"  # place only on the job's own page
             if label is None:
+                continue
+            if not role and role_of(j["title"], tech_family(j["title"]) or OTHER_TECH):  # not one of the role words: its text may say that it's for freshers
+                role = by_its_text(j["title"], j.get("description"), excludes)
+                j["by_text"] = bool(role)
+            seen_of[0] += 1
+            seen_of[1] += bool(role or tech_family(j["title"]))
+            if not role:
                 continue
             j.update(company=display, role_family=role, cities=hit, where=label)
             raw.append(j)
             n_match += 1
+        if isinstance(jobs, SearchResults):
+            searched.add(display)
         part, odd = isinstance(jobs, PartOfAList), spoilt.get((name, kind, arg))
         note = f"stopped part-way: {jobs.why}" if part else "auto-detected" if probed else ""
         if odd:
@@ -3672,12 +4087,12 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     t_stage = time.monotonic()
 
     # ---- fresher roles at companies these feeds don't cover
-    covered, instead = set(), {}  # job systems and boards read for the open jobs list today, and companies it stands in for
+    covered, instead, on_list = set(), {}, {}  # job systems and boards read for the open jobs list today, companies it stands in for, and what it has of each
     if cfg.get("open_jobs"):
         prog("Reading the open jobs list", 0, 1)
         refused = {r["company"] for r in runlog if r["source"] == "workday" and r["status"] != "ok"}
         try:
-            extra, rows, covered = read_open_jobs(cfg, cities, role_of, profile, data_dir, log=log, refused=refused,
+            extra, rows, covered = read_open_jobs(cfg, cities, role_of, profile, data_dir, log=log, refused=refused, searched=searched, checked=on_list,
                                                   progress=lambda done, total: prog("Reading more job boards", done, total))
         except Exception as e:  # the list is an extra: a problem with it must not stop the run
             extra, rows, covered = [], [_open_jobs_row("open_jobs", "error", note=f"{type(e).__name__}: {str(e)[:120]}")], []
@@ -3725,7 +4140,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
         if key in seen or has_closed(cj, runlog) or has_ended(cj) or off_the_list(cj):
             continue
         in_scope = bool(set(cj.get("cities") or []) & set(cities)) or \
-            (not cj.get("cities") and cj.get("where") in ("Remote (India)", "India (city not stated)"))
+            (not cj.get("cities") and cj.get("where") in (REMOTE, NO_CITY))
         if not in_scope or off_the_open_list(cj, covered):
             continue
         if not role_of(cj.get("title") or "", cj.get("by_text") and cj.get("role_family")):  # config changed since that run, or a role you didn't pick
@@ -3759,6 +4174,13 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             pass
         j.update(sound(j) or {})
         return j
+
+    def read_site(js):
+        """One company's careers site: its pages one at a time, without hurry."""
+        for j in js:
+            detail(j)
+            time.sleep(0 if _SENIOR_T.search(j["title"]) else CAREERS_GAP)
+        return js
 
     turns, busy, pools = WorkdayTurns(), set(), {}
 
@@ -3818,13 +4240,18 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     log(f"  Workday postings read in the last two weeks: {done}; to read now: "
         f"{sum(map(len, first.values()))} for freshers, {sum(map(len, rest.values()))} others")
     with ThreadPoolExecutor(max_workers=8) as ex:
-        others = [ex.submit(detail, j) for j in need if not j.get("wd_detail")]
+        careers = {}
+        for j in need:
+            if (j.get("_detail") or [""])[0] == "careers":
+                careers.setdefault(urlparse(j["_detail"][1]).netloc, []).append(j)
+        others = [ex.submit(read_site, js) for js in careers.values()] + [
+            ex.submit(detail, j) for j in need if not j.get("wd_detail") and (j.get("_detail") or [""])[0] != "careers"]
         for sites, futs in ((first, []), (rest, others)):
             for fut in as_completed(futs + [submit(js) for js in sites.values()]):
                 r = fut.result()
                 done += len(r) if isinstance(r, list) else 1
                 prog("Reading job details", done, len(need))
-        again = [j for j in need if not j.get("wd_detail") and not j.get("description")][:200]
+        again = [j for j in need if not j.get("wd_detail") and not j.get("description") and not j.get("_link")][:200]
         list(ex.map(detail, again))  # a page that fails once in a busy moment mostly opens a minute later
     for pool in pools.values():
         pool.shutdown()
@@ -3847,15 +4274,17 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     kept = []
     for j in jobs:
         if j.get("where") == "pending":
-            hit, label = where_label(j["location"], cities_kw, cfg)
+            hit, label = where_label(j["location"], cities_kw, cfg, j["location"] and j.get("_india_only"))
             before = (cache.get(j["apply_url"] or j["url"]) or {}).get("location")
             if label is None and before:  # its own page can't be read today: an earlier run saw where it is
                 j["location"] = before
-                hit, label = where_label(before, cities_kw, cfg)
+                hit, label = where_label(before, cities_kw, cfg, j.get("_india_only"))
             if label is None:
                 continue
             j["cities"], j["where"] = hit, label
         text = j.get("description")
+        if j.get("where") == NO_CITY and (named := city_it_names(j["title"], text, cities_kw)):
+            j["cities"], j["where"] = named, ", ".join(named)
         if j.get("role_family") == "?" or (text and not j.get("via") and not says_software(j["title"]) and re.search(r"\bassociate engineer\b", j["title"], re.I)):
             if not about_software(text):  # the title doesn't say what the job is ("Graduate Engineer Trainee"): its text does
                 continue
@@ -3896,7 +4325,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             if j.get("via") and j["link_status"] not in ("LIVE", "CLOSED"):  # Workday limits automated checks: trust the list
                 j["link_status"], j["http"], j["link_note"] = "LIVE (in feed)", "", "on today's list of open jobs; the site limits automated checks"
         else:
-            j["link_status"], j["http"], j["link_note"] = check_source(j) or check_link(j["apply_url"] or j["url"])
+            j["link_status"], j["http"], j["link_note"] = j.get("_link") or check_source(j) or check_link(j["apply_url"] or j["url"])
         if "earlier run" not in j["source"] and j["link_status"] in ("NOT CHECKED", "UNREACHABLE"):
             j["link_status"] = "LIVE (in feed)"
             j["link_note"] = ("on today's list of open jobs; " if (j.get("via") or "").startswith("stapply") else "in the company's live job feed today; ") + j["link_note"]
@@ -3967,6 +4396,19 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             new_cache[j["apply_url"] or j["url"]] = d
     remember("jobfinder_cache.json", new_cache, indent=1)
 
+    # A company that seldom says how many years it wants (Xoriant: 48 roles) would bury the others. Some of its roles are
+    # listed, those in the chosen roles first, then the newest. The rest are counted, like those of the open jobs list.
+    vague, held_back = {}, {}
+    for j in jobs:
+        if j["fit"] == "Maybe" and j["why"].startswith(NO_YEARS):
+            vague.setdefault(j["company"], []).append(j)
+    for name, js in vague.items():
+        js.sort(key=lambda j: (j["role_family"] == OTHER_TECH, -(j["posted"].toordinal() if j.get("posted") else 0)))
+        if js[VAGUE_LISTED:]:
+            held_back[name] = js[VAGUE_LISTED:]
+    out = {id(j) for js in held_back.values() for j in js}
+    jobs = [j for j in jobs if id(j) not in out]
+
     # ---- careers pages for companies without a public feed
     careers_rows = []
     for name, c in cfg["companies"].items():
@@ -4011,8 +4453,20 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
                 live_count[(j["company"], c)] = live_count.get((j["company"], c), 0) + 1
     gone = {r["company"] for r in runlog if r["status"] == "not found"} - {r["company"] for r in runlog if r["status"] != "not found"}
 
+    # what was looked at today, company by company: so that a search for one can say why it shows nothing
+    troubled = {r["company"]: r for r in runlog if r["status"] == "error"}
+    checked_rows = []
+    for name in sorted({*on_own, *on_list, *(n for n in troubled if n in cfg["companies"])}, key=str.lower):
+        own, listed_ = on_own.get(name) or [0, 0], on_list.get(name) or [0, 0, 0, [], []]
+        unsure, rest = listed_, held_back.get(name, [])
+        if own[0] or rest:  # from its own list, every opening is among the results, but for those held back above
+            unsure = [0, 0, len(rest), [(j["title"], j["where"], j["apply_url"] or j["url"], j["posted"].isoformat() if j.get("posted") else "") for j in rest[:UNSURE_SHOWN]]]
+        checked_rows.append(dict(company=name, openings=max(own[0], listed_[0]), tech=max(own[1], listed_[1]), unsure=unsure[2],
+                                 newest=[dict(title=t, city=place, link=link, posted=day) for t, place, link, day in unsure[3]],
+                                 note=plain_note(troubled[name]["note"]) if name in troubled and not own[0] and not listed_[0] else ""))
+
     def how_to_see(name, link):
-        if cfg["companies"].get(name, {}).get("ats") and name not in gone:
+        if cfg["companies"].get(name, {}).get("ats") and name not in gone or (on_list.get(name) or [0])[0]:
             return "Live job feed (auto)"
         return "Careers page (open the link)" if link else "LinkedIn search (open the link)"
     park_rows, park_lists = [], []
@@ -4043,16 +4497,16 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
             company_rows.append(dict(company=name, city=city, parks=", ".join(by_city[city]), how=how_to_see(name, link),
                                      link=link or linkedin_search(name, city), openings=live_count.get((name, city), 0),
                                      found_via="; ".join(via) or "Office list"))
-    # companies with live openings in a city where no list names them
+    # and those that no list names, but that have openings there today: for you, or any in tech on the open jobs list
     listed = {(r["company"], r["city"]) for r in company_rows}
-    for (name, city), n in sorted(live_count.items(), key=lambda x: (x[0][0].lower(), x[0][1])):
+    for name, city in sorted({*live_count, *((n, c) for n, found in on_list.items() for c in found[4])}, key=lambda x: (x[0].lower(), x[1])):
         if (name, city) in listed or city not in cities:
             continue
-        cc = cfg["companies"].get(name, {})
+        cc, n = cfg["companies"].get(name, {}), live_count.get((name, city), 0)
         link = (cc.get("careers") or "").replace("{city}", quote(city))
         company_rows.append(dict(company=name, city=city, parks="", how="Live job feed (auto)",
                                  link=link or linkedin_search(name, city), openings=n,
-                                 found_via="; ".join(["Has openings here (job feed)"] + list(cc.get("found_via") or []))))
+                                 found_via="; ".join(["Has openings here (job feed)" if n else "Has tech openings here (open jobs list)"] + list(cc.get("found_via") or []))))
 
     # ---- job board searches (links only: these sites forbid bots)
     boards, fresher = board_links(cities, dict(DEFAULT_PROFILE, **profile).get("graduation_year"), list(role_cfg))
@@ -4071,7 +4525,7 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     shown_roles = list(role_cfg) + ([OTHER_TECH] if any(j["role_family"] == OTHER_TECH for j in out_jobs) else [])
     result = dict(ran_at=started.isoformat(timespec="minutes"), date=today().isoformat(), cities=cities,
                   roles=shown_roles, jobs=out_jobs, runlog=runlog, careers=careers_rows, parks=park_rows, park_lists=park_lists,
-                  companies=company_rows, programmes=programmes,
+                  companies=company_rows, checked=checked_rows, also={n: c["also"] for n, c in cfg["companies"].items() if c.get("also")}, programmes=programmes,
                   boards=boards, fresher_boards=fresher, seconds=int((dt.datetime.now() - started).total_seconds()), timings=timings,
                   probes_skipped=probes_skipped, profile={k: v for k, v in profile.items() if not k.startswith("_")})
     result = apply_skip(result, skip)  # marks them in the park and company lists
@@ -4084,6 +4538,122 @@ def run_search(cfg, cities=None, roles=None, probe=True, data_dir=DATA_DIR, prog
     log(f"Done: {len(out_jobs)} openings ({live} live links, {can} you can apply to) in {result['seconds']}s")
     log("Time per stage: " + ", ".join(f"{k} {v}s" for k, v in timings.items()))
     return result
+
+
+# ----------------------------------------------------------------- why a search shows nothing
+_NO_NAME = {"india", "global", "us", "uk", "philippines", "karnataka", "guangzhou", "globe", "health", "apply", "experienced", "experienced professionals", "p", "i"}  # in brackets behind one
+
+
+def called(name, also=()):
+    """What people call a company, in lower case: "Optum (UnitedHealth Group)" is optum and unitedhealth group, "Acme (India)" only acme."""
+    aside = [re.sub(r"(?i)^(?:formerly|by)\s+", "", x.strip()) for part in re.findall(r"\(([^)]*)\)", name) for x in re.split("[,/]", part)]
+    return [x.strip().lower() for x in (re.sub(r"\s*\([^)]*\)", "", name), *(x for x in aside if x.lower() not in _NO_NAME), *also) if x.strip()]
+
+
+def search_words(text):
+    """What must all be found in an opening's company and title."""
+    return [w for w in (text or "").lower().split() if w not in ("and", "&")]
+
+
+_JOB_WORDS = {"job", "jobs", "career", "careers", "opening", "openings", "vacancy", "vacancies", "hiring"}
+_FIRM_WORDS = {"india", "pvt", "private", "ltd", "limited", "inc"}
+
+
+def asked(text, names, also=None):
+    """A search without the words that say nothing here: "google jobs", and "google india" when Google is one of the companies
+    `names` ("air india" stays)."""
+    def cut(words, last):
+        while len(words) > 1 and words[-1].rstrip(".,") in last:
+            words = words[:-1]
+        return words
+    words = cut(search_words(text), _JOB_WORDS)
+    name = " ".join(cut(words, _FIRM_WORDS))
+    return name if name != " ".join(words) and any(meant(c, name, (also or {}).get(c) or ()) == 0 for c in names) else " ".join(words)
+
+
+def _spaced(name):
+    """Each word with only its letters and digits: "Johnson & Johnson" -> "johnson johnson"."""
+    return " ".join(filter(None, map(_plain, re.split(r"[\s/_-]+", name))))
+
+
+def meant(name, text, also=()):
+    """How well a search means a company: 0 when it is just its name, 1 when the name starts with it, 2 when a later word does,
+    3 when it only has the name in it, None when it doesn't. Spaces, signs and accents don't matter: "united health", "moodys"."""
+    typed = " ".join(search_words(text))
+    q = _spaced(typed)
+    bare = q.replace(" ", "")
+
+    def fits(n):
+        s = _spaced(n)
+        words, p = s.split(), s.replace(" ", "")
+        if p == bare:
+            return 0
+        if len(bare) < 3:
+            return 1 if len(typed) > 2 and n.startswith(typed) else 9  # "s&p"
+        if p.startswith(bare):
+            return 1
+        if any("".join(words[i:]).startswith(bare) for i in range(1, len(words))):
+            return 2
+        return 3 if len(p) > 2 and f" {s} " in f" {q} " else 9
+    best = min(map(fits, called(name, also)), default=9) if bare else 9
+    return best if best < 9 else None
+
+
+def to_search(name, also=()):
+    """What a search for a company looks through: its names, and each again without spaces and signs."""
+    return " ".join([name, *also, *(_plain(n) for n in (name, *also))]).lower()
+
+
+def why_nothing(result, text, most=3):
+    """Why a search for a company shows none of its openings: it was checked and has nothing for freshers, its job list couldn't be
+    read, or nobody reads it. For the best matches to `text`: [{company, say, newest, links}]; [] when no company is called that."""
+    also, day = result.get("also") or {}, _day(result["date"])
+    listed, checked = {}, {r["company"]: r for r in result.get("checked") or []}
+    for r in result.get("companies") or []:
+        listed.setdefault(r["company"], r)
+    found = [(meant(n, text, also.get(n) or ()), -(checked.get(n) or {}).get("openings", 0), n) for n in {*listed, *checked}]
+    here, out = {}, []
+    for j in result.get("jobs") or []:
+        here[j["company"]] = here.get(j["company"], 0) + (j["fit"] != "Not eligible")
+    for far, _, name in sorted(f for f in found if f[0] is not None)[:most]:
+        row, seen = listed.get(name) or {}, checked.get(name)
+        newest, links = [], [("Its entry-level jobs on LinkedIn", linkedin_search(name, ""))]
+        if row.get("link") and "linkedin.com/jobs/search" not in row["link"]:
+            links.insert(0, ("Its careers page", row["link"]))
+        if row.get("how") == SKIPPED:
+            say, links = "is on your skip list, so its openings are hidden. You can change that under Your profile.", []
+        elif far == 3 and here.get(name):  # "google bangalore"
+            say, links = f"has {here[name]} opening{'s' if here[name] > 1 else ''} here, but not with all the words you typed. Search for just its name.", []
+        elif seen and seen["note"]:
+            say = f"couldn't be checked on {day}. {seen['note']}."
+        elif seen and seen["openings"]:
+            n, tech, unsure = seen["openings"], seen["tech"], seen["unsure"]
+            say = f"has {n:,} opening{'s' if n > 1 else ''} in these cities, " + (f"{tech:,} of them in tech. " if tech else "but none in tech ")
+            if tech and unsure:
+                say += f"None says it is for freshers (checked on {day}), but {_no_years(unsure)}. The newest:"
+                newest = seen["newest"]
+            else:
+                say += f"None says it is for freshers (checked on {day})." if tech else f"(checked on {day})."
+        elif seen:
+            say = f"has no openings in these cities (checked on {day})."
+        else:
+            say = "isn't checked, because Job Finder can't read its job list. Look there yourself:"
+        out.append(dict(company=name, say=say, newest=newest, links=links))
+    return out
+
+
+def _no_years(n, more=""):
+    return f"{n:,} {more}AI, data or software role" + (" doesn't say how many years it wants" if n == 1 else "s don't say how many years they want")
+
+
+def others_of(result, text):
+    """When a search shows openings of the company it names: the company's others, which don't say how many years they want."""
+    also, out = result.get("also") or {}, []
+    for r in result.get("checked") or []:
+        n = r["unsure"]  # (each role once: IBM lists some a hundred times)
+        if n and meant(r["company"], text, also.get(r["company"]) or ()) == 0:
+            out.append(dict(company=r["company"], say=f": {_no_years(n, 'more ')}. The newest:", newest=r["newest"], links=[]))
+    return out
 
 
 def load_latest(data_dir=DATA_DIR):

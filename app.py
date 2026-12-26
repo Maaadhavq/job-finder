@@ -193,22 +193,26 @@ with tab_open:
                                help="Titles with intern, internship, trainee or apprentice. Most internships are on "
                                     "Internshala and LinkedIn: see the links in the Job boards tab.")
 
-    view = jobs.copy()
+    also = result.get("also") or {}  # other names of a company
+    f_text = jf.asked(f_text, set(jobs["company"]), also)
+    words = jobs["company"].map(lambda c: jf.to_search(c, also.get(c) or ())) + " " + jobs["title"].str.lower()
+    near = {c for c in set(jobs["company"]) if jf.meant(c, f_text, also.get(c) or ()) in (0, 1)}
+    named = jobs[words.map(lambda w: all(x in w for x in jf.search_words(f_text))) | jobs["company"].isin(near)]  # what the search finds, whatever the filters say
+    view = named.copy()
     if f_city:
         view = view[view["city"].map(lambda v: any(c in v for c in f_city))]
     if f_role:
         view = view[view["role_family"].isin(f_role)]
-    if f_fit:
-        view = view[view["fit"].isin(f_fit)]
     if f_status:
         view = view[view["link_status"].isin(f_status)]
-    if f_text:
-        t = f_text.lower()
-        view = view[view["company"].str.lower().str.contains(t, regex=False) | view["title"].str.lower().str.contains(t, regex=False)]
     if hide_applied:
         view = view[~view["Applied"]]
     if only_intern:
         view = view[view["title"].str.contains(r"(?i)\b(?:intern(?:ship)?s?|trainee|apprentice(?:ship)?)\b", na=False)]
+    hidden = len(view)
+    if f_fit:
+        view = view[view["fit"].isin(f_fit)]
+    hidden -= len(view)
 
     # ---- weekly target and "open the next 5"
     if st.session_state.pop("_saved", False):
@@ -247,9 +251,20 @@ with tab_open:
     cols = ["Applied", "Company", "Role", "City", "Can you apply?", "Why", "Experience asked", "Degree asked", "Apply",
             "Referral", "Link status", "From the posting", "Batch", "Legit check", "Posted", "Apply by", "First seen", "Tech park", "Location",
             "Source", "Notes"]
-    hidden = int((jobs["link_status"].isin(f_status or ALL_STATES) & ~jobs["fit"].isin(f_fit or jf.VERDICTS)).sum())
     st.caption(f"{len(table)} openings shown" + (f" ({hidden} hidden by 'Can you apply?')" if hidden else "")
                + ". Tick **Applied** and add notes to track your applications; they're saved automatically.")
+    if f_text.strip():  # when a company shows nothing, say why
+        its = lambda rows: rows["company"].map(lambda c: jf.meant(c, f_text, also.get(c) or ()) is not None).any()  # noqa: E731
+        if len(named) and (view.empty or its(named) and not its(view)):
+            by = ", ".join(f"{n} {v}" for v, n in ((v, int((named["fit"] == v).sum())) for v in jf.VERDICTS) if n)
+            st.info(f"{len(named)} opening{'s match' if len(named) > 1 else ' matches'} “{plain(f_text)}”, but your filters hide {'some of them' if len(view) else 'them' if len(named) > 1 else 'it'}: {by}. "
+                    "To see everything, empty the filter boxes above.")
+        known = jf.others_of(result, f_text) if len(named) and its(named) else jf.why_nothing(result, f_text) if len(view) <= 30 else []
+        if named.empty and not known:
+            st.info(f"No company here is called “{plain(f_text.strip())}”, and no opening has these words. [Look for it on LinkedIn](<{jf.linkedin_search(f_text.strip(), '')}>)")
+        for c in known:
+            st.info("\n".join([f"**{plain(c['company'])}**{'' if c['say'][0] == ':' else ' '}{c['say']}"] + [f"- [{plain(x['title'])}](<{x['link']}>) · {plain(x['city'])}" for x in c["newest"]]
+                              + ["", " · ".join(f"[{what}](<{url}>)" for what, url in c["links"])]))
     edited = st.data_editor(
         table[cols], hide_index=True, width="stretch", height=560,
         disabled=[c for c in cols if c not in ("Applied", "Notes")],
@@ -316,14 +331,14 @@ with tab_comp:
         how = c2.selectbox("How it's checked", ["Any", "Live job feed (auto)", "Careers page (open the link)",
                                                  "LinkedIn search (open the link)"] + ([jf.SKIPPED] if SKIP else []),
                            key="comp_how")
-        q = c3.text_input("Search company", key="comp_q")
+        q = jf.asked(c3.text_input("Search company", key="comp_q"), set(comp["company"]), also)
         v = comp
         if cc != "All cities":
             v = v[v["city"] == cc]
         if how != "Any":
             v = v[v["how"] == how]
         if q:
-            v = v[v["company"].str.contains(q, case=False, regex=False)]
+            v = v[v["company"].map(lambda c: jf.meant(c, q, also.get(c) or ()) in (0, 1) or all(x in jf.to_search(c, also.get(c) or ()) for x in jf.search_words(q)))]
         if st.checkbox("Only companies with live openings for you", key="comp_open"):
             v = v[v["openings"] > 0]
         st.caption(f"{len(v)} rows shown")

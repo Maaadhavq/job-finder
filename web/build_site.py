@@ -88,14 +88,22 @@ def build(result, out, read=None):
         j["kind"] = kind_of(j["title"], j["fit"])
     jobs.sort(key=lambda j: j["posted"] or j["seen"], reverse=True)  # newest first...
     jobs.sort(key=lambda j: (jf.VERDICTS.index(j["fit"]), not j["status"].startswith("LIVE"), j["role"] == jf.OTHER_TECH))  # ...within each verdict, main roles first
+    names, careers = {}, {}  # what a search for one company says when it shows nothing
+    for r in result.get("checked") or []:
+        names[r["company"]] = [r["openings"], r["tech"], r["unsure"], [[x["title"], x["city"], x["link"], x["posted"]] for x in r["newest"]], r["note"]]
+    for r in result["companies"] if names else []:
+        names.setdefault(r["company"], 0)  # nobody reads its job list
+        if r["link"] and "linkedin.com/jobs/search" not in r["link"]:
+            careers.setdefault(r["company"], r["link"])
     files = {
         "jobs": jobs,
+        "checked": dict(companies=names, careers=careers),
         "companies": [pick(r, same("company", "city", "parks", "how", "openings", "link", "found_via")) for r in result["companies"]],
         "parks": [pick(r, {**same("city", "park", "area", "top20", "list", "company", "how", "openings"), "link": "careers"}) for r in result["parks"]],
         "park_sources": [pick(r, same("city", "park", "list", "source", "url")) for r in result["park_lists"]],
         "runlog": [dict(pick(r, {**same("company", "source", "status", "matched"), "jobs": "jobs_total"}), note=jf.plain_note(r.get("note"))) for r in result["runlog"]],
         "meta": dict(ran_at=ran.astimezone().isoformat(timespec="minutes"), date=date, seconds=result["seconds"], timings=result.get("timings") or {},
-                     cities=result["cities"], roles=result["roles"],
+                     cities=result["cities"], roles=result["roles"], also=result.get("also") or {},
                      profile={k: profile.get(k) for k in ("degree_level", "graduation_year", "experience_years")},
                      programmes=[pick(r, same("company", "programme", "url", "status", "evidence", "changed", "notes")) for r in result["programmes"]],
                      careers=[pick(r, same("company", "city", "parks", "url")) for r in result["careers"]],

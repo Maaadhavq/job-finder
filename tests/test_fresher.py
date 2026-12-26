@@ -330,6 +330,9 @@ class Verdicts(unittest.TestCase):
         self.assertTrue(jf.other_work("Automation Engineer", plant))
         self.assertFalse(jf.other_work("QA Internship", "Open to freshers who have completed a course in software testing."))
         self.assertTrue(jf.office_work("Sourcing Specialist - Supplier Quality Assurance (Chemicals)"))
+        for title in ("AI Evaluators, T2 | Manufacturing SME | Engineers", "Transportation Specialist I, Relay Ops", "Junior Project Coordinator", "She Builds 1:1 Resume & Interview Coaching, India"):
+            self.assertTrue(jf.office_work(title), title)
+        self.assertFalse(jf.office_work("System Development Engineer I, Transportation Finance"))
         cfg = jf.load_config()
         self.assertIsNone(jf.match_role("International Customer Support Specialist in BI BO", cfg["roles"], cfg["exclude_title_words"]))
         self.assertFalse(jf.other_work("Software Engineer, Factory Automation", machines))
@@ -364,6 +367,12 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(fit(title, "You will build software with the team."), want, title)
         self.assertEqual(fit("Software Developer, 2027 Leadership Development Program", "Requirements\n3+ years of experience"), "Not eligible")
 
+    def test_guiding_freshers_is_not_for_freshers(self):
+        for text in ("Estimate tasks and guide entry-level developers.", "Lead a small team of fresh graduates.", "Help hire and train entry-level engineers.", "Provide guidance to junior and entry-level staff."):
+            self.assertEqual(fit("Software Engineer", text), "Maybe", text)
+        for text in ("We hire and train freshers.", "Leading IT company looking for fresh graduates.", "Training will be provided, freshers can apply.", "Entry-level engineers will be guided by seniors."):
+            self.assertEqual(fit("Software Engineer", text), "Apply", text)
+
     def test_senior_words_in_learner_titles(self):
         self.assertEqual(fit("Product Manager Intern", "Join us for a six month internship."), "Apply")
         for title in ("Internship Program Manager", "Data Engineer_Principal", "AVP - Data Science"):
@@ -371,6 +380,21 @@ class Verdicts(unittest.TestCase):
 
 
 class FresherTitles(unittest.TestCase):
+    def test_role_words_in_other_forms(self):  # Netision's "Data Analysts" (0-1 year) went missing over one letter
+        roles, analyst = {"Data / Product Analyst": ["data analyst"], "Software Engineer": ["software engineer", "back-end engineer"]}, "Data / Product Analyst"
+        for title, role in (("Data Analysts", analyst), ("Data-Analyst", analyst), ("IN_Data_Analyst_Advisory", analyst), ("Freshers: Software  Engineers", "Software Engineer"), ("Back-End Engineers (Java)", "Software Engineer"),
+                            ("Data, Analyst", None), ("Data Analysis", None), ("Software Engineering", None)):
+            self.assertEqual(jf.match_role(title, roles, []), role, title)
+
+    def test_the_text_decides_for_titles_that_could_be_any_work(self):
+        for title in ("Systems Engineer I", "Engineer 1", "Design Engineer-1", "Technical Support Engineer I", "Talent Pool- GET/ Fresher", "GET 2027", "Early Talent Program 2027"):
+            self.assertEqual(jf.fresher_role(title), "?", title)
+        for title in ("Systems Engineer", "Financial Analyst 1", "Talent Acquisition Intern", "Field Service Engineer 1"):
+            self.assertIsNone(jf.fresher_role(title), title)
+        ask = "Build and run our cloud software with Python and Linux. %s of experience."
+        self.assertEqual([jf.by_its_text(*x) for x in (("DevOps Engineer", ask % "0-1 years"), ("DevOps Engineer", ask % "3+ years"), ("DevOps Engineer", ""), ("Senior DevOps Engineer", ask % "0-1 years"),
+                                                       ("Accounts Executive", ask % "0-1 years"), ("DevOps Sales Engineer", ask % "0-1 years"))], [jf.OTHER_TECH] + [None] * 5)
+
     def test_tech_titles_are_caught(self):
         for title, role in (("[Backend] Software Engineering Intern", "Software Engineer"), ("Junior AI Analyst", "AI Engineer"), ("FDE Intern", "AI Engineer"), ("Image Processing Intern", "AI Engineer"), ("Cloud Platform Engineer Intern", jf.OTHER_TECH), ("Data Engeering - Interns", "Data Engineer"),
                             ("Apprentice Power BI and SQL Associate", "Data / Product Analyst"), ("Graduate Engineer Trainee", "?"), ("Apprentice - Technology", jf.OTHER_TECH)):
@@ -394,7 +418,7 @@ class FresherTitles(unittest.TestCase):
     def test_level_one_titles_are_for_freshers(self):
         for title, role in (("Cloud Engineer I", jf.OTHER_TECH), ("Computer Scientist-I (Python)", "Software Engineer"), ("Member Technical Staff I", "Software Engineer"), ("Systems Development Engineer I, FO Support", "Software Engineer"),
                             ("Application Development Engineer (I)-PLSQL, Oracle EBS", "Software Engineer"), ("Engineer 1- Embedded SW Quality Test", jf.OTHER_TECH), ("Software Test Engineer I", "Software Engineer"),
-                            ("Cloud Engineer II", None), ("Cloud Engineer", None), ("Design Engineer-1", None), ("Field Service Engineer 1", None), ("Software Engineer-1/2", None), ("Data Engineer ( AWS ) .1", None)):
+                            ("Cloud Engineer II", None), ("Cloud Engineer", None), ("Field Service Engineer 1", None), ("Software Engineer-1/2", None), ("Data Engineer ( AWS ) .1", None)):
             self.assertEqual(jf.fresher_role(title), role, title)
         self.assertEqual([fit(t, "You will build data pipelines with the team.") for t in ("Data Engineer 1", "Data Engineer ( AWS ) .1")], ["Apply", "Maybe"])  # ".1" only numbers a copy
 
@@ -549,7 +573,7 @@ class OpenJobsList(unittest.TestCase):
                cities={"Pune": ["pune"], "Chennai": ["chennai"]}, accept_remote_india=True, accept_india_unspecified=True, open_jobs={"kinds": ["workday"]})
     NEW, OLD = (dt.date.today() - dt.timedelta(days=5)).isoformat(), (dt.date.today() - dt.timedelta(days=200)).isoformat()
 
-    def read(self, *jobs, parquet=None, stale=None, days_old=0):
+    def read(self, *jobs, parquet=None, stale=None, days_old=0, cfg=None, pick=None):
         names = ["title", "company", "location", "country_iso", "posted_at", "uuid", "url", "description", "application_deadline", "experience"]
         base = dict(title="Software Engineer Intern", company="Acme Pvt. Ltd.", location="Pune, India", country_iso="IN", posted_at=self.NEW, uuid=None, url="https://acme.wd1.myworkdayjobs.com/x/job/1", description="Join us for a six month internship.",
                     application_deadline=None, experience=None)
@@ -561,12 +585,39 @@ class OpenJobsList(unittest.TestCase):
                 db.execute(f"COPY jobs TO '{path}' (FORMAT parquet)")
             answer = mock.Mock(json=lambda: {"by_ats": {"workday": {"parquet": parquet or path, "columns": names}}, "stale_sources": stale or {}, "generated_at": f"{jf.today() - dt.timedelta(days=days_old)}T14:30:00Z"})
             with mock.patch.object(jf, "get", return_value=answer):
-                return jf.read_dataset(self.CFG, log=lambda *a: None)
+                return jf.read_dataset(cfg or self.CFG, log=lambda *a: None, pick=pick)
+
+    def test_a_company_is_known_by_its_job_board(self):  # S&P Global is "SPGI" there, Yubi "go-yubi" and eBay "TCGplayer (Apply)"
+        cfg = dict(self.CFG, companies={"S&P Global": {"ats": ["workday:spgi.wd5.myworkdayjobs.com|spgi|SPGI_Careers"]}, "Yubi": {"ats": ["zohorecruit:go-yubi.zohorecruit.in"]}, "Sister": {}})
+        pick, site = jf.FresherRoles(cfg), "https://spgi.wd5.myworkdayjobs.com/SPGI_Careers/job/Pune"
+        jobs, _ = self.read(dict(company="SPGI", url=f"{site}/Intern_1"), dict(company="SPGI", url=f"{site}/Cook_2", title="Cook"),
+                            dict(company="go-yubi", url="https://go-yubi.zohorecruit.in/jobs/Careers/123456789012", description="A six month internship in Java."),
+                            dict(company="Sister Ltd", url=f"{site}/Cook_3", title="Software Engineer Intern", description="An internship in Go."), cfg=cfg, pick=pick)
+        self.assertEqual({j["company"] for j in jobs}, {"S&P Global", "Yubi"})
+        self.assertEqual({name: found[:2] for name, found in pick.checked().items()}, {"S&P Global": [2, 1], "Yubi": [1, 1], "Sister": [1, 1]})  # (one of our companies on another's board keeps its name)
+        pick = jf.FresherRoles(cfg)  # a name that others have too
+        jobs, _ = self.read(dict(company="Careers", url=f"{site}/Intern_1"), dict(company="Careers", url="https://acme.wd1.myworkdayjobs.com/x/job/1", description="A six month internship in Java."), cfg=cfg, pick=pick)
+        self.assertEqual((sorted(j["company"] for j in jobs), [*pick.checked()]), (["Careers", "S&P Global"], ["Careers"]))
 
     def test_a_fresher_role_is_taken(self):
         jobs, rows = self.read({})
         self.assertEqual([(j["company"], j["title"], j["cities"], j["via"], j["source"]) for j in jobs], [("Acme", "Software Engineer Intern", ["Pune"], "stapply:workday", "Workday, via Stapply")])
         self.assertEqual([(r["status"], r["matched"]) for r in rows], [("ok", 1)])
+
+    def test_a_text_can_say_what_a_title_doesn_t(self):  # Apple's "Technical Analyst", Infineon's "Specialist": both for 0-2 years
+        ask, little, much = "Requirements\n%s of experience. ", "You will write SQL and Python for our cloud.", "You will build web software with Python, SQL and Docker."
+        jobs, _ = self.read(dict(title="Technical Analyst", description=ask % "0-1 years" + little), dict(title="Technical Consultant", description=ask % "4+ years" + much, company="Beta"),
+                            dict(title="Specialist", description=ask % "0-1 years" + much, company="Gamma"), dict(title="Specialist", description=ask % "0-1 years" + little, company="Delta"),
+                            dict(title="Sales Specialist", description=ask % "0-1 years" + much, company="Epsilon"), dict(title="Specialist", description=much, company="Zeta"))
+        self.assertEqual([(j["company"], j["title"], j["role_family"], j["by_text"]) for j in jobs], [("Acme", "Technical Analyst", jf.OTHER_TECH, True), ("Gamma", "Specialist", jf.OTHER_TECH, True)])
+
+    def test_an_office_s_name_instead_of_the_city(self):  # UPS gives "IN - TDC 1 (IN110)" for Chennai
+        pick, ask, tower = jf.FresherRoles(self.CFG), "A six month internship. You will build web services in %s.", dict(location="IN - TDC 1 (IN110)")
+        jobs, _ = self.read(dict(tower, description=ask % "Java"), dict(tower, title="Software Engineer Intern - Chennai", description=ask % "Go"),
+                            dict(tower, description=ask % "Rust" + " You will join our team in Pune."), dict(location=None, description=ask % "Ruby"),
+                            *(dict(location=place, description=ask % "Kotlin and " + place) for place in ("Kolkata Office 2", "Dharmapuri, India", "Santa Clara")), pick=pick)
+        self.assertEqual([j["where"] for j in jobs], [jf.NO_CITY, "Chennai", "Pune", jf.NO_CITY])
+        self.assertEqual({name: found[:2] for name, found in pick.checked().items()}, {"Acme": [4, 4]})  # (the other places aren't counted)
 
     def test_other_jobs_are_left_out(self):
         jobs, _ = self.read(dict(title="Software Engineer", description="Requirements\n5+ years of experience in software development, not for freshers."), dict(location="Austin, Texas", country_iso="US"),
@@ -616,6 +667,9 @@ class OpenJobsList(unittest.TestCase):
 
     def test_a_wrong_country_does_not_hide_a_job(self):
         self.assertEqual([j["cities"] for j in self.read(dict(location="Pune, IN", country_iso="US"))[0]], [["Pune"]])
+        for place, where in (("IND07", jf.NO_CITY), ("IN; Makati City, NCR, PH", None), ("DEL SP", "Delhi NCR"), ("Indore Office 2", None)):  # the list says it's in India
+            self.assertEqual(jf.where_label(place, jf.load_config()["cities"], self.CFG, True)[1], where, place)
+        self.assertEqual([j["where"] for j in self.read(dict(location="Poland; India", country_iso="PL"), dict(location="Warsaw", country_iso="PL", description="An internship in Go."))[0]], [jf.NO_CITY])
         with mock.patch.dict(self.CFG, cities={"Hyderabad": ["hyderabad"], "Delhi NCR": ["delhi"]}):
             abroad = [dict(location=place, country_iso=country, url=f"https://acme.wd1.myworkdayjobs.com/x/job/{country}") for place, country in (("Hyderabad, Sindh, Pakistan", "PK"), ("Hyderabad", "PK"), ("Delhi, NY", "US"))]
             self.assertEqual(self.read(*abroad)[0], [])
@@ -717,6 +771,20 @@ class SharedList(unittest.TestCase):
                 jobs = jf.read_open_jobs(dict(self.CFG, open_jobs={"url": "https://site.example/list.json"}), ["Pune"], lambda t: "Software Engineer", FRESHER, "", log=lambda *a: None, refused=refused)[0]
             self.assertEqual([(j["title"], j["_no_check"]) for j in jobs], [(t, t != "Software Engineer") for t in titles])
 
+    def test_a_list_too_long_to_read_whole_can_miss_roles_that_name_no_years(self):
+        """Genpact has 1,637 Indian openings, so its own list is searched by role words: "Full stack Engineer 4A" isn't found."""
+        other = dict(self.JOB, url="https://acme.wd1.myworkdayjobs.com/en-US/x/job/2", _fits=False, _standin=True)
+        unsure, asks_five = dict(other, title="Software Engineer 4A", description="Requirements\nGood knowledge of Java"), dict(other, title="Software Engineer 2", description="Requirements\n5+ years of experience in Java")
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, jf.OPEN_JOBS_FILE)
+            jf.share_open_jobs([self.JOB, unsure, asks_five], ["workday"], path)
+            with open(path, encoding="utf-8") as f:
+                shared = json.load(f)
+        for searched, titles in (((), ["Software Engineer"]), ({"Acme"}, ["Software Engineer", "Software Engineer 4A"])):
+            with mock.patch.object(jf, "get", return_value=mock.Mock(json=lambda: json.loads(json.dumps(shared)))):
+                jobs = jf.read_open_jobs(dict(self.CFG, open_jobs={"url": "https://site.example/list.json"}), ["Pune"], lambda t: "Software Engineer", FRESHER, "", log=lambda *a: None, searched=searched)[0]
+            self.assertEqual([(j["title"], j["_no_check"], j["_standin"]) for j in jobs], [(t, False, False) for t in titles])
+
     def test_only_the_deciding_lines_are_shared(self):
         self.read()
         text = self.shared["jobs"][0]["description"]
@@ -760,13 +828,13 @@ class AWholeRun(unittest.TestCase):
         self.assertEqual({link.rsplit("/", 1)[1]: seen.get(link) for link in answers}, dict(Open_R1=("LIVE", "2099-01-31"), Gone_R2=("CLOSED", ""), Busy_R3=("LIVE (in feed)", ""), open=("LIVE", ""),
                                                                                            filled=("CLOSED", ""), certificate=("LIVE (in feed)", "")))
 
-    def run_feeds(self, feeds, folder, answer, ends="2099-01-31", **posted):
+    def run_feeds(self, feeds, folder, answer, ends="2099-01-31", place="2 Locations", **posted):
         """Jobs by link after a run on companies' own Workday lists ({company: [titles]}); `answer(n)` gives the nth answer's code."""
         info, asked = json.dumps({"jobPostingInfo": dict(jobDescription="Requirements\n0-1 years of experience in Java", canApply=True, location="Pune", endDate=ends)}), []
 
         def feed(spec, *rest):
             host, name, _ = spec.split("|")
-            return [dict(title=t, location="2 Locations", url=f"https://{host}/x/job/{t}", apply_url="", posted=posted.get("posted"), description="", source="Workday", _india_only=True,
+            return [dict(title=t, location=place, url=f"https://{host}/x/job/{t}", apply_url="", posted=posted.get("posted"), description="", source="Workday", _india_only=True, _loc_pending=not place,
                          wd_detail=f"https://{host}/wday/cxs/{name}/x/job/{t}") for t in feeds[name]]
 
         def get(url, **kw):
@@ -776,6 +844,24 @@ class AWholeRun(unittest.TestCase):
         with mock.patch.object(jf, "get", side_effect=get), mock.patch.object(jf, "fetch_workday", side_effect=feed), mock.patch.object(jf.WorkdayTurns, "GAP", 0), mock.patch.object(jf.WorkdayTurns, "REST", 0):
             jobs = jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)["jobs"]
         return {j["title"]: j for j in jobs}, asked
+
+    def test_a_company_s_own_list_is_judged_by_its_texts_too(self):
+        texts = {"DevOps Engineer": "0-1 years of experience with AWS, Docker and Linux.", "Cloud Engineer": "5+ years of experience with AWS, Docker and Linux.", "Software Engineers": "0-1 years of experience in Java.",
+                 "Office Assistant": "0-1 years of experience."}
+        feed = [dict(title=t, location="Pune", url=f"https://acme.example/{n}", apply_url=f"https://acme.example/{n}", posted=jf.today(), description="Requirements\n" + x, source="Lever") for n, (t, x) in enumerate(texts.items())]
+        cfg = dict(self.CFG, open_jobs={}, companies={"Acme": {"ats": ["lever:acme"]}})
+        page = mock.Mock(status_code=200, text="Apply now", url="https://acme.example/", headers={"content-type": "text/html"})
+        lists = mock.Mock(side_effect=[feed, RuntimeError("HTTP 500")])  # the second time its list can't be read: the openings are remembered
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(jf.FETCHERS, lever=lists), mock.patch.object(jf, "get", return_value=page):
+            for again in ("", " (earlier run)"):
+                found = {j["title"]: (j["role_family"], j["fit"], j["source"]) for j in jf.run_search(cfg, probe=False, data_dir=folder, log=lambda *a: None)["jobs"]}
+                self.assertEqual(found, {"DevOps Engineer": (jf.OTHER_TECH, "Apply", "Lever" + again), "Software Engineers": ("Software Engineer", "Apply", "Lever" + again)})
+
+    def test_a_list_without_places(self):  # Accenture's: each job's own page says where it is
+        for code, where in ((200, ["Pune"]), (429, [])):
+            with tempfile.TemporaryDirectory() as folder:
+                jobs, _ = self.run_feeds({"acme": ["Software Engineer Intern"]}, folder, lambda n: code, place="")
+            self.assertEqual([j["where"] for j in jobs.values()], where)
 
     def test_fresher_postings_are_read_before_workday_refuses(self):
         feeds = {"big": [f"Software Engineer {n}" for n in "ABCDEF"], "small": ["Software Engineer G", "Software Engineer Intern", "Junior Software Engineer"]}

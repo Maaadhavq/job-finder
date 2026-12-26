@@ -1,5 +1,5 @@
 {
- "_help": "Edit to change cities, roles, tech parks or companies. 'ats' entries: greenhouse:<slug>, lever:<slug>, ashby:<slug>, smartrecruiters:<slug>, workable:<slug>, workday:<host>|<tenant>|<site>, keka:<slug>, zohorecruit:<slug or address>, freshteam:<slug>, darwinbox:<slug>, mynexthire:<slug>, recruitee:<slug or address>, gem:<slug>, zwayam:<careers address>, successfactors:<careers address>, eightfold:<careers address>, phenom:<careers address>/<country>/<language>, oracle:<host>|<site>, amazon, deshaw. 'careers' may contain {city}. 'probe' slugs are auto-detected on every supported job system.",
+ "_help": "Edit to change cities, roles, tech parks or companies. 'ats' entries: greenhouse:<slug>, lever:<slug>, ashby:<slug>, smartrecruiters:<slug>, workable:<slug>, workday:<host>|<tenant>|<site>, keka:<slug>, zohorecruit:<slug or address>, freshteam:<slug>, darwinbox:<slug>, mynexthire:<slug>, recruitee:<slug or address>, gem:<slug>, zwayam:<careers address>, successfactors:<careers address>, eightfold:<careers address>, phenom:<careers address>/<country>/<language>, oracle:<host>|<site>, careers:<careers address> (its site map), careers:<careers address>|<path of its job list or site map>, amazon, deshaw. 'careers' may contain {city}. 'also': other names of the company, as job lists write them and as people search for them. 'probe' slugs are auto-detected on every supported job system.",
  "profile": {
   "_help": "Example profile. Set your own in the app's sidebar (Your profile → Save profile); it is saved to profile.json, which overrides this and is not committed.",
   "degree": "B.Tech / B.E.",
@@ -51,7 +51,23 @@
    "peenya",
    "devanahalli",
    "ecity",
-   "bagmane"
+   "bagmane",
+   "malleshwaram",
+   "malleshwara",
+   "hoskote",
+   "hosakote",
+   "doddaballapura",
+   "doddaballapur",
+   "devanahally",
+   "anekal",
+   "nelamangala",
+   "muthanallur",
+   "singahalli",
+   "dommalur",
+   "banglorenorth",
+   "bgnorth",
+   "mantri commercio",
+   "karle tech park"
   ],
   "Hyderabad": [
    "hyderabad",
@@ -93,7 +109,16 @@
    "malkajgiri",
    "shamshabad",
    "rangareddy",
-   "ranga reddy"
+   "ranga reddy",
+   "gachchibowli",
+   "khajaguda",
+   "nanakaramguda",
+   "ameenpur",
+   "balanagar",
+   "golconda",
+   "patancheru",
+   "penjerla",
+   "bongloor"
   ],
   "Chennai": [
    "chennai",
@@ -136,7 +161,24 @@
    "kanchipuram",
    "kancheepuram",
    "thiruvallur",
-   "tiruvallur"
+   "tiruvallur",
+   "shivaji gardens",
+   "oggiyamduraipakkam",
+   "semmanjeri",
+   "madipakkam",
+   "pallikaranai",
+   "pallikarnai",
+   "chetpet",
+   "alwarpet",
+   "mambalam",
+   "purasawakkam",
+   "tondiarpet",
+   "mudichur",
+   "padappai",
+   "chengalpet",
+   "chenglepet",
+   "ennore",
+   "kakkalur"
   ],
   "Mumbai": [
    "mumbai",
@@ -182,7 +224,17 @@
    "dombivli",
    "ambernath",
    "bhiwandi",
-   "vasai"
+   "vasai",
+   "mumbia",
+   "mira bhayandar",
+   "bhayandar",
+   "mira road",
+   "dombivali",
+   "kalwe",
+   "kalwa",
+   "oberoi garden city",
+   "silver metropolis",
+   "raheja tipco"
   ],
   "Pune": [
    "pune",
@@ -214,7 +266,17 @@
    "nigdi",
    "chakan",
    "talegaon",
-   "ranjangaon"
+   "ranjangaon",
+   "haveli",
+   "erandwane",
+   "maval",
+   "lonikand",
+   "badhalwadi",
+   "nanekarwadi",
+   "bhamboli",
+   "kurli",
+   "kanhe",
+   "jambe"
   ],
   "Delhi NCR": [
    "delhi",
@@ -246,7 +308,11 @@
    "dl, india",
    "dl, in",
    "dl,in",
-   "india, dl"
+   "india, dl",
+   "dadri, uttar pradesh",
+   "dadri, up",
+   "dundahera",
+   "sidhrawali"
   ],
   "Coimbatore": [
    "coimbatore",
@@ -526,7 +592,7 @@
      "InfoCepts",
      "Intelizign",
      "Arcadia",
-     "Miramed Ajuba",
+     "Coronis Health (formerly Ajuba)",
      "Effivity",
      "SightSpectrum",
      "RAVSoft Solutions",
@@ -565,7 +631,7 @@
      "Lennox India Technology Centre",
      "Hubbell",
      "MindSprint Digital",
-     "Navis",
+     "Kaleris",
      "NexInfo",
      "SPAN Technology",
      "Synamedia",
@@ -631,7 +697,7 @@
      "SunTec",
      "SuperOps",
      "TCS",
-     "Thryve Digital Health",
+     "enGen (formerly Thryve Digital Health)",
      "Toast",
      "Wolters Kluwer"
     ],
@@ -657,7 +723,7 @@
      "ABN Amro",
      "Visteon",
      "Alight Solutions",
-     "Merrill",
+     "Toppan Merrill",
      "AIGSS",
      "Dell",
      "iSharp",
@@ -667,7 +733,7 @@
      "CohnReznick",
      "Dedalus India",
      "FE fundinfo",
-     "HPE",
+     "Hewlett Packard Enterprise (HPE)",
      "HVCC",
      "IBM",
      "Indium Software",
@@ -708,7 +774,7 @@
     "companies": [
      "Accenture",
      "Aptiv",
-     "Atos Syntel",
+     "Atos",
      "Barclays",
      "Beyond Universe Software",
      "Blend Labs",
@@ -738,7 +804,7 @@
      "IBM",
      "IDP Education",
      "Illumine Industries",
-     "Intelsat",
+     "SES",
      "Kyyba",
      "L&T Technology Services",
      "LTIMindtree",
@@ -755,7 +821,6 @@
      "Purchasing Power",
      "Secova",
      "Sectigo",
-     "SES",
      "SitusAMC",
      "Societe Generale",
      "Solartis",
@@ -805,20 +870,18 @@
      "Apollo",
      "Arvees Systems",
      "Aspire Systems",
-     "Atos Syntel",
+     "Atos",
      "Capgemini",
      "CareVoyant",
      "CES",
      "Changepond",
-     "Changepond Technologies",
      "Cognizant",
      "Computech",
      "Cornet Technologies",
      "Data Patterns",
      "Decatrend Technologies",
      "Excelacom",
-     "Financial Software & Systems",
-     "FSS",
+     "FSS (Financial Software & Systems)",
      "Hexaware",
      "Hi-Tech Software Solutions",
      "Intellect Design Arena",
@@ -1003,7 +1066,6 @@
      "TCS",
      "Vee Healthtek",
      "Vembu",
-     "Vembu Technologies",
      "Virtusa",
      "Wells Fargo"
     ],
@@ -1076,7 +1138,7 @@
      "ThinkEquity",
      "Tata Elxsi",
      "Villgro",
-     "XMOS Semiconductor",
+     "XMOS",
      "GE Vernova",
      "Vortex Engineering",
      "One Fourth Labs",
@@ -1102,7 +1164,7 @@
     "companies": [
      "Cognizant",
      "Capgemini",
-     "Ajuba",
+     "Coronis Health (formerly Ajuba)",
      "UST",
      "Cisco"
     ],
@@ -1206,7 +1268,6 @@
      "HFG Entertainment",
      "Hinduja Tech",
      "Logitrans Technology",
-     "Mobius",
      "Mobius Knowledge Services",
      "Movate",
      "NAF Technology Services",
@@ -1436,14 +1497,14 @@
      "L Brands",
      "Victoria's Secret",
      "Lowe's",
-     "Oracle Health (Cerner)",
+     "Oracle",
      "Hudson's Bay Company",
      "Harman",
      "Rolls-Royce",
      "IBM",
      "Justdial",
      "GlobalFoundries",
-     "L&T",
+     "Larsen & Toubro (L&T)",
      "NXP Semiconductors",
      "Nokia",
      "Philips",
@@ -1488,10 +1549,10 @@
      "Cisco",
      "Fractal",
      "EXL",
-     "Moody's Analytics",
+     "Moody's",
      "Wells Fargo",
      "Sony",
-     "LG",
+     "LG Electronics",
      "Great-West Lifeco",
      "QuEST Global",
      "Xiaomi",
@@ -1500,7 +1561,7 @@
      "Xperi (TiVo)",
      "Traveloka",
      "CitiusTech",
-     "Collins Aerospace",
+     "RTX",
      "Altimetrik",
      "Arctern Consulting",
      "Broadcom",
@@ -1553,7 +1614,7 @@
      "Boeing",
      "HSBC",
      "Motorola Solutions",
-     "HPE",
+     "Hewlett Packard Enterprise (HPE)",
      "Oracle",
      "Ericsson",
      "Lenovo",
@@ -1566,11 +1627,10 @@
      "Cognizant",
      "Publicis Sapient",
      "Grant Thornton Bharat",
-     "Juniper Networks",
      "Texas Instruments",
      "Mphasis",
      "Sasken",
-     "Informatica",
+     "Salesforce",
      "Tecnotree",
      "Alstom",
      "Commvault",
@@ -1682,7 +1742,7 @@
      "Genpact",
      "Cyient",
      "Expleo",
-     "HPE",
+     "Hewlett Packard Enterprise (HPE)",
      "Bosch",
      "GE",
      "GE Aerospace",
@@ -1761,7 +1821,7 @@
      "LinkedIn",
      "TCS",
      "AIG",
-     "VMware (Broadcom)",
+     "Broadcom",
      "Adobe",
      "Microsoft",
      "Altair"
@@ -1786,10 +1846,10 @@
      "SAP",
      "Ericsson",
      "Honeywell",
-     "Juniper Networks",
+     "Hewlett Packard Enterprise (HPE)",
      "IBM",
      "Accenture",
-     "The Walt Disney Company"
+     "Disney"
     ],
     "sources": [
      {
@@ -1986,7 +2046,7 @@
     "list": "Public pages (partial)",
     "companies": [
      "Cisco",
-     "VMware (Broadcom)",
+     "Broadcom",
      "Cognizant"
     ],
     "sources": [
@@ -2100,7 +2160,7 @@
      "Cognizant",
      "Pegasystems",
      "Portware",
-     "UnitedHealth Group",
+     "Optum (UnitedHealth Group)",
      "Persistent Systems",
      "OpenText",
      "LGS Global",
@@ -2112,7 +2172,7 @@
      "vSplash Techlabs",
      "RealPage",
      "OMICS",
-     "Colruyt IT Consultancy",
+     "Colruyt Group",
      "Hyundai Mobis",
      "Novartis",
      "Syneos Health",
@@ -2125,12 +2185,12 @@
      "Verisk",
      "Newmark",
      "ACS Solutions",
-     "L&T",
+     "Larsen & Toubro (L&T)",
      "HighRadius",
      "Teradata",
      "CDK Global",
      "OPPO",
-     "Thryve Digital",
+     "enGen (formerly Thryve Digital Health)",
      "NCR Voyix",
      "Teleperformance",
      "Vitech Systems",
@@ -2267,9 +2327,9 @@
      "Edvenswa Tech",
      "DataValley",
      "NexTurn",
-     "Wissen Infotech",
+     "Wissen Technology",
      "Netrovert Software",
-     "Metmox Software Solutions",
+     "UltraViolet Cyber (formerly Metmox)",
      "Codebees Technologies",
      "Soniks Consulting",
      "Zenoti",
@@ -2355,7 +2415,7 @@
     "companies": [
      "DuPont",
      "Medintelx Healthcare Services",
-     "NXP",
+     "NXP Semiconductors",
      "Zensar Technologies"
     ],
     "sources": [
@@ -2634,7 +2694,7 @@
     "companies": [
      "Accenture",
      "Arctera",
-     "Atos Syntel",
+     "Atos",
      "Aurus Tech",
      "Bion Clinicals",
      "Birlasoft",
@@ -2878,7 +2938,7 @@
      "Dell",
      "e-Zest",
      "Ensono",
-     "Fortrea Scientific",
+     "Fortrea",
      "Globant",
      "Harbinger",
      "HCLTech",
@@ -2938,9 +2998,8 @@
      "Cerence",
      "Ebix",
      "Ensono",
-     "Fortrea Scientific",
+     "Fortrea",
      "Forvia (Faurecia)",
-     "HELLA (Forvia)",
      "InfoVision",
      "Latent Bridge",
      "nCircle Tech",
@@ -3017,7 +3076,7 @@
     "companies": [
      "Whirlpool",
      "Deloitte",
-     "HPE",
+     "Hewlett Packard Enterprise (HPE)",
      "NielsenIQ",
      "SAP",
      "ZS Associates",
@@ -3059,7 +3118,7 @@
      "InfoCepts",
      "Ferrero",
      "POSCO",
-     "Hyundai"
+     "Hyundai Motor"
     ],
     "sources": [
      {
@@ -3252,7 +3311,6 @@
     "list": "Official SEZ unit list",
     "companies": [
      "Atos",
-     "Atos Syntel",
      "State Street"
     ],
     "sources": [
@@ -3275,7 +3333,7 @@
     "list": "Official SEZ unit list",
     "companies": [
      "Accenture",
-     "Atos Syntel",
+     "Atos",
      "CitiusTech",
      "Cognizant",
      "Course5 Intelligence",
@@ -3316,7 +3374,6 @@
      "Airtel",
      "Anthelio",
      "Atos",
-     "Atos Syntel",
      "Axis Bank",
      "CMA CGM",
      "Cognizant",
@@ -3436,7 +3493,7 @@
      "Aptia",
      "Baker Hughes",
      "ERGO Technology & Services",
-     "L&T",
+     "Larsen & Toubro (L&T)",
      "RXO",
      "TCS",
      "Wipro"
@@ -3461,7 +3518,7 @@
      "ACE Software Solutions",
      "Allied Digital Services",
      "Anlage Infotech",
-     "Atos Syntel",
+     "Atos",
      "Birlasoft",
      "Bital Information Technologies and Services",
      "CGI",
@@ -3519,7 +3576,7 @@
      "Aditya Birla Group",
      "IndusInd Bank",
      "RBL Bank",
-     "TransUnion CIBIL",
+     "TransUnion",
      "Deloitte",
      "HDFC Bank",
      "Grasim Industries",
@@ -3553,7 +3610,7 @@
      "LUX Actuaries",
      "MMI",
      "Momentum Services",
-     "Physicians Interactive",
+     "WebMD (formerly Physicians Interactive)",
      "Tech Mahindra",
      "TechnoServe",
      "Thirdware",
@@ -3735,8 +3792,8 @@
      "KPMG",
      "Mercer",
      "Mphasis",
-     "Optum",
-     "Personiv",
+     "Optum (UnitedHealth Group)",
+     "eClerx",
      "TCS",
      "Thoughtworks",
      "UnitedLex"
@@ -3873,7 +3930,7 @@
      "KKR",
      "LinkedIn",
      "Microsoft",
-     "National Australia Bank",
+     "National Australia Bank (NAB)",
      "PwC",
      "S&P Global"
     ],
@@ -3900,7 +3957,7 @@
      "Anaptyss",
      "Arise IIP",
      "Consat",
-     "Optum",
+     "Optum (UnitedHealth Group)",
      "Phonon",
      "Rastreator",
      "SoftwareOne",
@@ -4029,7 +4086,7 @@
      "Ingenuity Gaming",
      "MetLife",
      "NTT DATA",
-     "Optum",
+     "Optum (UnitedHealth Group)",
      "Publicis Groupe (TLG India)"
     ],
     "sources": [
@@ -4577,7 +4634,7 @@
    "Contentstack",
    "Cotiviti",
    "Cprime",
-   "CSG International",
+   "CSG",
    "Cubic",
    "Daimler Truck",
    "Dassault Systemes",
@@ -4606,7 +4663,7 @@
    "Epsilon",
    "Equal Experts",
    "Eurofins",
-   "Evernorth Health Services",
+   "Cigna",
    "Expeditors",
    "Experian",
    "Extreme Networks",
@@ -4618,7 +4675,6 @@
    "Flexport",
    "Flowserve",
    "Forage Technology",
-   "Ford Motor Company",
    "Forvia (Faurecia)",
    "FourKites",
    "Foxconn",
@@ -4638,14 +4694,11 @@
    "Gupshup",
    "H&M Group",
    "HackerRank",
-   "HARMAN International",
+   "Harman",
    "HCA Healthcare",
-   "Hewlett Packard Enterprise",
    "HighLevel",
    "HighRadius",
-   "Hitachi Energy",
    "Hitachi Solutions",
-   "Hitachi Vantara",
    "Honeywell",
    "Huron",
    "Hyundai Motor",
@@ -4654,7 +4707,7 @@
    "Indeed",
    "Infineon",
    "Infor",
-   "Informatica",
+   "Salesforce",
    "Intel",
    "Intellect (mental health)",
    "Intuit",
@@ -4664,7 +4717,6 @@
    "Ivanti",
    "JAGGAER",
    "JumpCloud",
-   "Juniper Networks",
    "Komodo Health",
    "Kraft Heinz",
    "LatentView",
@@ -4708,7 +4760,7 @@
    "o9 Solutions",
    "Omnicom",
    "OpenText",
-   "Optum",
+   "Optum (UnitedHealth Group)",
    "Oracle",
    "Orion Innovation",
    "Palo Alto Networks",
@@ -4766,7 +4818,7 @@
    "Telstra",
    "Texas Instruments",
    "The Nielsen Company",
-   "The Walt Disney Company",
+   "Disney",
    "Thomson Reuters",
    "Tiger Analytics",
    "Toast",
@@ -4800,7 +4852,6 @@
    "WPP Media",
    "WPP Production",
    "Xebia",
-   "XMOS",
    "Xponentiate",
    "Yamaha Motor",
    "YouTrip",
@@ -4836,7 +4887,25 @@
    "HomeLane",
    "Tessolve",
    "Sonata Software",
-   "Neurealm"
+   "Neurealm",
+   "Cushman & Wakefield",
+   "Royal Enfield",
+   "Fortinet",
+   "Tata Motors",
+   "Ashok Leyland",
+   "YES Bank",
+   "U.S. Bank",
+   "National Payments Corporation of India (NPCI)",
+   "Jacobs",
+   "Sensata",
+   "Bajaj Auto",
+   "Mahindra & Mahindra",
+   "SBI Card",
+   "SBI Life Insurance",
+   "RELX (LexisNexis, Elsevier)",
+   "McKinsey & Company",
+   "Tredence",
+   "Tata Communications"
   ],
   "Bengaluru": [
    "100ms",
@@ -5022,7 +5091,6 @@
    "CrashPlan",
    "CRED",
    "Crypto.com",
-   "CSG International",
    "CUBE",
    "Cyberhaven",
    "Cyderes",
@@ -5118,8 +5186,8 @@
    "Flipkart",
    "Flix",
    "Flora Food Group",
-   "Ford Motor Company",
-   "Forward (health)",
+   "Ford",
+   "Forward Networks",
    "Fractal",
    "Freshworks",
    "Fujitsu",
@@ -5160,18 +5228,16 @@
    "H&M Group",
    "HackerRank",
    "Halliburton",
-   "HARMAN International",
    "Harness",
    "Harrison ai",
    "Harvey",
    "HERE Technologies",
-   "Hewlett Packard Enterprise",
    "HighLevel",
    "HighRadius",
    "Hindustan Coca-Cola Beverages",
    "Hinge Health",
    "Hitachi Solutions",
-   "Hitachi Vantara",
+   "Hitachi",
    "Hudl",
    "Huron",
    "IDT",
@@ -5234,11 +5300,9 @@
    "Lakshya Digital",
    "Legion",
    "Level AI",
-   "LexisNexis",
+   "RELX (LexisNexis, Elsevier)",
    "LG Ad Solutions",
-   "LG Electronics",
    "Lighthouse",
-   "LinkedIn Partner Sandbox - RSC testing",
    "LKQ",
    "Lokal",
    "Loram",
@@ -5278,7 +5342,6 @@
    "Mobileum",
    "MongoDB",
    "Monster Energy APAC",
-   "Moody's",
    "MoonPay",
    "Morgan Stanley",
    "Motive",
@@ -5286,7 +5349,7 @@
    "Mr. Cooper",
    "MRI Software",
    "MSX International",
-   "NAB",
+   "National Australia Bank (NAB)",
    "Nagarro",
    "Nasdaq",
    "NatWest",
@@ -5339,7 +5402,7 @@
    "OpenFX",
    "OpenText",
    "Opswat",
-   "Optum",
+   "Optum (UnitedHealth Group)",
    "Orange Business",
    "Origin",
    "Overview",
@@ -5361,7 +5424,7 @@
    "Pirsonal",
    "Playto Labs",
    "Plotline",
-   "Pocket Entertainment Corp",
+   "Pocket FM",
    "Point72",
    "Poppulo",
    "Pramaana Labs",
@@ -5419,12 +5482,10 @@
    "RZR Global",
    "S&P Global",
    "Safe Security",
-   "Salesforce",
    "Salesloft",
    "Sama",
    "SambaNova",
    "Samsara",
-   "Samsung",
    "Samsung Electronics",
    "Sanofi",
    "SAP Fioneer",
@@ -5498,8 +5559,6 @@
    "Syngenta Group",
    "Synopsys",
    "Sécheron Hasler Group",
-   "T-Systems",
-   "T-Systems International",
    "Take-Two Interactive",
    "Talkdesk",
    "Tavant",
@@ -5566,7 +5625,6 @@
    "Voya",
    "Wabtec",
    "Walmart Global Tech",
-   "Warner Bros",
    "Warner Bros. Discovery",
    "Warner Music Group",
    "WATI io",
@@ -5625,7 +5683,6 @@
    "Mensa Brands",
    "Hevo Data",
    "Sprinto",
-   "Pocket FM",
    "ixigo",
    "PhonePe",
    "Vedantu",
@@ -5697,7 +5754,63 @@
    "MathCo",
    "redBus",
    "Games24x7",
-   "Tata Digital"
+   "Tata Digital",
+   "Johnson & Johnson",
+   "Cushman & Wakefield",
+   "Alteryx",
+   "Capital One",
+   "Takeda",
+   "Citrix",
+   "Millennium Management",
+   "Squarepoint Capital",
+   "CrowdStrike",
+   "Fortinet",
+   "Dynatrace",
+   "Tesla",
+   "onsemi",
+   "Lam Research",
+   "Tata Electronics",
+   "YES Bank",
+   "Chevron",
+   "ACI Worldwide",
+   "FedEx",
+   "Tejas Networks",
+   "Automation Anywhere",
+   "BlackLine",
+   "Prudential",
+   "Sabre",
+   "Jacobs",
+   "PayU",
+   "Calix",
+   "Bajaj Auto",
+   "Mahindra & Mahindra",
+   "Canonical",
+   "SBI Card",
+   "SBI Life Insurance",
+   "Acko",
+   "Digit Insurance",
+   "Shadowfax",
+   "slice",
+   "CleverTap",
+   "MoEngage",
+   "Yellow.ai",
+   "Haptik",
+   "Exotel",
+   "Whatfix",
+   "McKinsey & Company",
+   "Tredence",
+   "MediaTek",
+   "Cashfree Payments",
+   "Setu",
+   "Perfios",
+   "SanDisk",
+   "Qlik",
+   "Best Buy",
+   "Cleartrip",
+   "Comviva",
+   "Safran",
+   "Simplilearn",
+   "Syngene"
   ],
   "Hyderabad": [
    "2070Health",
@@ -5778,7 +5891,7 @@
    "Cohort AI",
    "Coinbase",
    "Colliers",
-   "Collins Aerospace",
+   "RTX",
    "Comcast",
    "Commonwealth Bank",
    "Commvault",
@@ -5792,7 +5905,7 @@
    "Coupang",
    "Cprime",
    "Crunchyroll",
-   "CSG International",
+   "CSG",
    "Cubic",
    "Current",
    "D. E. Shaw",
@@ -5828,7 +5941,6 @@
    "Epsilon",
    "Eurofins",
    "Eventbrite",
-   "Evernorth Health Services",
    "Experian",
    "EY GDS",
    "F5",
@@ -5857,13 +5969,11 @@
    "H&M Group",
    "H1",
    "HackerRank",
-   "HARMAN International",
+   "Harman",
    "HEINEKEN",
-   "Hewlett Packard Enterprise",
+   "Hewlett Packard Enterprise (HPE)",
    "HighLevel",
-   "Hitachi Energy",
    "Hitachi Solutions",
-   "Hitachi Vantara",
    "HP",
    "Huron",
    "Hyundai Motor",
@@ -5872,7 +5982,6 @@
    "Indeed",
    "Infineon",
    "Infor",
-   "Informatica",
    "Intellect (mental health)",
    "Intuit",
    "Intuitive",
@@ -5886,7 +5995,6 @@
    "JLL",
    "John Deere",
    "Johnson Controls",
-   "Juniper Networks",
    "Kandou AI",
    "Kantar",
    "Keyloop",
@@ -5913,7 +6021,7 @@
    "Medtronic",
    "Mercedes-Benz R&D India",
    "Merck Group",
-   "Meta Platforms",
+   "Meta",
    "MetLife",
    "METRO (METRO/MAKRO)",
    "Microchip Technology",
@@ -5922,7 +6030,7 @@
    "MongoDB",
    "Morgan Stanley",
    "MSX International",
-   "NAB",
+   "National Australia Bank (NAB)",
    "Nagarro",
    "NCR Atleos",
    "Nebius",
@@ -5941,11 +6049,9 @@
    "Novo Nordisk",
    "Nutanix",
    "NVIDIA",
-   "NXP Semiconductors",
    "o9 Solutions",
    "Omni Design Technologies",
    "Omnicom",
-   "Optum",
    "Orion Innovation",
    "Oteemo",
    "Palo Alto Networks",
@@ -5960,7 +6066,6 @@
    "Plane Software",
    "Planful",
    "Plume",
-   "Pratt & Whitney",
    "Principal Financial Group",
    "Procter & Gamble",
    "Progress Software",
@@ -5992,7 +6097,6 @@
    "Roche",
    "S&P Global",
    "Saab",
-   "Salesforce",
    "Sandoz",
    "Sanofi",
    "SAP",
@@ -6030,7 +6134,7 @@
    "Syngenta Group",
    "Synopsys",
    "T-Mobile US",
-   "T-Systems International",
+   "T-Systems",
    "Target",
    "Tavant",
    "TE Connectivity",
@@ -6042,7 +6146,7 @@
    "Tesco",
    "Texas Instruments",
    "The Nielsen Company",
-   "The Walt Disney Company",
+   "Disney",
    "Thermo Fisher Scientific",
    "Thomson Reuters",
    "ThoughtSpot",
@@ -6128,7 +6232,26 @@
    "Orange Health Labs",
    "AgroStar",
    "Tessolve",
-   "Sonata Software"
+   "Sonata Software",
+   "Global Payments",
+   "Johnson & Johnson",
+   "Cushman & Wakefield",
+   "Charles Schwab",
+   "MSD",
+   "Silicon Labs",
+   "Tata Motors",
+   "YES Bank",
+   "Reckitt",
+   "FedEx",
+   "Inovalon",
+   "MassMutual India",
+   "National Payments Corporation of India (NPCI)",
+   "Jacobs",
+   "Bajaj Auto",
+   "Mahindra & Mahindra",
+   "SBI Card",
+   "SBI Life Insurance",
+   "Safran"
   ],
   "Pune": [
    "66Degrees",
@@ -6155,7 +6278,6 @@
    "Assent",
    "Assystem",
    "athenahealth",
-   "Aurus Technology",
    "Autodesk",
    "Avalara",
    "Avaya",
@@ -6196,7 +6318,7 @@
    "Cornerstone OnDemand",
    "Cotiviti",
    "CoverGo",
-   "CSG International",
+   "CSG",
    "Cummins",
    "Customized Energy Solutions",
    "DAMAC Group",
@@ -6242,16 +6364,14 @@
    "Gruve",
    "H&M Group",
    "HackerOne",
-   "HARMAN International",
+   "Harman",
    "HEINEKEN",
    "Henkel",
    "HERE Technologies",
    "Hexagon",
    "HG Insights",
-   "Hitachi Vantara",
    "Hudl",
    "Huron",
-   "Hyundai Motor",
    "ICE",
    "Icertis",
    "IDT",
@@ -6384,7 +6504,6 @@
    "Syngenta Group",
    "Synopsys",
    "T-Systems",
-   "T-Systems International",
    "TE Connectivity",
    "Tech Holding",
    "Telefonica Tech",
@@ -6392,7 +6511,7 @@
    "Teradata",
    "The Knot Worldwide",
    "The Missing Link",
-   "The Walt Disney Company",
+   "Disney",
    "THG Ingenuity",
    "Together AI",
    "TomTom",
@@ -6453,7 +6572,28 @@
    "Orange Health Labs",
    "AgroStar",
    "Sonata Software",
-   "Neurealm"
+   "Neurealm",
+   "Global Payments",
+   "MSD",
+   "CrowdStrike",
+   "Fortinet",
+   "Tesla",
+   "Zendesk",
+   "Tata Motors",
+   "ACI Worldwide",
+   "FedEx",
+   "PTC",
+   "Bentley Systems",
+   "Jacobs",
+   "Sensata",
+   "Bajaj Auto",
+   "Mahindra & Mahindra",
+   "SBI Card",
+   "SBI Life Insurance",
+   "Digit Insurance",
+   "Tata Communications",
+   "Bajaj Finserv",
+   "SAS"
   ],
   "Mumbai": [
    "2070Health",
@@ -6544,7 +6684,7 @@
    "Cohesity",
    "Colgate-Palmolive",
    "Colliers",
-   "Collins Aerospace",
+   "RTX",
    "Comcast",
    "Commonwealth Bank",
    "Computacenter",
@@ -6628,15 +6768,14 @@
    "Gupshup",
    "H&M Group",
    "Harbor",
-   "HARMAN International",
+   "Harman",
    "HCA Healthcare",
    "HEINEKEN",
    "Henkel",
-   "Hewlett Packard Enterprise",
+   "Hewlett Packard Enterprise (HPE)",
    "Hexagon",
    "HighLevel",
-   "Hitachi Energy",
-   "Hitachi Vantara",
+   "Hitachi",
    "Honeywell",
    "Hootsuite",
    "HP",
@@ -6673,7 +6812,6 @@
    "Johnson Controls",
    "JoVE",
    "Jump Trading",
-   "Juniper Networks",
    "Kantar",
    "Karya",
    "Keywords Studios",
@@ -6712,7 +6850,6 @@
    "Megaport",
    "Mercer",
    "Merck Group",
-   "Meta Platforms",
    "METRO (METRO/MAKRO)",
    "Micron",
    "Microsoft",
@@ -6778,7 +6915,6 @@
    "Philips",
    "Pico (trading tech)",
    "Pitch Black Creative",
-   "Pratt & Whitney",
    "PriceLabs",
    "Principal Financial Group",
    "Procter & Gamble",
@@ -6851,7 +6987,7 @@
    "Synechron",
    "Syngenta Group",
    "Syntegon",
-   "T-Systems International",
+   "T-Systems",
    "Taboola",
    "Target",
    "TCS",
@@ -6864,13 +7000,12 @@
    "Thales",
    "The Nielsen Company",
    "The Trade Desk",
-   "The Walt Disney Company",
+   "Disney",
    "Thermo Fisher Scientific",
    "Third Bridge",
    "Thomson Reuters",
    "TIAA",
    "TraceLink",
-   "TransUnion",
    "Trellix",
    "Trimble",
    "Truecaller",
@@ -6974,7 +7109,34 @@
    "Nykaa",
    "Reliance Jio",
    "Games24x7",
-   "Tata Digital"
+   "Tata Digital",
+   "Johnson & Johnson",
+   "Cushman & Wakefield",
+   "Takeda",
+   "MSD",
+   "Millennium Management",
+   "CrowdStrike",
+   "Fortinet",
+   "Dynatrace",
+   "Tesla",
+   "YES Bank",
+   "FedEx",
+   "Prudential",
+   "National Payments Corporation of India (NPCI)",
+   "Jacobs",
+   "PayU",
+   "Mahindra & Mahindra",
+   "SBI Card",
+   "SBI Life Insurance",
+   "RELX (LexisNexis, Elsevier)",
+   "CleverTap",
+   "Haptik",
+   "McKinsey & Company",
+   "Tata Communications",
+   "BillDesk",
+   "SAS",
+   "State Bank of India (SBI)",
+   "IDFC First Bank"
   ],
   "Coimbatore": [
    "Teachmint",
@@ -6989,7 +7151,10 @@
    "Porter",
    "CarDekho",
    "HomeLane",
-   "Tessolve"
+   "Tessolve",
+   "YES Bank",
+   "Mahindra & Mahindra",
+   "SBI Life Insurance"
   ],
   "Delhi NCR": [
    "Kuku FM",
@@ -7052,7 +7217,41 @@
    "BharatPe",
    "OYO",
    "Info Edge (Naukri)",
-   "Tata Digital"
+   "Tata Digital",
+   "Johnson & Johnson",
+   "Cushman & Wakefield",
+   "Takeda",
+   "Tower Research Capital",
+   "Royal Enfield",
+   "Quadeye",
+   "CrowdStrike",
+   "Fortinet",
+   "Tesla",
+   "Maruti Suzuki",
+   "Hero MotoCorp",
+   "YES Bank",
+   "Reckitt",
+   "United Airlines",
+   "FedEx",
+   "Criteo",
+   "PTC",
+   "Dayforce",
+   "Inovalon",
+   "Air India",
+   "National Payments Corporation of India (NPCI)",
+   "Jacobs",
+   "PayU",
+   "Bajaj Auto",
+   "Mahindra & Mahindra",
+   "SBI Card",
+   "SBI Life Insurance",
+   "RELX (LexisNexis, Elsevier)",
+   "Udemy",
+   "McKinsey & Company",
+   "MediaTek",
+   "Citadel",
+   "Comviva",
+   "Safran"
   ]
  },
  "companies": {
@@ -7063,6 +7262,12 @@
    "careers": "https://www.amazon.jobs/en/search?base_query=&loc_query={city}",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "AWS",
+    "Amazon Web Services",
+    "Audible",
+    "Prime Video"
    ]
   },
   "Comcast": {
@@ -7078,6 +7283,10 @@
    "careers": "https://careers.walmart.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Walmart",
+    "WalmartLabs"
    ]
   },
   "PayPal": {
@@ -7093,7 +7302,15 @@
    "ats": [
     "workday:hitachi.wd1.myworkdayjobs.com|hitachi|hitachi"
    ],
-   "careers": "https://www.hitachi.com/careers"
+   "careers": "https://www.hitachi.com/careers",
+   "found_via": [
+    "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Hitachi Energy",
+    "Hitachi Vantara",
+    "Hitachi Rail"
+   ]
   },
   "KLA": {
    "ats": [
@@ -7120,6 +7337,9 @@
    "careers": "https://careers.astrazeneca.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "AZ"
    ]
   },
   "NCR Voyix": {
@@ -7129,6 +7349,9 @@
    "careers": "https://careers.ncrvoyix.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "NCR"
    ]
   },
   "Guidehouse": {
@@ -7172,6 +7395,9 @@
    "careers": "https://careers.caterpillar.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Cat"
    ]
   },
   "Shell": {
@@ -7192,11 +7418,19 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "HPE": {
+  "Hewlett Packard Enterprise (HPE)": {
    "ats": [
     "workday:hpe.wd5.myworkdayjobs.com|hpe|WFMathpe"
    ],
-   "careers": "https://careers.hpe.com"
+   "careers": "https://careers.hpe.com",
+   "found_via": [
+    "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Juniper Networks",
+    "Hewlett Packard Enterprise",
+    "HPE"
+   ]
   },
   "Conde Nast": {
    "ats": [
@@ -7232,6 +7466,10 @@
    "careers": "https://www.lseg.com/en/careers",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "London Stock Exchange Group",
+    "Refinitiv"
    ]
   },
   "Synechron": {
@@ -7243,11 +7481,16 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "LexisNexis": {
+  "RELX (LexisNexis, Elsevier)": {
    "ats": [
     "workday:relx.wd3.myworkdayjobs.com|relx|LexisNexisLegal"
    ],
-   "careers": "https://www.relx.com/careers"
+   "careers": "https://www.relx.com/careers",
+   "also": [
+    "LexisNexis Risk Solutions",
+    "Reed Exhibitions",
+    "Cirium"
+   ]
   },
   "Amgen": {
    "ats": [
@@ -7277,6 +7520,9 @@
    "careers": "https://careers.bms.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "BMS"
    ]
   },
   "Micron": {
@@ -7347,6 +7593,9 @@
    "careers": "https://careers.morningstar.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "DBRS"
    ]
   },
   "Mondelez": {
@@ -7371,6 +7620,13 @@
    "careers": "https://careers.salesforce.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Informatica",
+    "SFDC",
+    "Slack",
+    "Tableau",
+    "MuleSoft"
    ]
   },
   "Intel": {
@@ -7413,6 +7669,9 @@
    "careers": "https://jobs.dell.com",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "EMC"
    ]
   },
   "Workday": {
@@ -7560,13 +7819,19 @@
    "ats": [
     "lever:meesho"
    ],
-   "careers": "https://www.meesho.io/jobs"
+   "careers": "https://www.meesho.io/jobs",
+   "also": [
+    "Fashnear"
+   ]
   },
   "CRED": {
    "ats": [
     "lever:cred"
    ],
-   "careers": "https://careers.cred.club"
+   "careers": "https://careers.cred.club",
+   "also": [
+    "Dreamplug"
+   ]
   },
   "Zeta": {
    "ats": [
@@ -7626,6 +7891,9 @@
    "careers": "https://careers.smartrecruiters.com/Freshworks?location={city}",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Freshdesk"
    ]
   },
   "Visa": {
@@ -7641,22 +7909,39 @@
    "careers": "https://www.bosch.in/careers/",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Robert Bosch",
+    "BGSW",
+    "RBEI"
    ]
   },
   "Cognizant": {
-   "careers": "https://careers.cognizant.com/global-en/jobs/?location={city}"
+   "careers": "https://careers.cognizant.com/global-en/jobs/?location={city}",
+   "also": [
+    "CTS"
+   ]
   },
   "TCS": {
-   "careers": "https://ibegin.tcs.com/iBegin/jobs/search"
+   "careers": "https://ibegin.tcs.com/iBegin/jobs/search",
+   "also": [
+    "Tata Consultancy Services"
+   ]
   },
   "Infosys": {
-   "careers": "https://career.infosys.com/joblist"
+   "careers": "https://career.infosys.com/joblist",
+   "also": [
+    "EdgeVerve"
+   ]
   },
   "Wipro": {
    "careers": "https://careers.wipro.com/careers-home/jobs?location={city}"
   },
   "HCLTech": {
-   "careers": "https://careers.hcltech.com/go/{city}/"
+   "careers": "https://careers.hcltech.com/go/{city}/",
+   "also": [
+    "HCL Technologies"
+   ]
   },
   "Accenture": {
    "careers": "https://www.accenture.com/in-en/careers/jobsearch?jk=data&ct={city}",
@@ -7672,48 +7957,86 @@
    "found_via": [
     "Public job-board list (has openings in your cities)",
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Altran"
    ]
   },
   "Tech Mahindra": {
    "careers": "https://careers.techmahindra.com/"
   },
   "LTIMindtree": {
-   "careers": "https://www.ltimindtree.com/careers/"
+   "careers": "https://www.ltimindtree.com/careers/",
+   "also": [
+    "Mindtree",
+    "L&T Infotech",
+    "LTI",
+    "LTM"
+   ]
   },
   "IBM": {
    "careers": "https://www.ibm.com/careers/search?field_keyword_05[0]=India&q=data%20{city}",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "International Business Machines"
    ]
   },
   "Deloitte": {
    "careers": "https://www2.deloitte.com/in/en/careers/students.html",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "USI",
+    "Deloitte Shared Services India",
+    "HashedIn"
    ]
   },
   "Zoho": {
    "ats": [
     "zohorecruit:careers.zohocorp.com"
    ],
-   "careers": "https://careers.zohocorp.com/jobs/Careers"
+   "careers": "https://careers.zohocorp.com/jobs/Careers",
+   "also": [
+    "ManageEngine"
+   ]
   },
   "Citi": {
    "careers": "https://jobs.citi.com/search-jobs/{city}",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:citi.wd5.myworkdayjobs.com|citi|2"
+   ],
+   "also": [
+    "Citicorp",
+    "Citigroup"
    ]
   },
   "JPMorgan Chase": {
    "careers": "https://careers.jpmorgan.com/in/en/home",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "oracle:jpmc.fa.oraclecloud.com|CX_1001"
+   ],
+   "also": [
+    "JPMC",
+    "JP Morgan"
    ]
   },
   "Goldman Sachs": {
    "careers": "https://higher.gs.com/results?LOCATION={city}",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "GS",
+    "Goldman"
    ]
   },
   "Morgan Stanley": {
@@ -7738,6 +8061,9 @@
    "careers": "https://www.google.com/about/careers/applications/jobs/results/?location={city}%2C%20India",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Alphabet"
    ]
   },
   "Microsoft": {
@@ -7750,16 +8076,30 @@
    "careers": "https://careers.oracle.com/jobs/#en/sites/jobsearch/requisitions?location={city}%2C+India",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Oracle Health",
+    "Cerner",
+    "NetSuite"
    ]
   },
   "SAP": {
    "careers": "https://jobs.sap.com/search/?q=&locationsearch={city}",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "smartrecruiters:SAPITBusinessSysteme"
+   ],
+   "also": [
+    "SAP IT Business Systeme"
    ]
   },
   "Flipkart": {
-   "careers": "https://www.flipkartcareers.com/"
+   "careers": "https://www.flipkartcareers.com/",
+   "also": [
+    "Ekart"
+   ]
   },
   "Swiggy": {
    "careers": "https://careers.swiggy.com/",
@@ -7768,15 +8108,31 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "Bundl Technologies",
+    "Instamart"
    ]
   },
   "Ford": {
-   "careers": "https://efds.fa.em5.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/requisitions?location={city}"
+   "careers": "https://efds.fa.em5.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/requisitions?location={city}",
+   "found_via": [
+    "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "oracle:efds.fa.em5.oraclecloud.com|CX_1"
+   ],
+   "also": [
+    "Ford Motor Company"
+   ]
   },
   "Verizon": {
    "careers": "https://mycareer.verizon.com/jobs/?location={city}",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "VDSI"
    ]
   },
   "Hexaware": {
@@ -7807,6 +8163,9 @@
    "careers": "https://jobs.zs.com/",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "ZS"
    ]
   },
   "Amdocs": {
@@ -7831,6 +8190,9 @@
    "careers": "https://www.bny.com/corporate/global/en/careers.html",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Bank of New York Mellon"
    ]
   },
   "Uniphore": {
@@ -7861,7 +8223,10 @@
    "careers": "https://facilio.com/careers/"
   },
   "M2P Fintech": {
-   "careers": "https://m2pfintech.com/careers/"
+   "careers": "https://m2pfintech.com/careers/",
+   "also": [
+    "M2P"
+   ]
   },
   "Databricks": {
    "ats": [
@@ -7882,7 +8247,10 @@
    "ats": [
     "greenhouse:rubrik"
    ],
-   "careers": "https://www.rubrik.com/company/careers"
+   "careers": "https://www.rubrik.com/company/careers",
+   "also": [
+    "Rubrik Job Board"
+   ]
   },
   "PubMatic": {
    "ats": [
@@ -7919,6 +8287,10 @@
    "careers": "https://paytm.com/careers/",
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "One97 Communications",
+    "Paytm Payments Services"
    ]
   },
   "YipitData": {
@@ -7962,7 +8334,8 @@
   "Access Healthcare": {
    "ats": [
     "smartrecruiters:AccessHealthcare"
-   ]
+   ],
+   "careers": "https://www.accesshealthcare.com/careers"
   },
   "Adyen": {
    "ats": [
@@ -7974,23 +8347,35 @@
     "smartrecruiters:Arctern"
    ]
   },
-  "Atos Syntel": {
+  "Atos": {
    "ats": [
     "smartrecruiters:AtosSyntel"
-   ]
-  },
-  "CDK Global": {
-   "ats": [
-    "smartrecruiters:CDKGlobal"
    ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Atos Syntel",
+    "Syntel",
+    "ATOS International"
+   ]
+  },
+  "CDK Global": {
+   "found_via": [
+    "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:cdk.wd1.myworkdayjobs.com|cdk|CDK"
+   ],
+   "also": [
+    "CDK"
    ]
   },
   "Codebees Technologies": {
    "ats": [
     "smartrecruiters:Codebees"
-   ]
+   ],
+   "careers": "https://codebees.com/careers/"
   },
   "Commvault": {
    "ats": [
@@ -8011,6 +8396,10 @@
   "Coupa Software": {
    "ats": [
     "lever:coupa"
+   ],
+   "also": [
+    "Coupa",
+    "Coupa Software Inc Ats 1"
    ]
   },
   "Datadog": {
@@ -8065,12 +8454,14 @@
   "InfoBeans": {
    "ats": [
     "smartrecruiters:InfoBeans"
-   ]
+   ],
+   "careers": "https://infobeans.ai/careers/"
   },
   "Intelizign": {
    "ats": [
     "smartrecruiters:Intelizign"
-   ]
+   ],
+   "careers": "https://intelizign.com/jobs-in-intelizign-leading-plm-company/"
   },
   "Konecranes": {
    "ats": [
@@ -8114,6 +8505,9 @@
    ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "NIQ"
    ]
   },
   "Ogilvy": {
@@ -8135,6 +8529,9 @@
    "careers": "https://careers.servicenow.com/jobs?location=India",
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:careers.servicenow.com|/jobs"
    ]
   },
   "SonicWall": {
@@ -8160,6 +8557,10 @@
   "Wurth IT": {
    "ats": [
     "smartrecruiters:WURTH"
+   ],
+   "also": [
+    "Würth Group",
+    "Würth"
    ]
   },
   "Xiaomi": {
@@ -9458,6 +9859,9 @@
    "found_via": [
     "Public job-board list (has openings in your cities)",
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Continental Group Sector ContiTech"
    ]
   },
   "Control Risks": {
@@ -9805,6 +10209,9 @@
    "found_via": [
     "Public job-board list (has openings in your cities)",
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "D&B"
    ]
   },
   "Duolingo": {
@@ -10364,7 +10771,7 @@
     "Public job-board list (has openings in your cities)"
    ]
   },
-  "Forward (health)": {
+  "Forward Networks": {
    "ats": [
     "greenhouse:forwardnetworks"
    ],
@@ -10797,6 +11204,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "IMC Trading"
    ]
   },
   "Indegene": {
@@ -11275,14 +11685,6 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "LinkedIn Partner Sandbox - RSC testing": {
-   "ats": [
-    "lever:linkedin"
-   ],
-   "found_via": [
-    "Public job-board list (has openings in your cities)"
-   ]
-  },
   "Litmus": {
    "ats": [
     "ashby:litmus"
@@ -11298,6 +11700,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "Lokal App"
    ]
   },
   "Loop Health": {
@@ -11515,6 +11920,9 @@
    "found_via": [
     "Public job-board list (has openings in your cities)",
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "METRO/MAKRO"
    ]
   },
   "Metropolis": {
@@ -11571,6 +11979,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "MiQ"
    ]
   },
   "Miratech": {
@@ -11749,6 +12160,9 @@
    "found_via": [
     "Public job-board list (has openings in your cities)",
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "NECSWS"
    ]
   },
   "Nemetschek": {
@@ -11757,6 +12171,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "Nemetschek SE2"
    ]
   },
   "Neo4j": {
@@ -12330,12 +12747,17 @@
     "Public job-board list (has openings in your cities)"
    ]
   },
-  "Pocket Entertainment Corp": {
+  "Pocket FM": {
    "ats": [
     "lever:pocketfm"
    ],
    "found_via": [
-    "Public job-board list (has openings in your cities)"
+    "Public job-board list (has openings in your cities)",
+    "Indian product companies (Dec 2026)"
+   ],
+   "careers": "https://jobs.lever.co/pocketfm",
+   "also": [
+    "Pocket Entertainment Corp"
    ]
   },
   "Point Wild": {
@@ -13203,6 +13625,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "Sony Music Global Job Board"
    ]
   },
   "Sopra Steria": {
@@ -13228,6 +13653,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "SpaceX_Global"
    ]
   },
   "Spadeworx Software Services": {
@@ -13444,7 +13872,12 @@
     "smartrecruiters:T-SystemsICTIndiaPvtLtd1"
    ],
    "found_via": [
-    "Public job-board list (has openings in your cities)"
+    "Public job-board list (has openings in your cities)",
+    "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "T-Systems International",
+    "T-Systems ICT India"
    ]
   },
   "Taboola": {
@@ -13639,6 +14072,10 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "Tieto",
+    "EVRY"
    ]
   },
   "Tilt Finance": {
@@ -13905,6 +14342,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "Veolia"
    ]
   },
   "Veramed": {
@@ -14100,6 +14540,9 @@
    "found_via": [
     "Public job-board list (has openings in your cities)",
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "WD"
    ]
   },
   "Winbold": {
@@ -14140,6 +14583,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "WNS Global Services"
    ]
   },
   "Wonderful": {
@@ -14343,6 +14789,9 @@
    ],
    "found_via": [
     "Public job-board list (has openings in your cities)"
+   ],
+   "also": [
+    "Zinnov & Draup"
    ]
   },
   "Zocdoc": {
@@ -14404,6 +14853,10 @@
   "AB InBev": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "careers": "https://www.ab-inbev.com/careers",
+   "also": [
+    "Anheuser-Busch InBev"
    ]
   },
   "Abacus.AI": {
@@ -14424,6 +14877,12 @@
   "ABC Fitness": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:abcfinancial.wd5.myworkdayjobs.com|abcfinancial|ABCFinancialServices"
+   ],
+   "also": [
+    "ABC Financial Services"
    ]
   },
   "Acabes International": {
@@ -14444,11 +14903,17 @@
   "ADP": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:jobs.adp.com|/en/jobs/"
    ]
   },
   "Agilent Technologies": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Agilent"
    ]
   },
   "Agilysys": {
@@ -14489,11 +14954,20 @@
   "Alstom": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "successfactors:jobsearch.alstom.com"
+   ],
+   "also": [
+    "Alstom Transport"
    ]
   },
   "Altera Digital Health": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Harris Computer (Altera)"
    ]
   },
   "Alvarez & Marsal": {
@@ -14512,6 +14986,10 @@
   "AMD": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Advanced Micro Devices",
+    "Xilinx"
    ]
   },
   "American Airlines": {
@@ -14522,16 +15000,25 @@
   "American Express": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Amex"
    ]
   },
   "Ameriprise Financial": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Ameriprise"
    ]
   },
   "Analog Devices": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "ADI"
    ]
   },
   "Anthology": {
@@ -14542,12 +15029,19 @@
   "ANZ": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "successfactors:careers.anz.com"
+   ],
+   "also": [
+    "ANZ Banking Group"
    ]
   },
   "Aon": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.aon.com/en/about/careers"
   },
   "Apple": {
    "found_via": [
@@ -14557,6 +15051,9 @@
   "Applied Materials": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "AMAT"
    ]
   },
   "Aptean": {
@@ -14572,11 +15069,17 @@
   "ArcelorMittal": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "ArcelorMittal GBT"
    ]
   },
   "Arm": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:careers.arm.com"
    ]
   },
   "Ashland": {
@@ -14587,16 +15090,15 @@
   "Atlassian": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.atlassian.com/company/careers/all-jobs"
   },
-  "Atos": {
+  "Aurus Tech": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
-  "Aurus Technology": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Aurus Technology"
    ]
   },
   "Autodesk": {
@@ -14607,11 +15109,15 @@
   "Avalara": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://careers.avalara.com/"
   },
   "Avaya": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Avaya Corporation"
    ]
   },
   "AXA": {
@@ -14642,11 +15148,17 @@
   "Bank of America": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "BofA"
    ]
   },
   "BASF": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "successfactors:basf.jobs"
    ]
   },
   "Baxter": {
@@ -14657,17 +15169,26 @@
   "Bayer": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://jobs.bayer.com/"
   },
   "BD (Becton Dickinson)": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:bdx.wd1.myworkdayjobs.com|bdx|EXTERNAL_CAREER_SITE_INDIA"
+   ],
+   "also": [
+    "Becton Dickinson",
+    "Becton Dickinson and Company"
    ]
   },
   "blackNgreen": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://blackngreen.com/careers"
   },
   "BlackRock": {
    "found_via": [
@@ -14687,12 +15208,16 @@
   "BMC Software": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "BMC"
    ]
   },
   "BNP Paribas": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://group.bnpparibas/en/careers/all-job-offers"
   },
   "Boeing": {
    "found_via": [
@@ -14721,6 +15246,9 @@
   "Broadcom": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "VMware"
    ]
   },
   "Broadridge": {
@@ -14731,11 +15259,22 @@
   "BT Group": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "successfactors:jobs.bt.com"
+   ],
+   "also": [
+    "British Telecommunications",
+    "British Telecom",
+    "BT"
    ]
   },
   "Cadence Design Systems": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Cadence"
    ]
   },
   "Carelon (Elevance Health)": {
@@ -14744,6 +15283,10 @@
    ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Anthem",
+    "Legato"
    ]
   },
   "Cargill": {
@@ -14779,6 +15322,10 @@
   "Cigna": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Evernorth",
+    "Cigna Group"
    ]
   },
   "Cimpress": {
@@ -14789,6 +15336,13 @@
   "Cisco": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "phenom:careers.cisco.com/global/en"
+   ],
+   "also": [
+    "Splunk",
+    "AppDynamics"
    ]
   },
   "Citizens Financial Group": {
@@ -14804,6 +15358,9 @@
   "Clariant": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Clariant International"
    ]
   },
   "Clarivate": {
@@ -14845,19 +15402,34 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Collins Aerospace": {
+  "RTX": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Raytheon",
+    "Collins Aerospace",
+    "Pratt & Whitney"
    ]
   },
   "Commonwealth Bank": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:cba.wd3.myworkdayjobs.com|cba|CommBank_Careers"
+   ],
+   "also": [
+    "CBA",
+    "CommBank"
    ]
   },
   "Computacenter": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Computacenter AG & Co. oHG"
    ]
   },
   "Concentrix": {
@@ -14876,11 +15448,15 @@
   "Confluent": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.ibm.com/careers/search?q=confluent"
   },
   "Cornerstone OnDemand": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Cornerstone"
    ]
   },
   "Costco": {
@@ -14893,14 +15469,20 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "CSG International": {
+  "CSG": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "CSG International"
    ]
   },
   "Cubic": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Global.Innovative.Trusted"
    ]
   },
   "Cummins": {
@@ -14930,6 +15512,9 @@
   "DAMAC Group": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "DAMAC"
    ]
   },
   "Danaher": {
@@ -14940,6 +15525,10 @@
   "Dassault Systemes": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "careers": "https://www.3ds.com/careers/jobs",
+   "also": [
+    "3DS"
    ]
   },
   "DAZN": {
@@ -14950,6 +15539,9 @@
   "DBS Bank": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "DBS"
    ]
   },
   "Delta Air Lines": {
@@ -14960,6 +15552,9 @@
   "DHL": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Deutsche Post"
    ]
   },
   "Diageo": {
@@ -14985,7 +15580,8 @@
   "Dropbox": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.dropbox.jobs/en/"
   },
   "DuPont": {
    "found_via": [
@@ -15010,6 +15606,13 @@
   "eBay": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:ebay.wd5.myworkdayjobs.com|ebay|apply"
+   ],
+   "also": [
+    "TCGplayer (Apply)",
+    "TCGplayer"
    ]
   },
   "eClinicalWorks": {
@@ -15030,11 +15633,20 @@
   "Electronic Arts": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "EA"
    ]
   },
   "Eli Lilly": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "phenom:careers.lilly.com/us/en"
+   ],
+   "also": [
+    "Lilly"
    ]
   },
   "Ellucian": {
@@ -15060,7 +15672,8 @@
   "Epsilon": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.epsilon.com/us/careers"
   },
   "Equifax": {
    "found_via": [
@@ -15072,14 +15685,12 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Evernorth Health Services": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
   "Expedia Group": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Expedia"
    ]
   },
   "ExxonMobil": {
@@ -15125,6 +15736,9 @@
   "Fidelity Investments": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Fidelity"
    ]
   },
   "Finastra": {
@@ -15140,11 +15754,18 @@
   "FIS": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Fidelity National Information Services"
    ]
   },
   "Fiserv": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "There's a reason why Fiserv",
+    "First Data"
    ]
   },
   "Flex": {
@@ -15162,14 +15783,12 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Ford Motor Company": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
   "Forvia (Faurecia)": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "HELLA"
    ]
   },
   "Foxconn": {
@@ -15185,6 +15804,9 @@
   "FULL Creative Technology": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "FULL Creative"
    ]
   },
   "Gallagher": {
@@ -15200,6 +15822,10 @@
   "GE HealthCare": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "GEHC",
+    "Wipro GE"
    ]
   },
   "General Mills": {
@@ -15225,7 +15851,8 @@
   "GlobalLogic": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.globallogic.com/in/career-search-page/"
   },
   "GoTo Group": {
    "found_via": [
@@ -15240,6 +15867,9 @@
   "GSK": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "GlaxoSmithKline"
    ]
   },
   "Guardian Life": {
@@ -15250,11 +15880,15 @@
   "Gupshup": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.gupshup.ai/careers"
   },
-  "HARMAN International": {
+  "Harman": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "HARMAN International"
    ]
   },
   "HCA Healthcare": {
@@ -15277,14 +15911,12 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Hewlett Packard Enterprise": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
   "Hexagon": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "successfactors:careers.hexagon.com"
    ]
   },
   "HighLevel": {
@@ -15301,19 +15933,15 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Hitachi Energy": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
-  "Hitachi Vantara": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
   "Honeywell": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "oracle:ibqbjb.fa.ocs.oraclecloud.com|Honeywell"
+   ],
+   "also": [
+    "HTS"
    ]
   },
   "HP": {
@@ -15339,6 +15967,9 @@
   "Hyundai Motor": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Hyundai"
    ]
   },
   "ICE": {
@@ -15349,7 +15980,8 @@
   "Icertis": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.icertis.com/company/careers"
   },
   "IDP Education": {
    "found_via": [
@@ -15364,6 +15996,9 @@
   "IKEA (Ingka Group)": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "IKEA"
    ]
   },
   "Impact Analytics": {
@@ -15383,6 +16018,9 @@
   "Infineon": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Infineon Technologies"
    ]
   },
   "Infor": {
@@ -15390,24 +16028,32 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Informatica": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
   "Institutional Shareholder Services": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:issgovernance.wd1.myworkdayjobs.com|issgovernance|ISScareers"
+   ],
+   "also": [
+    "ISS",
+    "ISS STOXX"
    ]
   },
   "Intuit": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:jobs.intuit.com"
    ]
   },
   "Invesco": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Invesco Mutual Fund"
    ]
   },
   "ION Investment Group": {
@@ -15418,7 +16064,8 @@
   "Ipsos": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.ipsos.com/en-in/careers"
   },
   "IQVIA": {
    "found_via": [
@@ -15442,6 +16089,9 @@
   "JLL": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Jones Lang LaSalle"
    ]
   },
   "John Deere": {
@@ -15455,16 +16105,17 @@
    ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
-  "Juniper Networks": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "JCI"
    ]
   },
   "Kantar": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "KANTAR Kantar"
    ]
   },
   "Keysight Technologies": {
@@ -15475,11 +16126,16 @@
   "Kore.ai": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://kore.ai/careers"
   },
   "KPMG": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "KPMG Global Services",
+    "KPMG Delivery Network India 1"
    ]
   },
   "Kraft Heinz": {
@@ -15490,7 +16146,8 @@
   "L'Oréal": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.loreal.com/en/careers/"
   },
   "Lenovo": {
    "found_via": [
@@ -15500,6 +16157,9 @@
   "LG Electronics": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "LG"
    ]
   },
   "Light & Wonder": {
@@ -15519,6 +16179,9 @@
   "Lloyds Banking Group": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Lloyds Banking Group (Lloyds Technology Centre)"
    ]
   },
   "Logitech": {
@@ -15529,6 +16192,9 @@
   "Lowe's": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Lowes"
    ]
   },
   "Loyalty Juggernaut": {
@@ -15539,6 +16205,9 @@
   "Lubrizol": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Lubrizol Corporation"
    ]
   },
   "Lumen Technologies": {
@@ -15549,11 +16218,24 @@
   "Macquarie Group": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:recruitment.macquarie.com|/en_US/careers/SearchJobs/India/"
+   ],
+   "also": [
+    "Macquarie"
    ]
   },
   "Maersk": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:maersk.wd3.myworkdayjobs.com|maersk|Maersk_Careers"
+   ],
+   "also": [
+    "APM Terminals",
+    "A.P. Moller - Maersk"
    ]
   },
   "Makino": {
@@ -15579,21 +16261,39 @@
   "Marriott International": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Marriott"
    ]
   },
   "Marsh McLennan": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:mmc.wd1.myworkdayjobs.com|mmc|MMC"
+   ],
+   "also": [
+    "Marsh",
+    "Oliver Wyman",
+    "MMC"
    ]
   },
   "Marvell Technology": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Marvell"
    ]
   },
   "MathWorks": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "careers": "https://www.mathworks.com/company/jobs/opportunities",
+   "also": [
+    "MATLAB"
    ]
   },
   "Mavenir": {
@@ -15609,21 +16309,30 @@
   "Media.net": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://careers.media.net/"
   },
   "Meditab Software": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.meditab.com/company/our-careers"
   },
   "Medtronic": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:medtronic.wd1.myworkdayjobs.com|medtronic|MedtronicCareers"
    ]
   },
   "Mercedes-Benz R&D India": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "MBRDI",
+    "Mercedes-Benz Group"
    ]
   },
   "Mercer": {
@@ -15636,9 +16345,15 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Meta Platforms": {
+  "Meta": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Instagram",
+    "WhatsApp",
+    "Meta Platforms",
+    "Facebook"
    ]
   },
   "MetLife": {
@@ -15649,6 +16364,9 @@
   "Microchip Technology": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Microchip"
    ]
   },
   "Mindcrest": {
@@ -15664,6 +16382,13 @@
   "Moody's": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:careers.moodys.com"
+   ],
+   "also": [
+    "Moody's Analytics",
+    "Moodys"
    ]
   },
   "Motorola Solutions": {
@@ -15682,26 +16407,39 @@
    ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "MRI"
    ]
   },
   "MSCI": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.msci.com/careers"
   },
   "MUFG": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "NAB": {
+  "National Australia Bank (NAB)": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "National Australia Bank",
+    "NAB"
    ]
   },
   "NatWest": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "RBS",
+    "Royal Bank of Scotland",
+    "NatWest Group"
    ]
   },
   "NCR Atleos": {
@@ -15717,6 +16455,9 @@
   "Nestle": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "nestleHRprdRMK"
    ]
   },
   "NetApp": {
@@ -15747,11 +16488,17 @@
   "Nomura": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Nomura Holdings"
    ]
   },
   "Nordex": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Nordex Group Career Portal"
    ]
   },
   "Northern Trust": {
@@ -15782,6 +16529,9 @@
   "NXP Semiconductors": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "NXP"
    ]
   },
   "o9 Solutions": {
@@ -15799,14 +16549,25 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Optum": {
+  "Optum (UnitedHealth Group)": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:careers.unitedhealthgroup.com"
+   ],
+   "also": [
+    "UnitedHealth Group",
+    "UHG",
+    "Change Healthcare"
    ]
   },
   "Orange Business": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Orange"
    ]
   },
   "Palo Alto Networks": {
@@ -15817,7 +16578,8 @@
   "Pegasystems": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.pega.com/about/careers"
   },
   "PepsiCo": {
    "found_via": [
@@ -15844,11 +16606,6 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "Pratt & Whitney": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
   "Precisely": {
    "ats": [
     "greenhouse:preciselyinternationaljobs"
@@ -15866,31 +16623,54 @@
   "Procter & Gamble": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "P&G"
    ]
   },
   "Progress Software": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Progress"
    ]
   },
   "Providence": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Providence Global Center"
    ]
   },
   "Publicis Sapient": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:careers.publicissapient.com|/careersJobDetailSitemap.xml"
    ]
   },
   "PwC": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "PricewaterhouseCoopers",
+    "PwC Acceleration Centers"
    ]
   },
   "Q2 Technology": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:q2ebanking.wd5.myworkdayjobs.com|q2ebanking|Q2"
+   ],
+   "also": [
+    "Q2",
+    "Q2 ebanking"
    ]
   },
   "Qatar Airways": {
@@ -15920,11 +16700,17 @@
   "Rackspace Technology": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Rackspace"
    ]
   },
   "Rakuten": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Rakuten Symphony India"
    ]
   },
   "Rapid7": {
@@ -15950,12 +16736,16 @@
   "Renault-Nissan": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Renault Group"
    ]
   },
   "Revolut": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.revolut.com/careers/"
   },
   "Rippling": {
    "found_via": [
@@ -15970,6 +16760,14 @@
   "S&P Global": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:spgi.wd5.myworkdayjobs.com|spgi|SPGI_Careers"
+   ],
+   "also": [
+    "SPGI",
+    "Standard & Poor's",
+    "S&P Global Mobility"
    ]
   },
   "Saab": {
@@ -15988,6 +16786,9 @@
    ],
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Samsung"
    ]
   },
   "Samsung SDS": {
@@ -16008,6 +16809,9 @@
   "Schaeffler": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Schaeffler Technologies AG & Co. KG"
    ]
   },
   "Schneider Electric": {
@@ -16023,6 +16827,12 @@
   "Siemens": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:jobs.siemens.com|/en_US/externaljobs/SearchJobs/India/?42386=%5B812053%5D&42386_format=17546&42390=%5B102154%2C102155%2C102156%5D&42390_format=17550&listFilterMode=1"
+   ],
+   "also": [
+    "Mentor Graphics"
    ]
   },
   "Siemens Healthineers": {
@@ -16048,17 +16858,26 @@
   "SLB": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Schlumberger"
    ]
   },
   "Societe Generale": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "careers": "https://careers.societegenerale.com/",
+   "also": [
+    "SocGen",
+    "SG GSC"
    ]
   },
   "Solartis": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.solartis.com/about/careers/"
   },
   "Solera": {
    "found_via": [
@@ -16087,11 +16906,19 @@
   "SS&C Technologies": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "SS&C",
+    "Blue Prism"
    ]
   },
   "Standard Chartered": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Standard Chartered Bank",
+    "StanChart"
    ]
   },
   "State Street": {
@@ -16102,6 +16929,9 @@
   "Stellantis": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "workday:stellantis.wd3.myworkdayjobs.com|stellantis|External_Career_Site_ID01"
    ]
   },
   "STMicroelectronics": {
@@ -16122,6 +16952,9 @@
   "Swiss Re": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Swiss Reinsurance Company"
    ]
   },
   "SymphonyAI": {
@@ -16147,14 +16980,15 @@
   "Synopsys": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "careers:careers.synopsys.com"
+   ],
+   "also": [
+    "Ansys"
    ]
   },
   "T-Mobile US": {
-   "found_via": [
-    "GCC directory (Flexiple, Dec 2026)"
-   ]
-  },
-  "T-Systems International": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
    ]
@@ -16176,6 +17010,12 @@
   "TechnipFMC": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "successfactors:careers.technipfmc.com"
+   ],
+   "also": [
+    "FMC Technologies"
    ]
   },
   "Telstra": {
@@ -16191,7 +17031,8 @@
   "Teradata": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://careers.teradata.com/jobs"
   },
   "Tesco": {
    "found_via": [
@@ -16201,6 +17042,9 @@
   "Texas Instruments": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "TI"
    ]
   },
   "Thales": {
@@ -16208,14 +17052,22 @@
     "GCC directory (Flexiple, Dec 2026)"
    ]
   },
-  "The Walt Disney Company": {
+  "Disney": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Disney (Disneycareerdc)",
+    "The Walt Disney Company",
+    "Walt Disney"
    ]
   },
   "Thermo Fisher Scientific": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Thermo Fisher"
    ]
   },
   "ThoughtSpot": {
@@ -16236,6 +17088,10 @@
   "TransUnion": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "TransUnion CIBIL",
+    "CIBIL"
    ]
   },
   "Trellix": {
@@ -16246,11 +17102,17 @@
   "Uber": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "oracle:iaziqy.fa.ocs.oraclecloud.com|CX_1"
    ]
   },
   "UBS": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Credit Suisse"
    ]
   },
   "UKG": {
@@ -16276,6 +17138,9 @@
   "Valeo": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Valeo Wellbeing Technologies"
    ]
   },
   "Vanguard": {
@@ -16296,32 +17161,47 @@
   "Vodafone": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Vodafone Procurement Company",
+    "VOIS"
    ]
   },
   "Volkswagen Group Technology Solutions": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "VW",
+    "Skoda",
+    "Volkswagen AG"
    ]
   },
   "Volvo": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Volvo Group"
    ]
   },
   "Voya": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.voya.com/about-us/find-career-voya"
   },
   "Warner Bros. Discovery": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://careers.wbd.com/global/en"
   },
   "Wayfair": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
-   ]
+   ],
+   "careers": "https://www.aboutwayfair.com/careers"
   },
   "Western Union": {
    "found_via": [
@@ -16356,16 +17236,25 @@
   "Xebia": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "greenhouse:xebiaapac"
    ]
   },
   "XMOS": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "XMOS Semiconductor"
    ]
   },
   "Xperi (TiVo)": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "TiVo"
    ]
   },
   "Yamaha Motor": {
@@ -16381,6 +17270,12 @@
   "ZF": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "ats": [
+    "successfactors:jobs.zf.com"
+   ],
+   "also": [
+    "ZF Friedrichshafen AG"
    ]
   },
   "ZF Lifetec": {
@@ -16396,11 +17291,17 @@
   "Zurich Insurance": {
    "found_via": [
     "GCC directory (Flexiple, Dec 2026)"
+   ],
+   "also": [
+    "Zurich Insurance Company"
    ]
   },
   "Midland Credit Management": {
    "ats": [
     "workday:encore.wd1.myworkdayjobs.com|encore|externalnew"
+   ],
+   "also": [
+    "Encore Capital Group"
    ]
   },
   "Aristocrat": {
@@ -16439,6 +17340,9 @@
    ],
    "found_via": [
     "Fresher job lists (Dec 2026)"
+   ],
+   "also": [
+    "GoKwik Commerce Solutions"
    ]
   },
   "Kaleris": {
@@ -16447,6 +17351,9 @@
    ],
    "found_via": [
     "Fresher job lists (Dec 2026)"
+   ],
+   "also": [
+    "Navis"
    ]
   },
   "Regal Rexnord": {
@@ -16486,6 +17393,9 @@
    "careers": "https://jupiter.keka.com/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Jupiter Money"
    ]
   },
   "Dhan": {
@@ -16495,6 +17405,10 @@
    "careers": "https://raise.keka.com/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Raise Financial Services",
+    "Raise holding"
    ]
   },
   "Teachmint": {
@@ -16513,6 +17427,9 @@
    "careers": "https://kukufm.keka.com/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Kuku"
    ]
   },
   "LambdaTest": {
@@ -16621,6 +17538,9 @@
    "careers": "https://eloelo.keka.com/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Greenhorn Wellness"
    ]
   },
   "Wingify": {
@@ -16704,15 +17624,6 @@
     "Indian product companies (Dec 2026)"
    ]
   },
-  "Pocket FM": {
-   "ats": [
-    "lever:pocketfm"
-   ],
-   "careers": "https://jobs.lever.co/pocketfm",
-   "found_via": [
-    "Indian product companies (Dec 2026)"
-   ]
-  },
   "Atlan": {
    "ats": [
     "ashby:atlan"
@@ -16774,6 +17685,9 @@
    "careers": "https://ultraviolette.zohorecruit.in/jobs/Careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Ultraviolette Automotive"
    ]
   },
   "Zupee": {
@@ -16810,6 +17724,9 @@
    "careers": "https://skyroot.zohorecruit.in/jobs/Careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Skyroot"
    ]
   },
   "Qure.ai": {
@@ -16837,6 +17754,9 @@
    "careers": "https://angelone.mynexthire.com/employer/jobs?src=careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Angel Broking"
    ]
   },
   "ShareChat": {
@@ -16846,6 +17766,10 @@
    "careers": "https://sharechat.mynexthire.com/employer/jobs?src=careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Moj",
+    "Mohalla Tech"
    ]
   },
   "Licious": {
@@ -16954,6 +17878,9 @@
    "careers": "https://careers.coforge.com/",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "NIIT Technologies"
    ]
   },
   "Innovaccer": {
@@ -16981,6 +17908,9 @@
    "careers": "https://jobs.gem.com/promptql",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Hasura"
    ]
   },
   "BrowserStack": {
@@ -17008,6 +17938,13 @@
    "careers": "https://jiostar.wd102.myworkdayjobs.com/JioStar",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Star India",
+    "Viacom18",
+    "JioHotstar",
+    "Hotstar",
+    "Disney Star"
    ]
   },
   "Tricog": {
@@ -17026,6 +17963,9 @@
    "careers": "https://pando.zohorecruit.com/jobs/Careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Quaking Aspen"
    ]
   },
   "Crayon Data": {
@@ -17047,6 +17987,9 @@
    "careers": "https://rapido.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Roppen"
    ]
   },
   "BigBasket": {
@@ -17077,12 +18020,19 @@
    "careers": "https://pwhr.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "PW"
    ]
   },
   "MakeMyTrip": {
    "careers": "https://gommt.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "MMT",
+    "Goibibo"
    ]
   },
   "Airtel": {
@@ -17167,6 +18117,9 @@
    "careers": "https://locus.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Locus.sh"
    ]
   },
   "Affle": {
@@ -17179,12 +18132,18 @@
    "careers": "https://dbx.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Darwinbox (dbx)"
    ]
   },
   "HomeLane": {
    "careers": "https://homelane.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Homevista Decor & Furnishings"
    ]
   },
   "KreditBee": {
@@ -17221,6 +18180,10 @@
    "careers": "https://mpl.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "M-League",
+    "Mobile Premier League"
    ]
   },
   "Pepperfry": {
@@ -17257,6 +18220,9 @@
    "careers": "https://honasa.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Honasa Consumer (Mamaearth)"
    ]
   },
   "Orange Health Labs": {
@@ -17275,6 +18241,9 @@
    "careers": "https://tessolve.darwinbox.in/ms/candidate/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Tessolve Semiconductor"
    ]
   },
   "Lendingkart": {
@@ -17299,6 +18268,9 @@
    "careers": "https://www.olacabs.com/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "ANI Technologies"
    ]
   },
   "Ola Electric": {
@@ -17322,6 +18294,9 @@
    "careers": "https://careers.urbancompany.com/jobs",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "UrbanClap"
    ]
   },
   "Dream Sports (Dream11)": {
@@ -17334,6 +18309,9 @@
    "careers": "https://www.zepto.com/careers",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "KiranaKart"
    ]
   },
   "Nykaa": {
@@ -17352,6 +18330,10 @@
    "careers": "https://www.eternal.com/careers/",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Zomato",
+    "Blinkit"
    ]
   },
   "Juspay": {
@@ -17364,6 +18346,10 @@
    "careers": "https://www.policybazaar.com/careers/",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "PB Fintech",
+    "Paisabazaar"
    ]
   },
   "BharatPe": {
@@ -17376,12 +18362,18 @@
    "careers": "https://www.scaler.com/careers/",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "InterviewBit"
    ]
   },
   "OYO": {
    "careers": "https://www.linkedin.com/company/oyo-rooms/jobs/",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Oravel"
    ]
   },
   "Zerodha": {
@@ -17400,6 +18392,9 @@
    "careers": "https://mathco.com/careers/",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "TheMathCompany"
    ]
   },
   "Reliance Jio": {
@@ -17422,6 +18417,1222 @@
    "careers": "https://www.tata.com/careers/jobs/tata-digital-jobs",
    "found_via": [
     "Indian product companies (Dec 2026)"
+   ],
+   "also": [
+    "Tata Neu"
+   ]
+  },
+  "Zensar Technologies": {
+   "ats": [
+    "oracle:fa-etvl-saasfaprod1.fa.ocs.oraclecloud.com|CX_1"
+   ],
+   "also": [
+    "Zensar"
+   ]
+  },
+  "Global Payments": {
+   "ats": [
+    "workday:tsys.wd1.myworkdayjobs.com|tsys|TSYS"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "TSYS"
+   ]
+  },
+  "Johnson & Johnson": {
+   "ats": [
+    "workday:jj.wd5.myworkdayjobs.com|jj|JJ"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "J&J"
+   ]
+  },
+  "Cushman & Wakefield": {
+   "ats": [
+    "workday:cw.wd1.myworkdayjobs.com|cw|External"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "C&W"
+   ]
+  },
+  "Alteryx": {
+   "ats": [
+    "workday:alteryx.wd108.myworkdayjobs.com|alteryx|AlteryxCareers"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Capital One": {
+   "ats": [
+    "workday:capitalone.wd12.myworkdayjobs.com|capitalone|Capital_One"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "AT&T": {
+   "ats": [
+    "workday:att.wd1.myworkdayjobs.com|att|ATTGeneral"
+   ]
+  },
+  "Takeda": {
+   "ats": [
+    "careers:jobs.takeda.com"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Tower Research Capital": {
+   "ats": [
+    "greenhouse:towerresearchcapital"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Royal Enfield": {
+   "ats": [
+    "phenom:careers.royalenfield.com/us/en"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Charles Schwab": {
+   "ats": [
+    "careers:www.schwabjobs.com"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "Schwab"
+   ]
+  },
+  "Franklin Templeton": {
+   "ats": [
+    "phenom:careers.franklintempleton.com/us/en"
+   ]
+  },
+  "Siemens Energy": {
+   "ats": [
+    "careers:jobs.omterra.com|/en_US/jobs/Jobs/India/?listFilterMode=1&folderRecordsPerPage=20"
+   ],
+   "also": [
+    "Omterra"
+   ]
+  },
+  "Xoriant": {
+   "ats": [
+    "phenom:careers.xoriant.com/in/en"
+   ]
+  },
+  "Alight Solutions": {
+   "ats": [
+    "phenom:careers.alight.com/us/en"
+   ],
+   "also": [
+    "Alight"
+   ]
+  },
+  "Terafina Software Solutions": {
+   "ats": [
+    "workday:candescent.wd501.myworkdayjobs.com|candescent|Hiring"
+   ],
+   "also": [
+    "Candescent"
+   ]
+  },
+  "Citrix": {
+   "ats": [
+    "workday:tibco.wd5.myworkdayjobs.com|tibco|Cloud_Software_Group"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "Cloud Software Group",
+    "TIBCO"
+   ]
+  },
+  "Dedalus India": {
+   "ats": [
+    "workday:dedalus.wd3.myworkdayjobs.com|dedalus|External"
+   ],
+   "also": [
+    "Dedalus Group",
+    "Dedalus"
+   ]
+  },
+  "Teledyne LeCroy": {
+   "ats": [
+    "workday:flir.wd1.myworkdayjobs.com|flir|flircareers"
+   ],
+   "also": [
+    "Teledyne",
+    "FLIR"
+   ]
+  },
+  "eClerx": {
+   "ats": [
+    "oracle:fa-ewji-saasfaprod1.fa.ocs.oraclecloud.com|CX"
+   ],
+   "also": [
+    "Personiv"
+   ]
+  },
+  "Citco": {
+   "ats": [
+    "oracle:fa-euxc-saasfaprod1.fa.ocs.oraclecloud.com|CX"
+   ],
+   "also": [
+    "The Citco Group Limited"
+   ]
+  },
+  "CNH Industrial": {
+   "ats": [
+    "successfactors:join.cnh.com"
+   ],
+   "also": [
+    "CNH",
+    "CNH Industrial Italia"
+   ]
+  },
+  "Vestas": {
+   "ats": [
+    "successfactors:careers.vestas.com"
+   ],
+   "also": [
+    "Vestas Wind Systems"
+   ]
+  },
+  "Tenneco": {
+   "ats": [
+    "successfactors:jobs.tenneco.com"
+   ],
+   "also": [
+    "Tenneco Automotive"
+   ]
+  },
+  "Hubbell": {
+   "ats": [
+    "successfactors:careers.hubbell.com"
+   ]
+  },
+  "MaxVal": {
+   "ats": [
+    "zohorecruit:careers.maxval.com"
+   ]
+  },
+  "Netision Technologies": {
+   "ats": [
+    "zohorecruit:careers.netision.com"
+   ]
+  },
+  "SES": {
+   "ats": [
+    "successfactors:careers.ses.com"
+   ],
+   "also": [
+    "Intelsat"
+   ]
+  },
+  "ZenQ": {
+   "ats": [
+    "successfactors:careers.quality-ai.com"
+   ],
+   "also": [
+    "QualityAI"
+   ]
+  },
+  "JK Tech": {
+   "ats": [
+    "mynexthire:jktech"
+   ]
+  },
+  "Quadeye": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "MSD": {
+   "also": [
+    "Merck & Co"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Millennium Management": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Squarepoint Capital": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "CrowdStrike": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Fortinet": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Dynatrace": {
+   "also": [
+    "DynatraceLLC"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Tesla": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Zendesk": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Silicon Labs": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "onsemi": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "ON Semiconductor"
+   ]
+  },
+  "Lam Research": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Tata Electronics": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Tata Motors": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Maruti Suzuki": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Hero MotoCorp": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Ashok Leyland": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "YES Bank": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Chevron": {
+   "also": [
+    "Chevron Corporation"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Reckitt": {
+   "also": [
+    "Reckitt Benckiser Corporate Services"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "ACI Worldwide": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "United Airlines": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "FedEx": {
+   "also": [
+    "FedEx (FTN APAC External)",
+    "FedEx Express"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Criteo": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Tejas Networks": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Automation Anywhere": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "PTC": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Bentley Systems": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "BlackLine": {
+   "also": [
+    "BlackLine Systems"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Dayforce": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "Ceridian"
+   ]
+  },
+  "Prudential": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Inovalon": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "MassMutual India": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "U.S. Bank": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Sabre": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "Reasonable Accommodation Sabre"
+   ]
+  },
+  "Air India": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "National Payments Corporation of India (NPCI)": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Jacobs": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "PayU": {
+   "also": [
+    "PAYU PAYMENTS"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Calix": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Sensata": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Bajaj Auto": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Mahindra & Mahindra": {
+   "also": [
+    "MahindraCareerSite",
+    "Mahindra Group",
+    "Mahindra"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Canonical": {
+   "also": [
+    "Canonical_managed_posts"
+   ],
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "SBI Card": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "SBI Life Insurance": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "L&T Technology Services": {
+   "also": [
+    "LTTS"
+   ]
+  },
+  "Acko": {
+   "careers": "https://www.acko.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Digit Insurance": {
+   "careers": "https://www.godigit.com/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Shadowfax": {
+   "careers": "https://www.shadowfax.in/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "slice": {
+   "careers": "https://slice.bank.in/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Udemy": {
+   "careers": "https://about.udemy.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "CleverTap": {
+   "careers": "https://clevertap.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "MoEngage": {
+   "careers": "https://www.moengage.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Yellow.ai": {
+   "careers": "https://yellow.ai/career/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Haptik": {
+   "careers": "https://www.haptik.ai/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Exotel": {
+   "careers": "https://exotel.com/about-us/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Whatfix": {
+   "careers": "https://whatfix.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "McKinsey & Company": {
+   "careers": "https://www.mckinsey.com/careers/search-jobs",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "QuantumBlack"
+   ]
+  },
+  "Tredence": {
+   "careers": "https://www.tredence.com/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "MediaTek": {
+   "careers": "https://careers.mediatek.com/en",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Tata Communications": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Bajaj Finserv": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Cashfree Payments": {
+   "careers": "https://www.cashfree.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Setu": {
+   "careers": "https://setu.co/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Perfios": {
+   "careers": "https://perfios.ai/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "BillDesk": {
+   "careers": "https://www.billdesk.com/web/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "SanDisk": {
+   "careers": "https://www.sandisk.com/careers/jobs-at-sandisk",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Qlik": {
+   "careers": "https://www.qlik.com/us/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ],
+   "also": [
+    "Talend"
+   ]
+  },
+  "SAS": {
+   "careers": "https://www.sas.com/en_in/careers.html",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Best Buy": {
+   "careers": "https://jobs.bestbuy.com/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Citadel": {
+   "careers": "https://www.citadel.com/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Cleartrip": {
+   "careers": "https://careers.cleartrip.com/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Comviva": {
+   "careers": "https://www.comviva.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Safran": {
+   "careers": "https://www.safran-group.com/jobs",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "State Bank of India (SBI)": {
+   "careers": "https://sbi.bank.in/web/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "IDFC First Bank": {
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Simplilearn": {
+   "careers": "https://www.simplilearn.com/careers",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Syngene": {
+   "careers": "https://www.syngeneintl.com/careers/",
+   "found_via": [
+    "Well-known employers (Dec 2026)"
+   ]
+  },
+  "Seagate": {
+   "careers": "https://seagatecareers.com/"
+  },
+  "KPIT": {
+   "careers": "https://www.kpit.com/careers-overview/"
+  },
+  "Tata Elxsi": {
+   "careers": "https://www.tataelxsi.com/careers/job-openings"
+  },
+  "Mu Sigma": {
+   "careers": "https://www.mu-sigma.com/career/"
+  },
+  "UST": {
+   "careers": "https://www.ust.com/en/careers"
+  },
+  "CGI": {
+   "careers": "https://www.cgi.com/en/careers"
+  },
+  "Kyndryl": {
+   "careers": "https://www.kyndryl.com/in/en/careers"
+  },
+  "HDFC Bank": {
+   "careers": "https://www.hdfc.bank.in/careers"
+  },
+  "ICICI Bank": {
+   "careers": "https://careers.icici.bank.in/CareerApplicant/Career/Home/"
+  },
+  "AIG": {
+   "careers": "https://www.aig.com/careers"
+  },
+  "Larsen & Toubro (L&T)": {
+   "careers": "https://www.larsentoubro.com/corporate/careers",
+   "also": [
+    "L&T"
+   ]
+  },
+  "AB Knowledge Systems": {
+   "careers": "https://abknowledgesystems.com/careers/"
+  },
+  "Aetram Infotech": {
+   "careers": "https://www.aetraminfotech.com/careers"
+  },
+  "Anaptyss": {
+   "careers": "https://www.anaptyss.com/careers/openings"
+  },
+  "Aspire Systems": {
+   "careers": "https://www.aspiresys.com/en/careers"
+  },
+  "Axtria": {
+   "careers": "https://www.axtria.com/axtria-careers/"
+  },
+  "BI Worldwide": {
+   "careers": "https://www.biworldwide.com/careers/"
+  },
+  "Bain Capital": {
+   "careers": "https://www.baincapital.com/careers"
+  },
+  "Binary Semantics": {
+   "careers": "https://www.binarysemantics.com/careers/"
+  },
+  "Bion Clinicals": {
+   "careers": "https://bionclinicals.com/careers/"
+  },
+  "Blend Labs": {
+   "careers": "https://blend.com/company/careers/",
+   "also": [
+    "Blend"
+   ]
+  },
+  "Business Integrity Services": {
+   "careers": "https://businessintegrityservices.com/careers/"
+  },
+  "CRISIL": {
+   "careers": "https://www.crisil.com/en/home/careers.html"
+  },
+  "Calance": {
+   "careers": "https://www.calanceus.com/careers"
+  },
+  "CitiusTech": {
+   "careers": "https://www.citiustech.com/careers"
+  },
+  "Clairvolex": {
+   "careers": "https://www.clairvolex.com/careers"
+  },
+  "CohnReznick": {
+   "careers": "https://www.cohnreznick.com/careers"
+  },
+  "Consat": {
+   "careers": "https://careers.consat.se/pages/english-career-site"
+  },
+  "CrossAsyst": {
+   "careers": "https://crossasyst.com/careers/"
+  },
+  "Datatracks": {
+   "careers": "https://datatracks.com/careers/"
+  },
+  "Dexian": {
+   "careers": "https://dexian.com/jobs/"
+  },
+  "Effivity": {
+   "careers": "https://www.effivity.com/careers.html"
+  },
+  "Etelligens Technologies": {
+   "careers": "https://www.etelligens.com/career/"
+  },
+  "GEP": {
+   "careers": "https://www.gep.com/careers"
+  },
+  "Genesys International": {
+   "careers": "https://www.igenesys.com/career-page-1"
+  },
+  "GyanSys": {
+   "careers": "https://gyansys.com/about/careers"
+  },
+  "Hurix": {
+   "careers": "https://www.hurix.com/career/"
+  },
+  "Impetus": {
+   "careers": "https://www.impetus.ai/careers/"
+  },
+  "Inadev": {
+   "careers": "https://www.inadev.com/careers/"
+  },
+  "IndiaMART": {
+   "careers": "https://careers.indiamart.com/"
+  },
+  "Indium Software": {
+   "careers": "https://www.indium.tech/careers/",
+   "also": [
+    "Indium"
+   ]
+  },
+  "InfoVision": {
+   "careers": "https://www.infovision.com/careers/"
+  },
+  "Infotel": {
+   "careers": "https://infotel.com/en/our-job-offers/",
+   "also": [
+    "Infotel UK"
+   ]
+  },
+  "Ispectra Technologies": {
+   "careers": "https://ispectratechnologies.com/about/careers.html"
+  },
+  "JMAN Group": {
+   "careers": "https://jmangroup.com/careers/"
+  },
+  "Jean Martin": {
+   "careers": "https://www.jeanmartin.com/careers"
+  },
+  "Justdial": {
+   "careers": "https://www.justdial.com/cms/career-opportunities"
+  },
+  "KGiSL": {
+   "careers": "https://www.kgisl.com/careers"
+  },
+  "KKR": {
+   "careers": "https://www.kkr.com/careers"
+  },
+  "Kyyba": {
+   "careers": "https://www.kyyba.com/careers"
+  },
+  "Luxoft": {
+   "careers": "https://career.luxoft.com/"
+  },
+  "Minisoft Tech": {
+   "careers": "https://www.minisofttech.com/careers"
+  },
+  "Motorq": {
+   "careers": "https://www.motorq.com/careers"
+  },
+  "Movate": {
+   "careers": "https://www.movate.com/careers-at-movate/"
+  },
+  "Nectar Infotel Solutions": {
+   "careers": "https://www.nectarinfotel.com/careers/open-positions"
+  },
+  "Neeyamo": {
+   "careers": "https://www.neeyamo.com/careers"
+  },
+  "Neilsoft": {
+   "careers": "https://neilsoft.com/careers"
+  },
+  "Neural IT": {
+   "careers": "https://www.neuralit.in/careers"
+  },
+  "NexTurn": {
+   "careers": "https://www.nexturn.com/careers/"
+  },
+  "OPmobility (Plastic Omnium)": {
+   "careers": "https://www.opmobility.com/join-us/job-openings"
+  },
+  "Palc Networks": {
+   "careers": "https://palcnetworks.com/careers/"
+  },
+  "Payoda": {
+   "careers": "https://www.payoda.com/careers"
+  },
+  "Petrofac": {
+   "careers": "https://www.petrofac.com/careers"
+  },
+  "Plintron": {
+   "careers": "https://plintron.com/careers/"
+  },
+  "Prodapt": {
+   "careers": "https://career-portal.prodapt.com/"
+  },
+  "QBurst": {
+   "careers": "https://www.qburst.com/en-in/company/career/"
+  },
+  "Quadrant Technologies": {
+   "careers": "https://www.quadranttechnologies.com/careers/"
+  },
+  "Quinnox": {
+   "careers": "https://www.quinnox.com/career/"
+  },
+  "R Systems": {
+   "careers": "https://www.rsystems.com/join-us/"
+  },
+  "RBL Bank": {
+   "careers": "https://www.rbl.bank.in/careers"
+  },
+  "Radial": {
+   "careers": "https://radial.my.salesforce-sites.com/careers"
+  },
+  "Reality Premedia": {
+   "careers": "https://www.realitypremedia.com/careers/"
+  },
+  "Rheal Software Technology Solutions": {
+   "careers": "https://www.rheal.com/careers.html"
+  },
+  "SMFG India Credit": {
+   "careers": "https://www.smfgindiacredit.com/careers.aspx"
+  },
+  "Sasken": {
+   "careers": "https://www.sasken.com/careers"
+  },
+  "Searce": {
+   "careers": "https://www.searce.com/join-us"
+  },
+  "Soais": {
+   "careers": "https://soais.com/careers/",
+   "also": [
+    "Soais- Ardent ERP"
+   ]
+  },
+  "Softeon": {
+   "careers": "https://www.softeon.com/company/careers/"
+  },
+  "SolverMinds": {
+   "careers": "https://www.solverminds.com/careers"
+  },
+  "SquashApps": {
+   "careers": "https://squashapps.com/careers/"
+  },
+  "Straive (SPI Technologies)": {
+   "careers": "https://www.straive.com/careers/"
+  },
+  "Sybrant": {
+   "careers": "https://sybrant.com/career/"
+  },
+  "TAAL Tech": {
+   "careers": "https://www.taaltech.com/careers/"
+  },
+  "TO THE NEW": {
+   "careers": "https://www.tothenew.com/careers"
+  },
+  "TechAffinity": {
+   "careers": "https://techaffinity.com/career.html"
+  },
+  "Techatalyst": {
+   "careers": "https://techatalyst.com/careers/"
+  },
+  "Techmojo Solutions": {
+   "careers": "https://techmojo.com/company/careers/"
+  },
+  "Timken": {
+   "careers": "https://www.timken.com/careers/"
+  },
+  "TriARQ Health": {
+   "careers": "https://triarqhealth.com/careers"
+  },
+  "Trianz": {
+   "careers": "https://www.trianz.com/careers"
+  },
+  "Trio Tech Design": {
+   "careers": "https://triotechdesign.com/career/"
+  },
+  "Tudip Technologies": {
+   "careers": "https://tudip.com/careers/"
+  },
+  "Verticurl": {
+   "careers": "https://career.verticurl.com/careers"
+  },
+  "Vervesemi": {
+   "careers": "https://www.vervesemi.com/careers.html"
+  },
+  "ZeroCodeHR": {
+   "careers": "https://www.zerocodehr.com/careers"
+  },
+  "Zimetrics": {
+   "careers": "https://zimetrics.com/career/"
+  },
+  "Zycus": {
+   "careers": "https://www.zycus.com/company/careers"
+  },
+  "e-Zest": {
+   "careers": "https://www.e-zest.com/careers"
+  },
+  "iOpEx": {
+   "careers": "https://www.growatiopex.com/job"
+  },
+  "vConstruct": {
+   "careers": "https://vconstruct.odoo.com/jobs"
+  },
+  "Globant": {
+   "also": [
+    "Sistemas Globales S.A"
+   ]
+  },
+  "SmartDocs Business Solutions": {
+   "also": [
+    "SmartDocs"
+   ]
+  },
+  "Colruyt Group": {
+   "also": [
+    "Colruyt IT Consultancy"
+   ]
+  },
+  "Incadea": {
+   "also": [
+    "Volaris Group (Incadea)"
+   ]
+  },
+  "Harbinger": {
+   "also": [
+    "Harbingergroup"
+   ]
+  },
+  "XPO": {
+   "also": [
+    "XPO Logistics"
+   ]
+  },
+  "Artech Infosystems": {
+   "also": [
+    "Artech"
+   ]
+  },
+  "PeopleLink Unified Communications": {
+   "also": [
+    "PeopleLink Unified Communication"
+   ]
+  },
+  "Coronis Health (formerly Ajuba)": {
+   "also": [
+    "Coronis Ajuba",
+    "Coronis Ajuba solutions",
+    "Miramed Ajuba"
+   ]
+  },
+  "Emcure Pharmaceuticals": {
+   "also": [
+    "Emcure",
+    "Emcure Group of Companies"
+   ]
+  },
+  "Wood India Engineering": {
+   "also": [
+    "Wood"
+   ]
+  },
+  "Braun": {
+   "also": [
+    "B. Braun",
+    "B. Braun Melsungen AG"
+   ]
+  },
+  "Toppan Merrill": {
+   "also": [
+    "Merrill Corporation"
+   ]
+  },
+  "Intellius Recode": {
+   "also": [
+    "Recode Solutions",
+    "recodesolutions"
+   ]
+  },
+  "UltraViolet Cyber (formerly Metmox)": {
+   "also": [
+    "Metmox Software Solutions"
+   ]
+  },
+  "enGen (formerly Thryve Digital Health)": {
+   "also": [
+    "enGen Global",
+    "Thryve Digital"
+   ]
+  },
+  "WebMD (formerly Physicians Interactive)": {
+   "also": [
+    "Aptus Health",
+    "Medscape"
+   ]
+  },
+  "Wissen Technology": {
+   "also": [
+    "Wissen Infotech"
+   ]
+  },
+  "EMIS Health": {
+   "also": [
+    "Enlivio Health",
+    "Enlivio"
+   ]
+  },
+  "Acuity Knowledge Partners": {
+   "also": [
+    "Acuity Analytics"
+   ]
+  },
+  "Saama": {
+   "also": [
+    "Saama Technologies Inc"
+   ]
+  },
+  "eInfochips (Arrow)": {
+   "also": [
+    "Arrow Electronics",
+    "Arrow Electronics (Ec)"
+   ]
+  },
+  "Inventurus Knowledge Solutions (IKS Health)": {
+   "also": [
+    "IKS Health"
+   ]
+  },
+  "MulticoreWare": {
+   "also": [
+    "multicorewareinc"
+   ]
+  },
+  "Celestica": {
+   "also": [
+    "Celestica Jobs"
+   ]
+  },
+  "EY": {
+   "also": [
+    "Ernst & Young",
+    "EY Global Services"
+   ]
+  },
+  "Vodafone Idea": {
+   "also": [
+    "Vi"
+   ]
+  },
+  "Teleperformance": {
+   "also": [
+    "TP"
+   ]
+  },
+  "GE": {
+   "also": [
+    "General Electric"
+   ]
+  },
+  "Happiest Minds": {
+   "also": [
+    "Happiest Minds Technologies"
+   ]
+  },
+  "Boston Consulting Group": {
+   "also": [
+    "BCG"
+   ]
+  },
+  "Vembu": {
+   "also": [
+    "Vembu Technologies"
+   ]
+  },
+  "Changepond": {
+   "also": [
+    "Changepond Technologies"
+   ]
+  },
+  "MindSprint Digital": {
+   "also": [
+    "MindSprint"
+   ]
+  },
+  "Datamatics": {
+   "also": [
+    "Datamatics Global Services"
+   ]
+  },
+  "FSS (Financial Software & Systems)": {
+   "also": [
+    "FSS",
+    "Financial Software & Systems"
    ]
   }
  },

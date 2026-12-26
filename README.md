@@ -69,9 +69,9 @@ the `Job_Openings_<date>.xlsx` export. The app creates them on first run.
 
 | Tab | What it has |
 |---|---|
-| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, last day to apply (when the company gives one), tech park. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. **Referral** opens a LinkedIn search for people from your college at that company (or your own 1st and 2nd connections there if no college is set). Tick **Applied** and add notes; they're saved. A bar shows this week's applications against your weekly target, and **Open the next 5** opens the five best openings you haven't applied to or opened this week (Apply first, then Stretch, then Maybe) in new browser tabs. **Download Excel** gives the same list as a spreadsheet. |
+| Openings | Every matching opening: company, role, city, **Can you apply?** with the reason and the line from the posting, experience and degree asked, **Apply** link, link status, legit check, posted date, last day to apply (when the company gives one), tech park. Search for a company or a role: when a company shows nothing, it says why. Filter by city, role, verdict and link status (*Not eligible* is hidden by default), or show only internships and trainee roles. **Referral** opens a LinkedIn search for people from your college at that company (or your own 1st and 2nd connections there if no college is set). Tick **Applied** and add notes; they're saved. A bar shows this week's applications against your weekly target, and **Open the next 5** opens the five best openings you haven't applied to or opened this week (Apply first, then Stretch, then Maybe) in new browser tabs. **Download Excel** gives the same list as a spreadsheet. |
 | Fresher drives | Big companies' graduate programmes (TCS NQT, TCS iON NQT, CodeVita, Infosys, Wipro Elite, Cognizant GenC, Accenture, Capgemini, HCLTech, LTM, Tech Mahindra, IBM, ZS, Wells Fargo, Macquarie): what each official page says about batches today (for example *Other batches only (2024, 2025, 2026)* or *Names your batch: check now*), the line it comes from, dated notes, and when that wording last changed. A page whose wording changes moves to the top. Companies on your skip list are left out. |
-| All companies | Every company the app knows in a city (about 2,000 across the seven cities, plus any company whose job feed has openings in a city): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
+| All companies | Every company the app knows in a city (about 2,000 across the seven cities, plus any company with openings in a city on its job feed, or tech openings there on the open jobs list): its tech park if one is known, how it's checked (job feed, careers page or LinkedIn search link), live matching openings, and where the name comes from. Filter by how it's checked, search by name, or show only companies with openings now. |
 | Tech parks | Pick a city: its IT parks (the main ones first, up to 20), every company found in each, how each company is checked (job feed, careers page or LinkedIn search link), live openings found per park, and where each park's list comes from. |
 | Careers pages | Big employers with no public job feed (TCS, Infosys, Cognizant, Google, Microsoft, JPMorgan…), with a careers search link filtered to the city where the site allows it. |
 | Job boards | **For your graduating batch and freshers**: internship searches for each of your roles (Internshala categories and LinkedIn internships, last 30 days), Internshala fresher jobs, Unstop jobs and internships, LinkedIn posts that mention your batch (e.g. "2026 batch"), Naukri 0-year searches; **Show** picks internships, jobs or both. Delhi NCR gets separate Delhi, Gurugram and Noida searches where a site lists them apart. Then Naukri, LinkedIn, Foundit, Indeed and Wellfound searches per city and role (links only; those sites forbid bots). |
@@ -96,7 +96,10 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    SmartRecruiters, Workable, Workday, Oracle, SuccessFactors, Phenom, Eightfold
    and Amazon Jobs, plus systems many Indian companies use: Keka, Freshteam,
    Zoho Recruit, Darwinbox, MyNextHire and Zwayam (about 1,000 companies with a
-   feed in `config.json`, including 60 large employers on Workday). A
+   feed in `config.json`, including 60 large employers on Workday). Some big
+   companies (Optum, Siemens, Synopsys, ServiceNow, Intuit…) have no such
+   feed: for them it reads the job list on their own careers site, unless the
+   site's rules (`robots.txt`) ask programs not to, one page at a time. A
    job only appears while the company is actively publishing it. Each
    posting's full text is read, including the experience and education that
    Workable boards list. Workday limits how fast it can be asked, so requests to
@@ -127,6 +130,10 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    holds the other openings of the Workday companies in `config.json`, for runs
    that Workday refuses.
 
+   The list also tells how many openings each company has in the seven cities, so
+   a search for a company can say what was checked (see *No company goes missing*
+   below).
+
    **The backup.** If that list stops, or leaves out a job system one day, the app
    reads the companies' job boards itself. `known_boards.json` names about 3,500
    boards that have had openings in the seven cities. Keka and Zoho Recruit boards
@@ -137,15 +144,20 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    ask for years of experience, so each run gets further through the boards.
 4. **Filters** to your roles (title keywords in `roles`) and cities
    (`cities`, with locality names like Whitefield, HITEC City, Hinjewadi,
-   Powai, Siruseri). Remote-India and "India" postings are kept and labelled.
+   Powai, Siruseri). PIN codes, short forms and common misspellings count too:
+   "Haryana, IN, 122002" is Gurugram. When a company gives only its office's name
+   ("IN - TDC 1"), the city comes from the posting's own words, if it says one.
+   Remote-India and "India" postings are kept and labelled.
    Postings older than `max_posting_age_days` are dropped, except those for a
    batch that hasn't graduated yet, which are kept for 300 days. Fresher titles that
    the role words miss are kept too: "Software Engineering Intern", or testing,
-   cloud and security internships (shown as *Other tech roles*). A title that
-   doesn't say what the job is, such as "Graduate Engineer Trainee", counts only
-   if its text is about software or data. A job whose text shows another kind of
-   work (graphic design, marketing, record keeping) is left out, whatever its
-   title says.
+   cloud and security internships (shown as *Other tech roles*). So is any other
+   tech job whose text takes freshers ("DevOps Engineer", 0-1 years). A title that
+   doesn't say what the job is, such as "Graduate Engineer Trainee", "Systems
+   Engineer I" or "Technical Analyst", counts only if its text is about software or
+   data (and, when nothing in the title says junior, if it takes freshers). A job whose
+   text shows another kind of work (graphic design, marketing, record keeping) is
+   left out, whatever its title says.
 5. **Checks every apply link.** LIVE = the page (or the company's job system)
    confirms the job is open. CLOSED / BROKEN = the page is gone or says the job
    is filled. LIVE (in feed) = the site blocked the automated check but the job
@@ -180,6 +192,8 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
      plainly invites freshers, even if it names a year of experience elsewhere.
    - **Maybe**: the posting states no years or degree, or it couldn't be read
      (when it was read on an earlier run, that verdict is kept); read it yourself.
+     When its words suggest a junior role ("with guidance from senior team
+     members"), it says so and quotes them.
    The *From the posting* column quotes the line that decided it. Change your
    graduation year or experience under **Your profile** in the app's sidebar.
 8. **Tech parks.** The 20 main IT parks in each city first (TIDEL, ITPC,
@@ -204,14 +218,27 @@ them back on. To try it on your computer: `python web/build_site.py`, then `pyth
    company job boards, keeping only companies whose own board has openings in
    your cities (staffing agencies, job-ad sites and test boards are left out);
    and a directory of global capability centres (GCCs) in each city.
-10. **Watches fresher programmes.** Each run reads the official pages in
+   A company with tech openings in a city that is on none of these lists is added by itself.
+   Many companies go by several names (Optum is "UnitedHealth Group" on its job
+   system, "Bosch Group" is Bosch): endings such as Group, Corporation or India are
+   ignored, other names are in the company's `also` entry, and the same job board
+   means the same company ("SPGI" is S&P Global).
+10. **No company goes missing without a word.** When a search for a company shows
+   nothing, it says why: your filters hide its openings; it was checked and has
+   nothing for freshers (with how many openings it has, and up to five of the
+   newest that don't say how many years they want); its job list couldn't be read
+   that day; or nobody can read its job list, with a link to its careers page and
+   to LinkedIn. When a company has many openings that don't say how many years they
+   want, ten of them are listed and the rest are counted, so that it can't bury the
+   others.
+11. **Watches fresher programmes.** Each run reads the official pages in
    `fresher_programmes` and looks for the graduation years they name next to
    words like batch, passing out or eligible, so a page that starts naming
    your batch stands out. Dates and steps still need checking on the page.
-11. **Referral searches.** Each opening gets a LinkedIn people search for
+12. **Referral searches.** Each opening gets a LinkedIn people search for
    people from your college (`profile.college`) at that company, so you can
    ask for a referral; the Excel file has the same link.
-12. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
+13. **Remembers earlier runs** (`data/jobfinder_cache.json`), so a feed that
    fails one day doesn't drop its openings while their links stay live.
 
 Run it from your own internet connection: Workday sites (Walmart, Comcast,
@@ -278,8 +305,16 @@ py jobfinder.py --no-probe               # faster: skip auto-detect
     `eightfold:<address>` for `<address>/careers/job/563…`,
     `successfactors:<address>` for `<address>/job/Pune-Analyst/1450100933/`, and
     `phenom:<address>/<country>/<language>` for `<address>/global/en/job/R123`.
+  - `careers:<address>` for a careers site without any of these: it needs a
+    `sitemap.xml` with job links that name the city, such as
+    `/job/hyderabad/data-engineer/34088/104451018768`. When its site map has
+    another name, add that (`careers:careers.example.com|/jobs.xml`); for a job
+    list in numbered pages, or a search on an Avature site (such as Siemens'), add
+    its path (`careers:careers.example.com|/jobs/`).
   - `"careers": "<url>"` for companies without a feed. `{city}` in the URL is
     replaced with the city name.
+  - `"also"`: other names of the company, as job lists write them and as people
+    search for them, such as `["UnitedHealth Group", "UHG"]`.
   - `"found_via"`: where the name comes from (shown in the app; optional).
 - `probe`: company slugs to auto-detect on Greenhouse, Lever, Ashby,
   SmartRecruiters and Workable.
